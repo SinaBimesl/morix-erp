@@ -1,11 +1,13 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, Request, status
 from sqlalchemy import exists, select
 
 from app.core import audit
+from app.core.crud import changes, check_parent, client_ip, flush_or_conflict, get_or_404
 from app.core.db import SessionDep
+from app.core.errors import conflict, not_found, unprocessable
 from app.modules.users.deps import Auth, require
 from app.modules.users.models import Department, Team, TeamMember, User
 from app.modules.users.permissions import ORG_MANAGE, ORG_READ
@@ -18,14 +20,6 @@ from app.modules.users.schemas import (
     TeamRead,
     TeamUpdate,
 )
-from app.modules.users.service import (
-    changes,
-    client_ip,
-    conflict,
-    flush_or_conflict,
-    get_or_404,
-    not_found,
-)
 
 router = APIRouter(tags=["organisation"])
 
@@ -33,29 +27,7 @@ Reader = Annotated[Auth, Depends(require(ORG_READ))]
 Manager = Annotated[Auth, Depends(require(ORG_MANAGE))]
 
 
-def _unprocessable(detail: str) -> HTTPException:
-    return HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail)
-
-
 # --- departments ----------------------------------------------------------
-
-
-def _check_parent(
-    session: SessionDep, department: Department | None, parent_id: uuid.UUID | None
-) -> None:
-    """Parent must exist and must not be the department itself or a descendant."""
-    seen: set[uuid.UUID] = set()
-    current = parent_id
-    while current is not None:
-        if department is not None and current == department.id:
-            raise _unprocessable("a department cannot be its own ancestor")
-        if current in seen:  # existing cycle; should not happen
-            break
-        seen.add(current)
-        parent = session.get(Department, current)
-        if parent is None:
-            raise _unprocessable("unknown parent_id")
-        current = parent.parent_id
 
 
 @router.get("/departments")
@@ -74,7 +46,7 @@ def create_department(
 ) -> DepartmentRead:
     if session.scalar(select(Department.id).where(Department.code == body.code)):
         raise conflict("department code already exists")
-    _check_parent(session, None, body.parent_id)
+    check_parent(session, Department, None, body.parent_id, "department")
     department = Department(**body.model_dump())
     session.add(department)
     flush_or_conflict(session, "department code already exists")
@@ -108,7 +80,7 @@ def update_department(
     department = get_or_404(session, Department, department_id, "department")
     data = changes(body, required=("name", "is_active"))
     if "parent_id" in data:
-        _check_parent(session, department, data["parent_id"])
+        check_parent(session, Department, department, data["parent_id"], "department")
     for field, value in data.items():
         setattr(department, field, value)
     audit.record(
@@ -153,7 +125,7 @@ def delete_department(
 
 def _check_team_department(session: SessionDep, department_id: uuid.UUID) -> None:
     if session.get(Department, department_id) is None:
-        raise _unprocessable("unknown department_id")
+        raise unprocessable("unknown department_id")
 
 
 def _check_team_name(
@@ -270,7 +242,7 @@ def set_team_member(
     """Add a user to the team, or update their lead flag."""
     team = get_or_404(session, Team, team_id, "team")
     if session.get(User, user_id) is None:
-        raise _unprocessable("unknown user_id")
+        raise unprocessable("unknown user_id")
     member = next((m for m in team.members if m.user_id == user_id), None)
     if member is None:
         team.members.append(TeamMember(user_id=user_id, is_lead=body.is_lead))

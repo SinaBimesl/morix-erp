@@ -5,6 +5,7 @@ from sqlalchemy import Connection, create_engine, pool
 
 # Import model modules here as they are added so autogenerate can see them.
 import app.core.audit  # noqa: F401
+import app.modules.catalog.models  # noqa: F401
 import app.modules.users.models  # noqa: F401
 from app.core.config import get_settings
 from app.core.db import Base, UTCDateTime
@@ -12,7 +13,8 @@ from app.core.db import Base, UTCDateTime
 config = context.config
 
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    # Keep loggers created before migrations run (e.g. the app's, in tests).
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 target_metadata = Base.metadata
 

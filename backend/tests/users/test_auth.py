@@ -8,7 +8,7 @@ from app.core.audit import AuditEvent
 from app.core.db import utcnow
 from app.modules.users.models import AuthSession, User
 from app.modules.users.permissions import USERS_READ
-from tests.users.conftest import PASSWORD, Login, MakeUser
+from tests.conftest import PASSWORD, Login, MakeUser
 
 LOGIN = "/api/v1/auth/login"
 INVALID = {"detail": "Invalid username or password"}

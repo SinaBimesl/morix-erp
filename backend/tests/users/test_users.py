@@ -10,7 +10,7 @@ from app.modules.users.permissions import (
     USERS_MANAGE,
     USERS_READ,
 )
-from tests.users.conftest import PASSWORD, Account, Login, MakeUser
+from tests.conftest import PASSWORD, Account, Login, MakeUser
 
 USERS = "/api/v1/users"
 NEW_USER = {"username": "Painter.One", "full_name": "Pat Painter", "password": "x" * 12}

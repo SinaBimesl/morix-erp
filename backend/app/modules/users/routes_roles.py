@@ -5,19 +5,14 @@ from fastapi import APIRouter, Depends, Request, status
 from sqlalchemy import select
 
 from app.core import audit
+from app.core.crud import changes, client_ip, flush_or_conflict, get_or_404
 from app.core.db import SessionDep
+from app.core.errors import conflict
 from app.modules.users.deps import Auth, require
 from app.modules.users.models import Role, RolePermission
 from app.modules.users.permissions import PERMISSIONS, ROLES_MANAGE, ROLES_READ
 from app.modules.users.schemas import PermissionRead, RoleCreate, RoleRead, RoleUpdate
-from app.modules.users.service import (
-    changes,
-    client_ip,
-    conflict,
-    ensure_can_grant,
-    flush_or_conflict,
-    get_or_404,
-)
+from app.modules.users.service import ensure_can_grant
 
 router = APIRouter(tags=["roles"])
 

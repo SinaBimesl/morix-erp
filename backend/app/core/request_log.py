@@ -1,0 +1,115 @@
+"""Request IDs and one structured (JSON) log line per request.
+
+Logged fields are fixed: request id, method, path (without the query string),
+status, duration and the signed-in user's id. Headers, bodies and query strings
+are never logged, so tokens and passwords cannot leak into logs.
+"""
+
+import json
+import logging
+import re
+import sys
+import time
+import uuid
+from typing import Any
+
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+LOGGER_NAME = "morix"
+log = logging.getLogger(f"{LOGGER_NAME}.request")
+
+REQUEST_ID_HEADER = "x-request-id"
+# Accept a caller's id only if it is short and plain, so it is safe to log and echo.
+_VALID_REQUEST_ID = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
+
+
+class JsonFormatter(logging.Formatter):
+    """One JSON object per line; `extra={"fields": {...}}` adds fields."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        entry: dict[str, Any] = {
+            "time": self.formatTime(record, "%Y-%m-%dT%H:%M:%S%z"),
+            "level": record.levelname,
+            "logger": record.name,
+            "message": record.getMessage(),
+        }
+        entry.update(getattr(record, "fields", {}))
+        if record.exc_info:
+            entry["exception"] = self.formatException(record.exc_info)
+        return json.dumps(entry, default=str, ensure_ascii=False)
+
+
+def configure_logging() -> None:
+    """Send the app's logs to stderr as JSON. Safe to call more than once."""
+    logger = logging.getLogger(LOGGER_NAME)
+    if any(getattr(h, "_morix", False) for h in logger.handlers):
+        return
+    handler = logging.StreamHandler(sys.stderr)
+    handler.setFormatter(JsonFormatter())
+    handler._morix = True  # type: ignore[attr-defined]
+    logger.addHandler(handler)
+    logger.setLevel(logging.INFO)
+    logger.propagate = False
+
+
+def _request_id(scope: Scope) -> str:
+    for name, value in scope.get("headers", []):
+        if name == REQUEST_ID_HEADER.encode():
+            candidate = value.decode("latin-1")
+            if _VALID_REQUEST_ID.match(candidate):
+                return candidate
+            break
+    return uuid.uuid4().hex
+
+
+class RequestLogMiddleware:
+    """Pure ASGI middleware, so it adds no overhead to streaming responses."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        request_id = _request_id(scope)
+        # Shared with `request.state`; the auth dependency adds `user_id`.
+        state = scope.setdefault("state", {})
+        state["request_id"] = request_id
+        started = time.perf_counter()
+        status = 500  # until a response starts; an error before that becomes a 500
+
+        async def send_with_id(message: Message) -> None:
+            nonlocal status
+            if message["type"] == "http.response.start":
+                status = message["status"]
+                headers = list(message.get("headers", []))
+                headers.append((REQUEST_ID_HEADER.encode(), request_id.encode()))
+                message = {**message, "headers": headers}
+            await send(message)
+
+        try:
+            await self.app(scope, receive, send_with_id)
+        except Exception:
+            # If the response had already started, its status is what the client got.
+            self._log(scope, state, status=status, started=started, failed=True)
+            raise
+        self._log(scope, state, status=status, started=started)
+
+    @staticmethod
+    def _log(
+        scope: Scope, state: dict[str, Any], *, status: int, started: float, failed: bool = False
+    ) -> None:
+        fields = {
+            "request_id": state["request_id"],
+            "method": scope["method"],
+            "path": scope["path"],
+            "status": status,
+            "duration_ms": round((time.perf_counter() - started) * 1000, 1),
+            "user_id": str(state["user_id"]) if state.get("user_id") else None,
+        }
+        if failed:
+            log.error("request failed", exc_info=True, extra={"fields": fields})
+        else:
+            log.info("request", extra={"fields": fields})

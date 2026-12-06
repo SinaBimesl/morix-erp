@@ -7,7 +7,9 @@ from sqlalchemy import select
 
 from app.core import audit
 from app.core.config import get_settings
+from app.core.crud import changes, client_ip, flush_or_conflict
 from app.core.db import SessionDep, utcnow
+from app.core.errors import conflict
 from app.modules.users.deps import CurrentAuth
 from app.modules.users.models import AuthSession, User
 from app.modules.users.schemas import (
@@ -26,14 +28,7 @@ from app.modules.users.security import (
     new_session_token,
     verify_password,
 )
-from app.modules.users.service import (
-    changes,
-    client_ip,
-    conflict,
-    flush_or_conflict,
-    revoke_sessions,
-    user_permissions,
-)
+from app.modules.users.service import revoke_sessions, user_permissions
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 

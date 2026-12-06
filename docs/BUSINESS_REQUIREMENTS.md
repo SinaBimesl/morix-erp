@@ -330,6 +330,12 @@ Neither the PDF nor the owner has answered these:
     courier?
 13. **Inventory.** Is there a warehouse? Which items are stocked?
 14. **Money.** Currency, tax rules, invoicing, and accounting software.
+15. **Customer data.** What is recorded about a customer (name, phone,
+    other)? Customers have no accounts (C7).
+16. **Warranty categories.** Are the four warranty categories the same
+    records as the four Production categories?
+17. **Roles.** Which staff roles exist, and what may each do?
+18. **Audit retention.** How long must audit events be kept?
 
 ## 7. Ambiguities in the source
 

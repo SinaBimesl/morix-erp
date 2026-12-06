@@ -5,7 +5,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import or_, select
 
 from app.core import audit
+from app.core.crud import changes, client_ip, count, flush_or_conflict, get_or_404
 from app.core.db import SessionDep, utcnow
+from app.core.errors import conflict, forbidden, unprocessable
 from app.core.pagination import Page, PageParams, page_params
 from app.modules.users.deps import Auth, require
 from app.modules.users.models import Department, User, UserRole
@@ -19,16 +21,9 @@ from app.modules.users.schemas import (
 )
 from app.modules.users.security import hash_password
 from app.modules.users.service import (
-    changes,
-    client_ip,
-    conflict,
-    count,
     ensure_can_grant,
     ensure_can_manage_user,
     ensure_other_active_superuser,
-    flush_or_conflict,
-    forbidden,
-    get_or_404,
     load_roles,
     revoke_sessions,
     role_permissions,
@@ -43,7 +38,7 @@ RoleAssigner = Annotated[Auth, Depends(require(USERS_ASSIGN_ROLES))]
 
 def _check_department(session: SessionDep, department_id: uuid.UUID | None) -> None:
     if department_id is not None and session.get(Department, department_id) is None:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "unknown department_id")
+        raise unprocessable("unknown department_id")
 
 
 def _check_unique(

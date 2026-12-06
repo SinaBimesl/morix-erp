@@ -6,12 +6,12 @@ from pydantic import AwareDatetime
 from sqlalchemy import select
 
 from app.core.audit import AuditEvent
+from app.core.crud import count
 from app.core.db import SessionDep
 from app.core.pagination import Page, PageParams, page_params
 from app.modules.users.deps import Auth, require
 from app.modules.users.permissions import AUDIT_READ
 from app.modules.users.schemas import AuditEventRead
-from app.modules.users.service import count
 
 router = APIRouter(prefix="/audit-events", tags=["audit"])
 

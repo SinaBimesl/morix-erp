@@ -5,7 +5,7 @@ from app.modules.users.permissions import (
     ROLES_READ,
     USERS_READ,
 )
-from tests.users.conftest import Account, Login, MakeUser
+from tests.conftest import Account, Login, MakeUser
 
 ROLES = "/api/v1/roles"
 

@@ -5,7 +5,7 @@ from typing import Annotated, Any
 
 from fastapi import Depends
 from sqlalchemy import DateTime, Dialect, Engine, MetaData, create_engine
-from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 from sqlalchemy.types import TypeDecorator
 
 from app.core.config import get_settings
@@ -27,8 +27,9 @@ def utcnow() -> datetime:
 class UTCDateTime(TypeDecorator[datetime]):
     """Timezone-aware timestamp, stored and returned in UTC.
 
-    Rejects naive datetimes on write, and attaches UTC on read for databases
-    that drop the offset (SQLite in tests).
+    Rejects naive datetimes on write. On read, converts to UTC: PostgreSQL
+    returns `timestamptz` in the session's time zone (the server's TimeZone
+    setting), and SQLite (tests) drops the offset, so UTC is attached there.
     """
 
     impl = DateTime(timezone=True)
@@ -42,14 +43,21 @@ class UTCDateTime(TypeDecorator[datetime]):
         return value
 
     def process_result_value(self, value: Any, dialect: Dialect) -> datetime | None:
-        if value is not None and value.tzinfo is None:
-            value = value.replace(tzinfo=UTC)
-        return value
+        if value is None:
+            return None
+        if value.tzinfo is None:
+            return value.replace(tzinfo=UTC)
+        return value.astimezone(UTC)
 
 
 class Base(DeclarativeBase):
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
     type_annotation_map = {datetime: UTCDateTime}
+
+
+class TimestampMixin:
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(default=utcnow, onupdate=utcnow)
 
 
 @lru_cache

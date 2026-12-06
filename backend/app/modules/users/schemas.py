@@ -6,31 +6,21 @@ from pydantic import (
     AfterValidator,
     BaseModel,
     BeforeValidator,
-    ConfigDict,
     EmailStr,
     Field,
     StringConstraints,
 )
 
+from app.core.schemas import Code, Description, Name, ReadModel, WriteModel, normalize
 from app.modules.users.permissions import PERMISSIONS
 
 PASSWORD_MIN_LENGTH = 12
 PASSWORD_MAX_LENGTH = 128  # bounds hashing cost per request
 
-
-def _normalize(value: object) -> object:
-    return value.strip().lower() if isinstance(value, str) else value
-
-
 # Lowercased before the pattern check, so "Painter.One" is accepted as "painter.one".
 Username = Annotated[
-    str, BeforeValidator(_normalize), StringConstraints(pattern=r"^[a-z0-9][a-z0-9._-]{2,63}$")
+    str, BeforeValidator(normalize), StringConstraints(pattern=r"^[a-z0-9][a-z0-9._-]{2,63}$")
 ]
-Code = Annotated[
-    str, BeforeValidator(_normalize), StringConstraints(pattern=r"^[a-z0-9][a-z0-9_-]{1,49}$")
-]
-Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
-Description = Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)]
 Phone = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]
 Password = Annotated[
     str, StringConstraints(min_length=PASSWORD_MIN_LENGTH, max_length=PASSWORD_MAX_LENGTH)
@@ -46,16 +36,6 @@ def _known_permissions(codes: list[str]) -> list[str]:
 
 
 PermissionCodes = Annotated[list[str], AfterValidator(_known_permissions)]
-
-
-class ReadModel(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-
-class WriteModel(BaseModel):
-    """Request body. Unknown fields are rejected, not silently ignored."""
-
-    model_config = ConfigDict(extra="forbid")
 
 
 # --- auth ---------------------------------------------------------------

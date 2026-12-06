@@ -85,28 +85,41 @@ Modular monolith, deployed with Docker Compose. No frontend for now.
 compose.yaml            db, backend; "migrate" and "tests" profiles
 .env.example            template for .env
 morix-erp.pdf           business source diagram (Persian)
-docs/                   business requirements, workflows, domain model
+docs/                   business requirements, workflows, domain model,
+                        OPERATIONS.md (backup, restore, scheduled jobs, logs)
+BACKEND_ROADMAP.md      backend task checklist; work follows it
 backend/
   Dockerfile            base -> runtime / test stages, non-root "app" user
   alembic.ini
   app/main.py           create_app() factory
   app/core/config.py    Settings, get_settings()
-  app/core/db.py        Base, UTCDateTime, utcnow, engine, get_session, SessionDep
+  app/core/db.py        Base, TimestampMixin, UTCDateTime, utcnow, engine, SessionDep
   app/core/audit.py     AuditEvent model, audit.record()
   app/core/pagination.py  Page[T], page_params
+  app/core/errors.py    not_found, conflict, forbidden, unprocessable (HTTP errors)
+  app/core/crud.py      get_or_404, flush_or_conflict, changes, count, client_ip,
+                        check_parent (tree parent/cycle check)
+  app/core/schemas.py   WriteModel, ReadModel, Code, Name, Description
+  app/core/request_log.py  request IDs, one JSON log line per request
   app/api/health.py     /health, /health/db
   app/modules/users/    User Manager (see below)
     models.py           tables
     permissions.py      permission catalog, define()
     security.py         Argon2 hashing, session tokens
     deps.py             CurrentAuth, require(): auth for every module's routes
-    service.py          shared rules (escalation checks, 404/409 helpers)
-    schemas.py          request (WriteModel) and response (ReadModel) bodies
+    service.py          User Manager rules (permissions, escalation checks)
+    schemas.py          request and response bodies
     routes_*.py, api.py HTTP routes, mounted under /api/v1
-    cli.py              create-superuser, prune-sessions
+    cli.py              create-superuser, prune-sessions, seed-org, prune-audit
+    org_seed.py         confirmed departments (docs/BUSINESS_REQUIREMENTS.md §1)
+  app/modules/catalog/  Catalog: reference lists (see below)
+    reference.py        ReferenceMixin, schemas, reference_router(), seed_tree()
+    models.py, schemas.py, api.py   lists and routes under /api/v1/catalog
+    seed.py, cli.py     confirmed content; `python -m app.modules.catalog.cli seed`
   migrations/           Alembic env and versions
   tests/                pytest, no external database needed
-  tests/users/          User Manager tests on migrated SQLite
+  tests/database.py     migrated test database (SQLite, or PostgreSQL if set)
+  tests/users/, tests/catalog/   module tests
 ```
 
 ## Implemented (Core)
@@ -118,6 +131,12 @@ backend/
 - `GET /health` (liveness, no DB) and `GET /health/db` (readiness: `SELECT 1`,
   returns 503 if the database is unavailable).
 - Database timeouts: connect timeout, app statement timeout, migration lock timeout.
+- Request log (`app/core/request_log.py`): every response carries
+  `X-Request-ID` (a caller's value is kept if it matches `[A-Za-z0-9._-]{1,128}`,
+  otherwise one is generated). One JSON line per request on stderr (logger
+  `morix.request`): request id, method, path without query string, status,
+  duration, user id. Headers, bodies and query strings are never logged.
+  Uvicorn's access log is off in the image (`--no-access-log`).
 - Compose: Postgres health check runs a real query over TCP; Postgres has no host
   port; backend binds to `127.0.0.1` by default.
 
@@ -169,10 +188,41 @@ API under `/api/v1`; interactive docs at `/docs`.
 - **Bootstrap**: create the first superuser with the CLI (password prompted):
   `docker compose run --rm backend python -m app.modules.users.cli create-superuser --username admin --full-name "Workshop Admin"`
   Prune old sessions periodically with `... cli prune-sessions` (default: older
-  than 30 days).
+  than 30 days). Create the confirmed departments with `... cli seed-org`; it
+  only adds missing codes and never changes existing departments.
 
 Permissions: `users.read`, `users.manage`, `users.assign_roles`, `roles.read`,
 `roles.manage`, `org.read`, `org.manage`, `audit.read`.
+
+## Catalog (implemented)
+
+Reference lists (master data) under `/api/v1/catalog`, with content taken only
+from `docs/BUSINESS_REQUIREMENTS.md`:
+
+| Path | Content | Requirement |
+|---|---|---|
+| `/product-categories` | Production categories and variants (tree) | BR-PRD-1..3 |
+| `/repair-item-types` | What is repaired (tree) | BR-REP-1 |
+| `/repair-services` | The six guitar services; `PUT .../{id}/item-types` sets where each applies | BR-REP-2 |
+| `/equipment-types` | Paint equipment | BR-PNT-1 |
+| `/maintenance-tasks` | Task templates per equipment type (tree) | BR-PNT-1 |
+| `/supplies` | Paint supply categories and items (tree); an item may link to an equipment type | BR-PNT-2, BR-PNT-3 |
+| `/contact-channels` | Customer contact channels (tree); not customer access (C7) | BR-CUS-1 |
+
+- Every list shares one shape (`reference.py`): English `code` and `name`
+  (glossary terms), `name_fa` (the PDF label), optional `parent_id`,
+  `sort_order`, `is_active`. Codes are unique per list and never change.
+  Parents must exist and cannot form cycles (422).
+- Rows that have children or are referenced elsewhere cannot be deleted (409);
+  deactivate them instead. Every change is audit-logged as `<entity>.<action>`.
+- A maintenance sub-task has the same equipment type as its parent; a task's
+  equipment type never changes.
+- `python -m app.modules.catalog.cli seed` creates the confirmed rows that do
+  not exist yet and never changes existing rows (or an existing service's
+  applicability). Unresolved terms (`موشتابا دسین`) are not seeded.
+- Permissions: `catalog.read`, `catalog.manage`.
+- Not included until the business answers: prices, stock, maintenance
+  intervals and records, warranty coverage (see `BACKEND_ROADMAP.md`).
 
 ## Conventions for modules
 
@@ -183,11 +233,15 @@ Permissions: `users.read`, `users.manage`, `users.assign_roles`, `roles.read`,
   `permissions.py` with `define()`.
 - UUID primary keys. Annotate timestamps as `datetime`: `Base` maps them to
   `UTCDateTime`, which stores UTC and rejects naive values. Use `utcnow()`.
-- Request bodies subclass a model with `extra="forbid"`; PATCH bodies apply only
-  the fields sent (`service.changes()`), and `null` clears optional fields.
+- Use the shared helpers in `app/core` (`errors.py`, `crud.py`, `schemas.py`);
+  do not import another module's `service.py` or `schemas.py`. From User
+  Manager, use only `deps` (auth) and `permissions.define`.
+- Request bodies subclass `WriteModel` (`extra="forbid"`), responses
+  `ReadModel`. PATCH bodies apply only the fields sent (`crud.changes()`), and
+  `null` clears optional fields.
 - Errors: 404 missing, 409 conflict or in-use, 422 invalid input or unknown
   reference, 403 missing permission. Check uniqueness first, then
-  `flush_or_conflict()` to cover races.
+  `crud.flush_or_conflict()` to cover races.
 - Record admin and security actions with `audit.record()`.
 - Build response bodies inside the handler (`Read.model_validate(obj)`), while
   the session is open.
@@ -214,6 +268,10 @@ Permissions: `users.read`, `users.manage`, `users.assign_roles`, `roles.read`,
   `MIGRATION_LOCK_TIMEOUT_MS` (5000), `AUTH_SESSION_HOURS` (12),
   `AUTH_MAX_FAILED_LOGINS` (5), `AUTH_LOCKOUT_MINUTES` (15),
   `BACKEND_BIND_ADDRESS` (127.0.0.1), `BACKEND_PORT` (8000).
+- `FORWARDED_ALLOW_IPS` is read by uvicorn, not `Settings`: the reverse proxy
+  addresses (IPs or CIDR) whose `X-Forwarded-For` is trusted for client IPs.
+  Default: loopback only, so the header is ignored. Invalid entries are
+  silently treated as names and never match.
 - `ENVIRONMENT` is validated and stored in `Settings.environment`, but no code
   reads it yet, so it currently has no functional effect.
 - The password is a `SecretStr` and must never appear in logs, reprs, or URLs
@@ -260,6 +318,8 @@ cd backend && uv run pytest                          # local
 docker compose --profile test run --rm --build tests # in Docker
 cd backend && uv lock --check                        # lockfile matches pyproject
 cd backend && uv run ruff check . && uv run ruff format --check .  # lint, format
+# Same suite on real PostgreSQL (wipes that database before every test):
+cd backend && TEST_DATABASE_URL=postgresql+psycopg://user@host:port/db uv run pytest
 ```
 
 Ruff is a dev dependency and is configured in `backend/pyproject.toml`: line
@@ -268,38 +328,53 @@ length 100, rules E, F, UP, B, I. Run `uv run ruff format .` and
 
 Tests need no external database: they set their own environment in
 `tests/conftest.py`, use SQLite or mocks for sessions, and use a silent local
-socket for timeouts. User Manager tests build an in-memory SQLite schema by
-running the real migrations (`tests/users/conftest.py`), use cheap Argon2
-parameters, and `test_schema.py` fails if models and migrations drift apart.
-Add a regression test with each bug fix.
+socket for timeouts. Tests that need tables use the `sm` fixture
+(`tests/conftest.py`), which builds the schema by running the real migrations
+(`tests/database.py`): in-memory SQLite by default, PostgreSQL when
+`TEST_DATABASE_URL` is set. The fixtures `make_user`, `login` and `admin` give
+signed-in clients for any module; Argon2 uses cheap parameters.
+`test_schema.py` fails if models and migrations drift apart.
+`test_route_protection.py` fails if any route other than health and login
+answers without a token. `test_postgres.py` (timeouts, login row lock) runs
+only on PostgreSQL. Add a regression test with each bug fix.
+
+A throwaway local server works for `TEST_DATABASE_URL` (no system changes):
+`initdb -D <dir> -U postgres --auth=trust`, then
+`pg_ctl -D <dir> -o "-p 55432 -k <dir> -c listen_addresses=127.0.0.1" start`
+and `createdb -h 127.0.0.1 -p 55432 -U postgres merp_test`.
 
 ## Current limitations
+
+Verified on local PostgreSQL 15 (2026-11-27, full suite plus
+`test_postgres.py`): migrations up and down, model/migration drift, `JSONB`,
+`statement_timeout` and `lock_timeout` enforcement (including a real
+`alembic upgrade` that gives up on a held lock), and the login row lock
+(`SELECT ... FOR UPDATE`) under concurrent attempts.
 
 Not yet verified, because Docker was not available:
 
 - Image builds, `docker compose up`, and the `migrate` and `tests` profiles.
 - The Postgres health check on a fresh volume.
 - That the backend port is reachable only on `127.0.0.1` by default.
-- Behaviour against real PostgreSQL: migrations, `statement_timeout`, and
-  `lock_timeout` enforcement.
-- The `pg_dump` backup command in `README.md`.
-- User Manager on real PostgreSQL: the migration, `JSONB`, and the row lock
-  (`SELECT ... FOR UPDATE`) that keeps failed-login counts correct under
-  concurrent attempts. Tests run on SQLite only.
+- The Docker form of the backup and restore commands (`docs/OPERATIONS.md`);
+  the `pg_dump -Fc` / `pg_restore` round trip itself is verified locally.
+- PostgreSQL 17 specifically (the version in `compose.yaml`).
 
 User Manager limits (deliberate, for later):
 
 - No per-IP rate limiting; lockout is per account, so an attacker can lock out
   a known username. Put rate limiting at the reverse proxy.
 - Audit and session IPs are the direct peer; behind a proxy they are the
-  proxy's address until forwarded headers are trusted explicitly.
+  proxy's address until `FORWARDED_ALLOW_IPS` lists the proxy.
 - No MFA, no email-based password reset, no API keys for machines.
 - Roles are global; no per-department data scoping yet.
 - No retention policy for the audit log; it grows with every login attempt.
+  `... cli prune-audit --older-than-days N` deletes older events (N is
+  required; the period is a business decision, Q18) and logs `audit.pruned`.
 
 ## Roadmap
 
-1. Finish and verify Core, including the Docker and PostgreSQL checks above.
-2. User Manager: implemented (above). Verify on real PostgreSQL.
-3. Business modules (manufacturing, sales, repairs, ...) later, each as a
-   module under `app/modules/`.
+Backend work follows `BACKEND_ROADMAP.md`: phases, tasks with acceptance
+criteria, statuses, blocked items with the business question that blocks
+them, and the technical decisions made so far. Update it as tasks progress.
+Frontend starts only after the backend roadmap is complete and reviewed.

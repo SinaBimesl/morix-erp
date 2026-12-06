@@ -1,5 +1,5 @@
 from app.modules.users.permissions import ORG_READ
-from tests.users.conftest import Account, Login, MakeUser
+from tests.conftest import Account, Login, MakeUser
 
 DEPTS = "/api/v1/departments"
 TEAMS = "/api/v1/teams"

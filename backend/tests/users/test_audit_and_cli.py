@@ -6,11 +6,12 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.core.audit import AuditEvent
 from app.core.db import utcnow
 from app.modules.users import cli
 from app.modules.users.models import AuthSession
 from app.modules.users.permissions import AUDIT_READ
-from tests.users.conftest import PASSWORD, Account, Login, MakeUser
+from tests.conftest import PASSWORD, Account, Login, MakeUser
 
 AUDIT = "/api/v1/audit-events"
 
@@ -111,3 +112,36 @@ def test_cli_prunes_old_sessions(
     with sm() as session:
         remaining = set(session.scalars(select(AuthSession.user_id)))
     assert remaining == {current.user.id, recent_logout.user.id}
+
+
+def test_cli_prune_audit_needs_an_explicit_positive_age(
+    sm: sessionmaker[Session], capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Retention is a business decision (Q18): there is no default.
+    for argv in (["prune-audit"], ["prune-audit", "--older-than-days", "0"]):
+        with pytest.raises(SystemExit) as exc:
+            cli.main(argv)
+        assert exc.value.code == 2
+    capsys.readouterr()
+
+
+def test_cli_prune_audit_deletes_only_older_events_and_records_itself(
+    sm: sessionmaker[Session], capsys: pytest.CaptureFixture[str]
+) -> None:
+    now = utcnow()
+    with sm() as session, session.begin():
+        session.add_all(
+            [
+                AuditEvent(action="old", occurred_at=now - timedelta(days=91)),
+                AuditEvent(action="recent", occurred_at=now - timedelta(days=89)),
+            ]
+        )
+
+    assert cli.main(["prune-audit", "--older-than-days", "90"]) == 0
+    assert "Deleted 1 audit events" in capsys.readouterr().out
+
+    with sm() as session:
+        events = {e.action: e for e in session.scalars(select(AuditEvent))}
+    assert set(events) == {"recent", "audit.pruned"}
+    assert events["audit.pruned"].details["deleted"] == 1
+    assert events["audit.pruned"].details["older_than_days"] == 90

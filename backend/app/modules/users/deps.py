@@ -4,14 +4,15 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 
 from app.core.db import SessionDep, utcnow
+from app.core.errors import forbidden
 from app.modules.users.models import AuthSession, User
 from app.modules.users.security import hash_token
-from app.modules.users.service import forbidden, user_permissions
+from app.modules.users.service import user_permissions
 
 bearer = HTTPBearer(auto_error=False, description="Token from POST /api/v1/auth/login")
 
@@ -32,6 +33,7 @@ def _unauthorized() -> HTTPException:
 
 
 def get_auth(
+    request: Request,
     session: SessionDep,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
 ) -> Auth:
@@ -50,6 +52,7 @@ def get_auth(
     if row is None:
         raise _unauthorized()
     auth_session, user = row
+    request.state.user_id = user.id  # for the request log
     return Auth(user, auth_session, user_permissions(session, user))
 
 
