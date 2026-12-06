@@ -1,38 +1,21 @@
-from collections.abc import Iterator
-
-import pytest
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, event, text
+from sqlalchemy import event, func, select
 from sqlalchemy.orm import Session, sessionmaker
-from sqlalchemy.pool import StaticPool
 
-from app.core import db
+from app.core.audit import AuditEvent
 from app.core.db import SessionDep
 
 
-@pytest.fixture
-def sqlite_sessionmaker(monkeypatch: pytest.MonkeyPatch) -> Iterator[sessionmaker[Session]]:
-    """Point get_session at an in-memory SQLite database with one table."""
-    engine = create_engine(
-        "sqlite://",
-        poolclass=StaticPool,
-        connect_args={"check_same_thread": False},
-    )
-    with engine.begin() as connection:
-        connection.execute(text("CREATE TABLE items (x INTEGER)"))
-    factory = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
-    monkeypatch.setattr(db, "get_sessionmaker", lambda: factory)
-    yield factory
-    engine.dispose()
-
-
-def _write_app() -> FastAPI:
+def _write_app(*, fail_handler: bool = False) -> FastAPI:
     app = FastAPI()
 
     @app.post("/items")
     def create_item(session: SessionDep) -> dict[str, bool]:
-        session.execute(text("INSERT INTO items VALUES (1)"))
+        session.add(AuditEvent(action="transaction.test"))
+        session.flush()
+        if fail_handler:
+            raise HTTPException(409, "handler failed after writing")
         return {"saved": True}
 
     return app
@@ -40,28 +23,35 @@ def _write_app() -> FastAPI:
 
 def _count(factory: sessionmaker[Session]) -> int:
     with factory() as session:
-        return session.execute(text("SELECT COUNT(*) FROM items")).scalar_one()
+        return session.scalar(select(func.count()).select_from(AuditEvent)) or 0
 
 
-def test_session_commits_on_success(sqlite_sessionmaker: sessionmaker[Session]) -> None:
+def test_session_commits_on_success(sm: sessionmaker[Session]) -> None:
     response = TestClient(_write_app()).post("/items")
 
     assert response.status_code == 200
-    assert _count(sqlite_sessionmaker) == 1
+    assert _count(sm) == 1
 
 
 def test_failed_commit_is_not_reported_as_success(
-    sqlite_sessionmaker: sessionmaker[Session],
+    sm: sessionmaker[Session],
 ) -> None:
     def fail_commit(session: Session) -> None:
         raise RuntimeError("commit failed")
 
-    event.listen(Session, "before_commit", fail_commit)
+    event.listen(sm, "before_commit", fail_commit)
     try:
         client = TestClient(_write_app(), raise_server_exceptions=False)
         response = client.post("/items")
     finally:
-        event.remove(Session, "before_commit", fail_commit)
+        event.remove(sm, "before_commit", fail_commit)
 
     assert response.status_code == 500
-    assert _count(sqlite_sessionmaker) == 0
+    assert _count(sm) == 0
+
+
+def test_handler_failure_rolls_back_flushed_writes(sm: sessionmaker[Session]) -> None:
+    response = TestClient(_write_app(fail_handler=True)).post("/items")
+
+    assert response.status_code == 409
+    assert _count(sm) == 0

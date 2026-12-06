@@ -1,7 +1,8 @@
 # Workflows
 
 Source: `morix-erp.pdf` in the repository root, plus the owner-confirmed
-clarifications C1–C7. Labels **[PDF]**, **[Owner]**, and **[Interpretation]**
+clarifications C1–C7, plus current scope in `AGENTS.md`. Labels **[PDF]**,
+**[Owner]**, **[Project instruction]**, and **[Interpretation]**
 are defined in
 [BUSINESS_REQUIREMENTS.md](BUSINESS_REQUIREMENTS.md#how-to-read-this-document),
 and the clarifications are listed in
@@ -18,8 +19,9 @@ This document lists only the process elements the PDF shows. Each section ends
 with the questions that must be answered before the workflow can be designed.
 No workflow here is approved, and none is assumed.
 
-**[Owner]** C7: Every workflow runs inside the workshop. MorixERP is used by
-workshop managers; customers never act in the system themselves.
+**[Owner]** C7: Customers never act in the system themselves.
+**[Project instruction]** `AGENTS.md`: MorixERP is internal, for managers,
+technicians, accounting and sales staff; internal customer records are permitted.
 
 ---
 
@@ -88,8 +90,8 @@ RG10; guitar preamps (Bass Guitar: passive, Bartolini; electric guitar:
 active).
 
 **[Owner]**
-- C6: Production is limited to electric guitars and bass guitars. Classical
-  and acoustic guitars are not manufactured.
+- C6: Classical and acoustic guitars are not manufactured. The historical
+  wording limiting Production is clarified by the project instruction below.
 - C2: Guitar Parts and Accessories is one category.
 - C3: Bartolini is a type of preamp.
 - C4: RG10 is an amplifier model.
@@ -97,10 +99,13 @@ active).
 **[PDF]** Carpentry (نجاری), CNC, and the Paint Department appear as separate
 areas. No link is drawn between them and Production.
 
-Questions: The PDF also lists RG10, guitar preamps, and Guitar Parts and
-Accessories under Production; are they manufactured, given C6? Which areas
-take part in building each product, and in what order? Built to order or to
-stock? Are materials and time tracked per product?
+**[Project instruction]** `AGENTS.md` confirms manufacturing of electric/bass
+guitars, amplifiers (including RG10) and preamps. Whether Guitar Parts and
+Accessories are manufactured remains open.
+
+Questions: Are parts/accessories manufactured? Which areas take part in
+building each product, and in what order? Built to order or to stock? Are
+materials and time tracked per product? No process is implied by manufacturing scope.
 
 ## 5. Warranty
 

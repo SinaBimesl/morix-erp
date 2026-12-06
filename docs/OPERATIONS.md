@@ -71,8 +71,9 @@ The cron form is not verified.
 
 The backend writes one JSON line per request to stderr (`docker compose logs
 backend`): request id, method, path, status, duration, user id. Tokens,
-passwords, request bodies and query strings are never logged. Every response
-carries `X-Request-ID`; quote it when reporting a problem.
+passwords, request bodies and query strings are never logged. Handled responses
+carry `X-Request-ID`; quote it when reporting a problem. Unhandled HTTP 500
+responses currently omit that header (P5.1); their request ID remains in logs.
 
 ## Client IPs behind a reverse proxy
 

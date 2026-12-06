@@ -48,7 +48,7 @@ def _run_on(connection: Connection) -> None:
 
 
 def run_migrations_online() -> None:
-    # Tests pass their own connection (e.g. SQLite) instead of the settings URL.
+    # Tests pass their isolated PostgreSQL connection instead of the settings URL.
     connection = config.attributes.get("connection")
     if connection is not None:
         _run_on(connection)

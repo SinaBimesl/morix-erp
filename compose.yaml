@@ -56,11 +56,5 @@ services:
     restart: "no"
     profiles: ["migrate"]
 
-  tests:
-    build:
-      context: ./backend
-      target: test
-    profiles: ["test"]
-
 volumes:
   postgres_data:

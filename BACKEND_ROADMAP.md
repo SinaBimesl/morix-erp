@@ -2,7 +2,9 @@
 
 Task checklist for delivering the complete backend. It is built from
 `CLAUDE.md`, `docs/` (business requirements, workflows, domain model), and an
-audit of the code on 2026-11-27.
+audit of the code on 2026-11-27, reconciled with `AGENTS.md` and the
+implementation on 2026-12-06. `AGENTS.md` supersedes conflicting legacy
+instructions; historical verification below is labelled by date.
 
 **Frontend is out of scope.** It starts only after this roadmap is complete
 and reviewed.
@@ -11,7 +13,8 @@ and reviewed.
 
 - Work top to bottom. Each task lists what it depends on.
 - A task is checked only when all its acceptance criteria pass, together with
-  `uv run pytest`, `uv run ruff check .` and `uv run ruff format --check .`.
+  `TEST_DATABASE_URL=... uv run pytest` on disposable PostgreSQL,
+  `uv run ruff check .` and `uv run ruff format --check .`.
 - Status values:
   - **Done**: implemented and verified.
   - **Partial**: implemented, with parts not yet verified or missing.
@@ -19,7 +22,8 @@ and reviewed.
   - **In progress**
   - **Blocked**: cannot start; the reason is given.
 - Business questions refer to [BUSINESS_REQUIREMENTS.md §6](docs/BUSINESS_REQUIREMENTS.md#6-open-questions)
-  as Q1, Q2, ... Owner-confirmed facts are C1–C7 in §2 of the same file.
+  as Q1, Q2, ... Historical owner-confirmed facts are C1–C7 in §2 of the same
+  file; current project instructions are recorded separately there.
 - Technical decisions made without the business are listed in
   [Decisions and assumptions](#decisions-and-assumptions) at the end. No
   business rule is invented. Where a rule is unknown, the task is Blocked.
@@ -28,19 +32,47 @@ and reviewed.
 
 | Phase | Content | Status |
 |---|---|---|
-| 0 | Foundation: Core and User Manager | Done; verified on PostgreSQL 15; Docker checks open (P1.7) |
+| 0 | Foundation: Core and User Manager | Implemented; PostgreSQL 15 verified; tooling partial pending Docker (P1.7) |
 | 1 | Platform hardening and real-database verification | Done except P1.7 (Docker, blocked) |
-| 2 | Organisation and master data from the PDF and owner facts | Done except P2.8 (blocked) |
+| 2 | Organisation and master data from the PDF and current scope | P2.2 partial (ordering); P2.8 blocked; other tasks done |
 | 3 | Business modules | Blocked on business questions |
-| 4 | Access control refinements | Blocked on business questions |
-| 5 | Operational readiness | Done except P5.6 (blocked) |
-| 6 | Backend completion and sign-off | Not started |
+| 4 | Access control refinements | Audience confirmed; role policy and department scoping blocked |
+| 5 | Operational readiness | P5.1 partial (500 response header); P5.6 blocked; other tasks done locally |
+| 6 | Backend completion and sign-off | Partial evidence for existing modules; reviews actionable now; deployment/sign-off open |
+
+## Current audit and next work (2026-12-06)
+
+- Code exists for Core, User Manager and catalog only: 69 OpenAPI operations,
+  17 model tables and Alembic head `0002`. Phase 3 transaction modules do not
+  exist. Do not restart the implemented foundation or catalog.
+- PostgreSQL-only testing is implemented in P1.3. Compose execution and
+  PostgreSQL 17 verification remain P1.7/P6.5; local PostgreSQL 15 evidence
+  does not close those tasks.
+- **Next unblocked task: P2.2**, complete tree traversal ordering with
+  regression coverage. Then close P5.1's unhandled-error response header gap.
+  Neither requires business answers. Security/API/documentation reviews of
+  existing modules can also proceed before Phase 3.
+- Architectural follow-up (P6.1/P6.2 and each Phase 3 design): document bounded
+  contexts, explicit module interfaces and application use cases. Currently
+  most rules live in handlers/helpers. `catalog.models` imports
+  `ReferenceMixin` from `catalog.reference`, which also imports HTTP routing
+  and User Manager auth. Schedule a targeted separation with regression
+  coverage; do not rewrite working CRUD to impose a folder pattern.
+- P6.3 remains open: 68 of 69 operations lack explicit OpenAPI documentation
+  for 401/403/404/409 responses. The authentication guard checks schema-visible
+  routes; its discovery does not cover routes hidden from OpenAPI.
+- Current scope comes from `AGENTS.md`: managers, technicians, accounting and
+  sales staff; manufactured electric/bass guitars, amplifiers (including
+  RG10) and preamps. Parts/accessories manufacturing, role permissions,
+  prices, warranty terms and workflows remain unresolved. Historical C6/C7
+  wording must not narrow this scope.
 
 ---
 
 ## Phase 0: Foundation (existing code)
 
-Audited 2026-11-27: 73 tests pass, lint and format clean, lockfile matches.
+Historical baseline, 2026-11-27: 73 tests passed, lint and format clean,
+lockfile matched. Current verification is in the session log.
 
 - [x] **P0.1 Core configuration.** `Settings` from environment, validated;
   `database_url` built with `URL.create`; password is a `SecretStr`.
@@ -56,21 +88,20 @@ Audited 2026-11-27: 73 tests pass, lint and format clean, lockfile matches.
   - Regression test `test_timestamps_are_returned_in_utc_whatever_the_server_time_zone`
     fails on the old code and passes now.
 - [x] **P0.3 Timeouts.** Connect timeout, app statement timeout, migration
-  lock timeout. Status: Partial: configuration is tested, but enforcement by
-  real PostgreSQL is not verified (P1.4).
+  lock timeout. Status: Done on PostgreSQL 15 (P1.4); PostgreSQL 17 remains P6.5.
 - [x] **P0.4 Health endpoints.** `/health` (liveness) and `/health/db`
   (readiness, 503 when the database is down). Status: Done.
 - [x] **P0.5 Migrations.** Alembic, never run on startup; `migrate` Compose
-  profile; tests migrate SQLite; model/migration drift test.
-  Status: Partial: never run on PostgreSQL (P1.3).
+  profile; PostgreSQL migration and model/migration drift tests.
+  Status: Done locally; Compose execution remains P1.7/P6.5.
 - [x] **P0.6 Audit log.** `AuditEvent`, `audit.record()`, read API
   `/audit-events` with filters and paging. Status: Done. Retention: P5.3.
 - [x] **P0.7 User Manager.** Users, Argon2id passwords, opaque bearer
   sessions, lockout, forced password change, roles and permissions, escalation
   rules, departments tree, teams, CLI (`create-superuser`, `prune-sessions`).
-  Status: Partial: the `SELECT ... FOR UPDATE` lockout path and JSONB are
-  unverified on PostgreSQL (P1.3, P1.5).
-- [x] **P0.8 Tooling.** `uv`, Ruff (E/F/UP/B/I, line length 100), pytest,
+  Status: Done locally, including `SELECT ... FOR UPDATE` concurrency and
+  JSONB verification on PostgreSQL 15 (P1.3, P1.5).
+- [ ] **P0.8 Tooling.** `uv`, Ruff (E/F/UP/B/I, line length 100), pytest,
   Dockerfile (runtime and test stages, non-root), Compose.
   Status: Partial: images and Compose never built or run (P1.7).
 
@@ -110,7 +141,7 @@ No business input needed.
     - every route except an explicit allowlist (`/health`, `/health/db`,
       `POST /api/v1/auth/login`, OpenAPI/docs) returns 401 without a token;
     - adding an unprotected route makes the test fail.
-  - Status: Done. `tests/test_route_protection.py` checks all 30 non-public
+  - Status: Done. `tests/test_route_protection.py` checks all 66 non-public
     routes. Routes come from the OpenAPI schema, because FastAPI 0.162 nests
     included routers and `app.routes` does not show them. A separate test
     fails if discovery finds too few routes, so the guard cannot pass
@@ -118,22 +149,36 @@ No business input needed.
 
 - [x] **P1.3 PostgreSQL test harness.**
   Depends on: none.
-  - Scope: opt-in test mode. When `TEST_DATABASE_URL` is set, the migrated
-    test database is PostgreSQL instead of SQLite, with a fresh schema per
-    test. Document how to start a throwaway local server.
-  - Outcome: the whole suite can run on real PostgreSQL.
+  - Scope: PostgreSQL is the only database for development and database-backed
+    tests. Require an explicit disposable `TEST_DATABASE_URL`; document local
+    setup and provide an isolated Compose test stack.
+  - Outcome: the whole suite uses PostgreSQL, including transaction tests;
+    pure unit tests can run without a database.
   - Acceptance:
     - `TEST_DATABASE_URL=... uv run pytest` passes on PostgreSQL;
-    - without the variable, behaviour is unchanged (SQLite);
+    - missing/non-PostgreSQL URLs fail clearly before connecting; never use
+      application database settings as a fallback;
+    - reject database names without the `_test` suffix before reset/cleanup;
+    - no database-related skips or alternative test database engines;
     - the drift test (`test_schema.py`) passes on PostgreSQL;
-    - upgrade and downgrade both run on PostgreSQL.
+    - empty → head, populated previous revision → head, safe downgrade and
+      model/migration drift checks run on PostgreSQL;
+    - Compose declares a separate test database, temporary storage, health
+      dependency and isolated network without application credentials/volumes.
   - Status: Done.
     - `tests/database.py` builds the database; the shared fixtures moved from
       `tests/users/conftest.py` to `tests/conftest.py` so every module can use
       them.
-    - The full suite passes on local PostgreSQL 15.
-    - The downgrade test is now a full round trip (down to base, back to head).
-    - Production uses PostgreSQL 17; re-run there in P6.5.
+    - `tests/test_db.py` uses the migrated PostgreSQL fixture for commit,
+      failed-commit and handler-error rollback checks. PostgreSQL timeout and
+      concurrent-login tests are mandatory in the full suite.
+    - Guard tests in `tests/test_database_config.py` run without a database;
+      invalid targets cannot reach `create_engine`, and errors redact credentials.
+    - `compose.test.yaml` is standalone (`merp-tests`), uses PostgreSQL 17 on
+      tmpfs, no published ports or application volume, and an internal network.
+      The old `test` profile was removed from application Compose.
+    - Local PostgreSQL 15 verification is recorded in the current session log.
+      Docker execution and PostgreSQL 17 remain unverified (P1.7/P6.5).
 
 - [x] **P1.4 Timeout enforcement on PostgreSQL.**
   Depends on: P1.3.
@@ -177,13 +222,17 @@ No business input needed.
   - Status: Done (`clean_engine()` in `tests/database.py`).
     - Migrates once, then deletes rows children-first before each test.
     - `TRUNCATE` was tried first; it took about 3 s per test on PostgreSQL.
-    - Full PostgreSQL run: 208 passed in 4 min (was 12–15 min).
+    - Historical PostgreSQL run: 208 passed in 4 min (was 12–15 min).
+      Current results are in the session log.
 
 - [ ] **P1.7 Docker image and Compose verification.**
   Depends on: none.
   - Scope:
     - build both images;
-    - `docker compose up`, the `migrate` and `tests` profiles;
+    - `docker compose up`, the `migrate` profile, and standalone
+      `docker compose -p merp-tests -f compose.test.yaml up --build --abort-on-container-exit --exit-code-from tests`;
+    - test isolation, tmpfs lifecycle, health dependency, cleanup and pytest
+      exit-code propagation, including a deliberate failing test;
     - the Postgres health check on a fresh volume;
     - backend bound to `127.0.0.1` by default.
   - Acceptance: every item in "Current limitations" in `CLAUDE.md` that
@@ -195,7 +244,8 @@ No business input needed.
 
 ## Phase 2: Organisation and master data
 
-Everything here comes from the PDF and owner facts C1–C7; no invented rules.
+Everything here comes from the PDF, owner facts C1–C7 and the current scope in
+`AGENTS.md`; no invented business rules.
 
 - [x] **P2.1 Seed the organisation structure.**
   Depends on: none.
@@ -214,7 +264,7 @@ Everything here comes from the PDF and owner facts C1–C7; no invented rules.
     `app/modules/users/org_seed.py`; tests in
     `tests/users/test_org_seed.py`.
 
-- [x] **P2.2 Master-data toolkit.**
+- [ ] **P2.2 Master-data toolkit.**
   Depends on: P1.1.
   - Scope: shared building blocks for tree-shaped reference lists:
     - a model mixin: code, English name, optional Persian name, parent,
@@ -230,7 +280,10 @@ Everything here comes from the PDF and owner facts C1–C7; no invented rules.
       unknown parent (422), the in-use delete conflict (409), audit events,
       and 401/403;
     - lint clean.
-  - Status: Done. Changes from the plan:
+  - Status: **Partial**. CRUD, validation, audit, auth and seed behaviour are
+    implemented. Listing uses global `ORDER BY sort_order, code`; it does not
+    traverse parents before their descendants. Complete tree traversal ordering
+    and cover it with a regression test. Changes already implemented:
     - the toolkit lives in `app/modules/catalog/reference.py`, not Core,
       because only the catalog uses it;
     - two generic pieces did move to Core: `TimestampMixin` (from User
@@ -256,8 +309,10 @@ Everything here comes from the PDF and owner facts C1–C7; no invented rules.
       requirements;
     - permissions `catalog.read` and `catalog.manage` are enforced.
   - Status: Done. 18 rows; tested against an independent transcription of
-    §1.4 (`tests/catalog/test_seed.py`). Q1 (whether amp/preamp/parts are
-    manufactured) does not block representing the list.
+    §1.4 (`tests/catalog/test_seed.py`). `AGENTS.md` confirms amplifier/preamp
+    manufacturing; Q1 now concerns only Parts and Accessories and does not
+    block representing the list. These lists exist despite P2.2's remaining
+    ordering gap; do not rebuild them.
 
 - [x] **P2.4 Repair catalogue (BR-REP-1, BR-REP-2).**
   Depends on: P2.2.
@@ -334,8 +389,9 @@ Everything here comes from the PDF and owner facts C1–C7; no invented rules.
 Each module below needs business answers before its design. For each one,
 once unblocked:
 
-1. write the module design (tables, statuses, rules) in `docs/` and get it
-   confirmed;
+1. write the bounded-context design in `docs/` (ownership, interfaces,
+   application use cases, invariants, tables and statuses), keeping PDF facts,
+   project instructions and assumptions distinct; get business rules confirmed;
 2. migration with a drift test;
 3. models, schemas, routes;
 4. permissions defined in the module;
@@ -357,9 +413,11 @@ once unblocked:
   Status: **Blocked**: Q13 (warehouse, stocked items).
 - [ ] **P3.5 Purchasing.** Requests and orders for supplies.
   Status: **Blocked**: Q9 (what Purchasing does), Q10 (Paint vs Purchasing).
-- [ ] **P3.6 Production orders.** Building electric and bass guitars (C6).
-  Status: **Blocked**: Q1 (scope), Q2 (process: Carpentry/CNC/Paint order),
-  Q3 (catalogue).
+- [ ] **P3.6 Production orders.** Building electric/bass guitars, amplifiers
+  (including RG10) and preamps (`AGENTS.md`).
+  Status: **Blocked**: Q2 (process: Carpentry/CNC/Paint order), Q3 (catalogue)
+  and Q4 (preamp variants). Q1 concerns only whether parts/accessories are
+  manufactured; it does not block representing confirmed product categories.
 - [ ] **P3.7 Warranty.** Warranty records and claims.
   Status: **Blocked**: Q6 (terms, claims), Q16.
 - [ ] **P3.8 Sales.**
@@ -375,30 +433,37 @@ once unblocked:
 
 ## Phase 4: Access control refinements
 
-- [ ] **P4.1 System users.** Confirm who logs in. Today only workshop
-  managers are confirmed (C7). User Manager supports any staff account.
-  Status: **Blocked**: Q5.
+- [x] **P4.1 System users.** Eligible audience: managers, technicians,
+  accounting and sales staff; customers have no accounts. Internal customer
+  records are permitted.
+  Status: Done at audience level, per `AGENTS.md`; User Manager already
+  supports staff accounts. Exact role permissions remain P4.2 (Q17).
 - [ ] **P4.2 Default roles.** Seed standard roles (for example a workshop
   manager role) with permission sets.
   Status: **Blocked**: Q17 (which roles exist and what each may do).
 - [ ] **P4.3 Department-scoped permissions.** Limit data visibility by
   department.
-  Status: **Blocked**: Q5, Q17; no business rule says data is scoped today.
+  Status: **Blocked**: Q17; no business rule says data is scoped today.
 
 ---
 
 ## Phase 5: Operational readiness
 
-- [x] **P5.1 Structured logging and request IDs.**
+- [ ] **P5.1 Structured logging and request IDs.**
   Depends on: none.
   - Scope: JSON-style log lines with a request ID (taken from
     `X-Request-ID` if it is valid, otherwise generated), method, path,
     status, duration, and user ID when known; the request ID is echoed in the
     response header. Never log tokens, passwords, or request bodies.
   - Acceptance:
-    - tests check the header, ID propagation, and that the Authorization
-      header never appears in logs.
-  - Status: Done (`app/core/request_log.py`, `tests/test_request_log.py`).
+    - tests check the header (including unhandled HTTP 500), ID propagation,
+      and that the Authorization header never appears in logs.
+  - Status: **Partial** (`app/core/request_log.py`, `tests/test_request_log.py`).
+    Audit reproduction on 2026-12-06: a temporary handler raising RuntimeError,
+    called with `TestClient(..., raise_server_exceptions=False)`, returned 500
+    without `X-Request-ID`. Existing tests verify the exception is logged but
+    do not check that response header. Fix middleware/error-handler ordering
+    and add regression coverage; application code was not changed in this task.
     - A pure ASGI middleware writes JSON lines to stderr; unhandled errors are
       logged as 500 and re-raised.
     - Uvicorn's access log is off in the image (`--no-access-log`), so there
@@ -451,7 +516,7 @@ once unblocked:
     - A real API server on the restored database logged in and read
       everything back.
     - Restore steps written in `docs/OPERATIONS.md` (`README.md` has backup
-      but no restore). The Docker form is verified in P6.5.
+      but no restore). The Docker form still requires verification in P6.5.
 
 - [x] **P5.5 Scheduled maintenance jobs documented.**
   Depends on: P5.3.
@@ -471,33 +536,79 @@ once unblocked:
 
 ## Phase 6: Backend completion
 
+Reviews and integration coverage for existing modules may proceed now. Extend
+them as new business modules land; only final completion needs the full scope.
+
 - [ ] **P6.1 Cross-module integration tests** on PostgreSQL for every
   implemented module, including migrations from empty to head.
+  Status: Partial evidence: existing catalog API tests authenticate via User
+  Manager and verify shared audit events; migration/drift tests exist. A
+  documented integration matrix and future business flows remain open.
 - [ ] **P6.2 Security review.** Authn/authz matrix (every route ×
   permission), escalation rules, input validation, secrets handling, audit
   coverage, dependency audit. Findings fixed or listed.
+  Status: Not started as a full review. Include schema-hidden routes and
+  concurrency of last-superuser/tree-cycle invariants, beyond the login lock tests.
 - [ ] **P6.3 API documentation review.** Every route has a summary, response
   models, and documented error codes in OpenAPI; tags per module.
+  Status: Partial: schema generated; audit found 68/69 operations without
+  explicit 401/403/404/409 response documentation. Review all applicable errors.
 - [ ] **P6.4 Documentation.** `CLAUDE.md`, `docs/`, and `README.md` (only
   commands and workflows) match the code.
+  Status: Partial: PostgreSQL-only workflows and current scope reconciled on
+  2026-12-06. Full review remains open; README's introductory feature summary
+  is historical and was left untouched under its restricted-edit policy.
 - [ ] **P6.5 Deployment readiness.** P1.7 completed on a Docker host with
   PostgreSQL 17; production order from `README.md` rehearsed (backup →
   build → review SQL → migrate → start).
 - [ ] **P6.6 Final verification and sign-off.** All non-blocked tasks done;
   remaining blocked items listed with their questions; full test suite on
-  SQLite and PostgreSQL; lint clean.
+  PostgreSQL 17; lint clean. No alternate database engine is permitted.
 
 ---
 
 ## Session log
 
+- **2026-12-06. PostgreSQL-only testing and audit reconciliation.**
+  - P1.3 complete locally: removed the alternative database engine and
+    fallback, ported both transaction tests, added handler-error rollback and
+    test-target guards, and made timeout/concurrent-login tests mandatory.
+  - Full suite on a fresh isolated PostgreSQL **15.20** cluster:
+    **225 passed, 0 skipped**, 1 existing Starlette/httpx deprecation warning,
+    319.47 seconds. The temporary server was stopped afterward.
+  - Migration checks passed: empty → `0002`, head → base → head, populated
+    `0001` → head and downgrade to `0001` preserving the sentinel audit row,
+    PostgreSQL offline SQL rendering, and model/schema drift.
+    CLI `alembic current`: `0002 (head)`; `alembic check`:
+    `No new upgrade operations detected.` No schema changes or migration
+    revision edits were needed.
+  - Without a database: config and test-target guard selection **28 passed**.
+    Ruff check passed, Ruff format check passed (65 Python files),
+    `uv lock --check --offline` passed, and `git diff --check` passed.
+  - Added standalone `compose.test.yaml`; corrected README/CLAUDE test
+    commands. Both Compose YAML files parse; static checks verified a separate
+    project/network, temporary database storage, health dependency and no
+    application volume, environment file or published port. Commands use
+    explicit `-p merp-tests` to override application project-name settings.
+  - **Blocker:** `docker compose -p merp-tests -f compose.test.yaml config --quiet`
+    returned exit 127: `docker: command not found`. Container builds, runtime
+    isolation/cleanup, test exit-code propagation, and PostgreSQL 17 have not
+    been verified. P1.7/P6.5 remain open; the production stack is still 17.
+  - Reopened P2.2 (tree ordering), P5.1 (missing request ID on unhandled 500)
+    and P0.8 (Docker tooling verification). Corrected stale P0 PostgreSQL
+    caveats; narrowed Q1, resolved the audience-level Q5/P4.1 via `AGENTS.md`,
+    and recorded architectural/API/security review gaps. Current project scope
+    is separately attributed in the business documents, preserving C1–C7.
+  - **Next:** finish P2.2 tree ordering with regression coverage, then P5.1.
+    Business-module decisions, role policy, audit retention and reverse-proxy
+    selection remain open. No application behaviour changed; no commit made.
+
 - **2026-11-27.** Done: P1.1–P1.6, P1.8, P2.1–P2.7, P5.1–P5.5.
   - Defect fixed: timestamps were not returned in UTC on PostgreSQL (P0.2).
   - Final checks: SQLite 203 passed, 5 skipped (PostgreSQL-only); PostgreSQL
     15: 208 passed; Ruff check and format clean; `uv lock --check` passes.
-  - Remaining work is blocked on business questions (Q1–Q18), Docker
-    (P1.7), or the reverse-proxy choice (P5.6). Phase 6 runs once Phase 3
-    modules exist.
+  - Historical conclusion that all remaining work was blocked is superseded
+    by the 2026-12-06 audit: P2.2, P5.1 and reviews of existing modules are actionable.
 
 ## Decisions and assumptions
 
@@ -508,8 +619,10 @@ Technical decisions made for this roadmap; none is a business rule.
 | D-ARCH-1 | Master data (P2.3–P2.7) lives in one `catalog` module with permissions `catalog.read` and `catalog.manage`. | The lists share one shape and one owner (workshop managers, C7). Later modules reference them. |
 | D-ARCH-2 | Master-data tables store an English `name` (glossary term) and an optional `name_fa` (the PDF text). | The glossary rule says English in code and API. Keeping the source text costs one column and avoids losing it. |
 | D-ARCH-3 | Reference data is seeded by idempotent CLI commands, not data migrations. | Managers may edit or deactivate seeded rows; a re-run must never overwrite their changes. |
-| D-ARCH-4 | Seeded rows are never deleted by code; delete is refused while referenced (409). Deactivate instead. | Same rule as departments and users. |
-| D-TEST-1 | PostgreSQL tests run when `TEST_DATABASE_URL` is set; SQLite stays the default. | No external database needed for the normal suite (`CLAUDE.md`). |
+| D-ARCH-4 | Seed commands never remove existing rows. API deletion is refused while referenced (409); deactivate in-use rows instead. | Existing catalog and department behaviour; users are only deactivated. |
+| D-TEST-1 | All database-backed tests require explicit disposable PostgreSQL via `TEST_DATABASE_URL`; no fallback or database-related skips. | `AGENTS.md`; real locks, JSONB, constraints and transaction semantics must be tested. Supersedes the original opt-in policy on 2026-12-06. |
+| D-TEST-2 | Test URLs use `postgresql+psycopg` and a database name ending in `_test`. | Reject common accidental application targets before connecting/resetting; callers still provision an isolated disposable database. |
+| D-TEST-3 | Standalone `compose.test.yaml` uses a separate project/network and tmpfs PostgreSQL, without application credentials or volumes. | Keep test cleanup independent of development/production data. Actual Docker execution remains P1.7. |
 | D-OPS-1 | Reverse proxy choice and TLS are a deployment decision for the owner. | Not specified anywhere. |
 
 ## New business questions raised by this roadmap

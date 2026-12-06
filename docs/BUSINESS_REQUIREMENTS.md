@@ -18,10 +18,12 @@ glossary.
 |---|---|
 | **[PDF]** | Shown in the PDF: a box label, or an arrow between boxes. Text is quoted verbatim. |
 | **[Owner]** | Confirmed by the business owner. Each one has an ID (C1, C2, ...) listed in §2. |
+| **[Project instruction]** | Current scope from `AGENTS.md`, recorded separately in §2; supersedes conflicting legacy wording without changing PDF facts. |
 | **[Interpretation]** | The minimum reading needed to use the diagram, such as "an empty box is a placeholder". Neither the PDF nor the owner states it. |
 
 These documents contain no assumptions and no recommendations. Anything that
-neither the PDF nor the owner answers is an open question in §6. Translations
+the PDF, owner record and current project instructions leave unanswered is an
+open question in §6. Translations
 from Persian are ours. Unclear labels keep their original text and are listed
 in §7.
 
@@ -192,11 +194,10 @@ English in the PDF.
         └── active
 ```
 
-**[Owner]** C6: Production is limited to electric guitars and bass guitars.
-Classical and acoustic guitars are not manufactured by this workshop.
-
-The PDF's Production tree also contains Amplifier, Guitar preamp, and Guitar
-Parts and Accessories. How these relate to C6 is open (§6, question 1).
+**[Owner]** C6 excludes classical and acoustic guitars from manufacturing.
+Its historical wording about limiting Production is clarified by the current
+project instruction in §2: electric/bass guitars, amplifiers and preamps are
+manufactured. Parts/accessories manufacturing remains open (§6, question 1).
 
 ### 1.5 Warranty (گارانتی)
 
@@ -230,6 +231,24 @@ left open; they do not change what the PDF shows.
 | C6 | Production is limited to **electric guitars and bass guitars**. Classical and acoustic guitars are not manufactured by this workshop. They may still be included in repair services. | §1.1, §1.4 |
 | C7 | MorixERP is an **internal workshop management system used by workshop managers**. Customers do not access it. Customer-facing portals, public interfaces, and customer accounts are not requirements. | Whole system |
 
+### Current project scope (2026-12-06)
+
+**[Project instruction]** `AGENTS.md` supersedes conflicting legacy wording:
+
+- The ERP is for managers, technicians, accounting and sales staff. Customers
+  do not log in; internal customer records are permitted. Specific role
+  permissions and department visibility remain open (Q17).
+- Manufactured guitars are electric and bass guitars, excluding classical
+  and acoustic guitars. Amplifiers (including RG10) and guitar preamps are
+  also manufactured. Whether Guitar Parts and Accessories are manufactured
+  remains unconfirmed (Q1).
+- Repair scope is separate from manufacturing. These instructions add no
+  warranty terms, pricing or workflow rules.
+
+C1–C7 above preserve the dated owner record. This section records the source
+of the newer scope without attributing new statements to the PDF or inventing
+additional owner-confirmation IDs.
+
 ---
 
 ## 3. Departments and areas
@@ -259,8 +278,8 @@ sub-unit of the Paint Department.
 |---|---|
 | Manufactured guitars: electric (6, 7, 8 string) and Bass Guitar (4, 5, 6 string) only | **[PDF]** §1.4; **[Owner]** C1, C6 |
 | Classical and acoustic guitars: not manufactured | **[Owner]** C6 |
-| Amplifier model RG10, under Production | **[PDF]** §1.4; **[Owner]** C4 |
-| Guitar preamps under Production: for Bass Guitar (passive, Bartolini preamp type), for electric guitar (active) | **[PDF]** §1.4; **[Owner]** C1, C3 |
+| Manufactured amplifiers, including model RG10 | **[PDF]** §1.4; **[Owner]** C4; **[Project instruction]** §2 |
+| Manufactured guitar preamps; PDF variants: Bass Guitar (passive, Bartolini preamp type), electric guitar (active) | **[PDF]** §1.4; **[Owner]** C1, C3; **[Project instruction]** §2; Q4 remains open |
 | Guitar Parts and Accessories, one category under Production (no items listed) | **[PDF]** §1.4; **[Owner]** C2 |
 | Warranty on Guitar Parts and Accessories, guitars, amplifiers, guitar preamps | **[PDF]** §1.5; **[Owner]** C2 |
 | Repair and service of guitars (electric, Bass Guitar, classical, acoustic), amplifiers, and effects units | **[PDF]** §1.1; **[Owner]** C1, C6 |
@@ -273,12 +292,13 @@ sub-unit of the Paint Department.
 
 **[Interpretation]** Each BR requirement says only that the system must be
 able to represent what the PDF lists. **[Owner]** requirements come directly
-from §2. Behaviour beyond this is not specified; see §6. IDs are stable; refer
+from the dated record in §2; **[Project instruction]** identifies current scope
+there. Behaviour beyond this is not specified; see §6. IDs are stable; refer
 to them in issues and commits.
 
 | ID | Requirement | Source |
 |---|---|---|
-| BR-SYS-1 | MorixERP is an internal system used by workshop managers. There are no customer-facing portals, public interfaces, or customer accounts. | **[Owner]** C7 |
+| BR-SYS-1 | MorixERP is internal, for managers, technicians, accounting and sales staff. No customer accounts or portals; internal customer records are permitted. | **[Owner]** C7; **[Project instruction]** §2 |
 | BR-ORG-1 | Represent the eleven areas in §1, and the Paint sub-units: Equipment maintenance, Resource supply, Management. | §1, §1.2 |
 | BR-REP-1 | Represent repairable items: Guitar (Electric, Bass Guitar, Classical, Acoustic), Amplifier, Accessory equipment (Effects and units). | §1.1; C1, C6 |
 | BR-REP-2 | Represent the six guitar services, each applicable to all four guitar types. | §1.1 |
@@ -288,7 +308,7 @@ to them in issues and commits.
 | BR-CUS-1 | Represent contact channels: third party; in person; phone (call, SMS); online (website, Telegram, Instagram, Rubika, Bale). These are not ways for customers to access the system. | §1.3; C7 |
 | BR-PRD-1 | Represent the Production categories: Guitar Parts and Accessories (one category), Guitar, Amplifier, Guitar preamp. | §1.4; C2 |
 | BR-PRD-2 | Manufactured guitars are electric (6/7/8 string) and Bass Guitar (4/5/6 string) only. | §1.4; C1, C6 |
-| BR-PRD-3 | Represent amplifier model RG10 and the preamp variants: Bass Guitar passive with the Bartolini preamp type; electric guitar active. | §1.4; C3, C4 |
+| BR-PRD-3 | Represent manufactured amplifiers (including RG10) and preamps, with the PDF variants: Bass Guitar passive with Bartolini; electric guitar active. Variant meaning remains Q4. | §1.4; C3, C4; **[Project instruction]** §2 |
 | BR-WAR-1 | Represent warranty coverage for the four categories in §1.5. | §1.5; C2 |
 
 Note: the existing User Manager already supports a department tree
@@ -298,12 +318,13 @@ Note: the existing User Manager already supports a department tree
 
 ## 6. Open questions
 
-Neither the PDF nor the owner has answered these:
+Unresolved questions below retain their numbers for roadmap references. Current
+project instructions narrow Q1 and resolve Q5 at the audience level.
 
-1. **Production scope vs C6.** C6 limits production to electric and bass
-   guitars. The PDF's Production tree also lists an amplifier (RG10), guitar
-   preamps, and Guitar Parts and Accessories. Are these manufactured too, or
-   listed under Production for another reason?
+1. **Parts/accessories manufacturing.** Are Guitar Parts and Accessories
+   manufactured, or listed under Production for another reason? Manufacturing
+   of electric/bass guitars, amplifiers (including RG10) and preamps is already
+   established by `AGENTS.md` (§2).
 2. **Production process.** How do Carpentry, CNC, and Paint relate to
    Production? Which steps, in which order? Built to order, to stock, or both?
 3. **Production catalogue.** What items are in Guitar Parts and Accessories?
@@ -311,9 +332,10 @@ Neither the PDF nor the owner has answered these:
 4. **Preamps.** Is it correct that Bass Guitar preamps are passive and
    electric-guitar preamps active, as drawn? Are there preamp types besides
    Bartolini?
-5. **System users.** C7 names workshop managers as the users. Do any other
-   staff (technicians, accounting, sales) log in? The existing User Manager
-   allows staff accounts without an email address.
+5. **System users — resolved at audience level.** `AGENTS.md` includes managers,
+   technicians, accounting and sales staff. Exact role permissions and
+   department visibility remain Q17. Number retained to avoid breaking older
+   roadmap references; it no longer blocks the staff audience.
 6. **Warranty.** Terms, durations, what is covered, and who handles claims.
    Does it cover only products the workshop produced, or sold, or also
    repairs?

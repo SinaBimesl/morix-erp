@@ -29,7 +29,7 @@ class UTCDateTime(TypeDecorator[datetime]):
 
     Rejects naive datetimes on write. On read, converts to UTC: PostgreSQL
     returns `timestamptz` in the session's time zone (the server's TimeZone
-    setting), and SQLite (tests) drops the offset, so UTC is attached there.
+    setting). A naive result is treated as UTC defensively.
     """
 
     impl = DateTime(timezone=True)

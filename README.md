@@ -7,14 +7,15 @@ endpoint.
 ## Layout
 
 ```
-compose.yaml          db (PostgreSQL 17) + backend, plus "migrate" and "tests" profiles
+compose.yaml          db (PostgreSQL 17) + backend, plus the "migrate" profile
+compose.test.yaml     isolated PostgreSQL 17 + backend test image
 backend/
   app/main.py         create_app() factory
   app/core/           configuration (config.py) and database (db.py)
   app/api/            HTTP routes (health)
   app/modules/        future business modules
   migrations/         Alembic
-  tests/              pytest (no database needed)
+  tests/              pytest (disposable PostgreSQL required for database tests)
 ```
 
 ## Setup
@@ -42,14 +43,29 @@ API docs: http://localhost:8000/docs
 ## Test
 
 ```sh
-docker compose --profile test run --rm --build tests
+docker compose -p merp-tests -f compose.test.yaml up --build --abort-on-container-exit --exit-code-from tests
+docker compose -p merp-tests -f compose.test.yaml down
 ```
 
-Locally without Docker (requires [uv](https://docs.astral.sh/uv/)):
+The standalone test stack needs no application `.env`. It has its own internal
+network, no published database port, and PostgreSQL data on temporary storage;
+it never mounts `postgres_data`. The first command returns pytest's exit code.
+Run the cleanup command even when tests fail. Use a distinct Compose project
+name (`-p merp-tests-<run>`) on both commands for concurrent runs.
+
+Locally without Docker (requires [uv](https://docs.astral.sh/uv/) and a
+disposable PostgreSQL database):
 
 ```sh
-cd backend && uv run pytest
+cd backend
+TEST_DATABASE_URL=postgresql+psycopg://postgres@127.0.0.1:55432/merp_test uv run pytest
 ```
+
+Database tests reset that database's public schema and delete its rows. The URL
+must be explicit, use `postgresql+psycopg`, and name a database ending in `_test`.
+There is no fallback to application credentials or another database engine.
+See `CLAUDE.md` for local server setup. Pure unit tests can run without a database:
+`cd backend && uv run pytest tests/test_config.py tests/test_database_config.py`.
 
 ## Dependencies
 

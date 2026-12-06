@@ -4,8 +4,9 @@ Backend-first workshop management system for a guitar business: manufacturing,
 sales, repairs, and related departments. The API title is "MorixERP"; the repo
 and README still say "MERP".
 
-It is an internal system used by workshop managers. Customers do not access
-it (owner-confirmed, C7 in `docs/BUSINESS_REQUIREMENTS.md`).
+It is an internal system for managers, technicians, accounting and sales staff
+(`AGENTS.md`, which supersedes conflicting legacy instructions). Customers do
+not access it; internal customer records are permitted.
 
 ## Working rules
 
@@ -44,13 +45,14 @@ clarifications (C1–C7):
 
 Rules:
 
-Confirmed scope (owner, 2026-11-27):
+Current scope (`AGENTS.md`; historical owner clarifications remain in `docs/`):
 
-- Users are workshop managers. No customer access, portals, public
-  interfaces, or customer accounts (C7). Whether other staff log in is still
-  open.
-- Production is limited to electric guitars and bass guitars. Classical and
-  acoustic guitars are not manufactured, but may be repaired (C6).
+- Eligible users include managers, technicians, accounting and sales staff.
+  Role permissions remain open (Q17). Customers have no accounts or portals.
+- Manufactured guitars are electric and bass guitars; classical and acoustic
+  guitars are not manufactured, but may be repaired. Amplifiers (including
+  RG10) and guitar preamps are manufactured too. Whether Guitar Parts and
+  Accessories are manufactured remains open (Q1).
 - Terminology: "Bass Guitar" for both باس and بیس (C1); "Guitar Parts and
   Accessories" is one category (C2); Bartolini is a preamp type (C3); RG10 is
   an amplifier model (C4).
@@ -58,8 +60,9 @@ Confirmed scope (owner, 2026-11-27):
 Rules:
 
 - Statements are labelled **[PDF]** (source fact), **[Owner]** (confirmed by
-  the business owner, with a C-ID), or **[Interpretation]** (minimum reading
-  of the diagram). The documents hold no assumptions.
+  the business owner, with a C-ID), **[Project instruction]** (current scope
+  from `AGENTS.md`), or **[Interpretation]** (minimum reading of the diagram).
+  Keep the sources distinct; the documents hold no assumptions.
 - Before building on anything neither the PDF nor the owner confirms, ask the
   user. If an assumption or recommendation is ever added, label it as such
   and never present it as a business fact.
@@ -70,7 +73,9 @@ Rules:
 
 ## Architecture
 
-Modular monolith, deployed with Docker Compose. No frontend for now.
+DDD and modular monolith, deployed with Docker Compose. Define bounded contexts,
+domain invariants and application use cases as business workflows are designed;
+keep module internals private and avoid dependency cycles. No frontend for now.
 
 - Python 3.13, dependencies managed only with `uv` (`backend/uv.lock` is committed)
 - FastAPI
@@ -82,7 +87,8 @@ Modular monolith, deployed with Docker Compose. No frontend for now.
 ## Layout
 
 ```
-compose.yaml            db, backend; "migrate" and "tests" profiles
+compose.yaml            db, backend; "migrate" profile
+compose.test.yaml       standalone PostgreSQL 17 + tests, isolated temporary data/network
 .env.example            template for .env
 morix-erp.pdf           business source diagram (Persian)
 docs/                   business requirements, workflows, domain model,
@@ -117,8 +123,8 @@ backend/
     models.py, schemas.py, api.py   lists and routes under /api/v1/catalog
     seed.py, cli.py     confirmed content; `python -m app.modules.catalog.cli seed`
   migrations/           Alembic env and versions
-  tests/                pytest, no external database needed
-  tests/database.py     migrated test database (SQLite, or PostgreSQL if set)
+  tests/                pytest; database-backed tests require disposable PostgreSQL
+  tests/database.py     explicit TEST_DATABASE_URL, real migrations, row cleanup
   tests/users/, tests/catalog/   module tests
 ```
 
@@ -131,12 +137,14 @@ backend/
 - `GET /health` (liveness, no DB) and `GET /health/db` (readiness: `SELECT 1`,
   returns 503 if the database is unavailable).
 - Database timeouts: connect timeout, app statement timeout, migration lock timeout.
-- Request log (`app/core/request_log.py`): every response carries
+- Request log (`app/core/request_log.py`): handled responses carry
   `X-Request-ID` (a caller's value is kept if it matches `[A-Za-z0-9._-]{1,128}`,
   otherwise one is generated). One JSON line per request on stderr (logger
   `morix.request`): request id, method, path without query string, status,
   duration, user id. Headers, bodies and query strings are never logged.
   Uvicorn's access log is off in the image (`--no-access-log`).
+  Known gap (P5.1): unhandled HTTP 500 responses lack the header, though the
+  exception and request ID are logged.
 - Compose: Postgres health check runs a real query over TCP; Postgres has no host
   port; backend binds to `127.0.0.1` by default.
 
@@ -217,6 +225,9 @@ from `docs/BUSINESS_REQUIREMENTS.md`:
   deactivate them instead. Every change is audit-logged as `<entity>.<action>`.
 - A maintenance sub-task has the same equipment type as its parent; a task's
   equipment type never changes.
+- Listings are flat rows ordered globally by `sort_order, code`; clients can
+  reconstruct the hierarchy via `parent_id`. Tree traversal order from P2.2
+  is not implemented.
 - `python -m app.modules.catalog.cli seed` creates the confirmed rows that do
   not exist yet and never changes existing rows (or an existing service's
   applicability). Unresolved terms (`موشتابا دسین`) are not seeded.
@@ -302,7 +313,7 @@ from `docs/BUSINESS_REQUIREMENTS.md`:
 - Online migrations use a lock timeout and no statement timeout. The whole
   upgrade runs in one transaction.
 - `env.py` uses a connection passed in `config.attributes["connection"]` when
-  present; tests use this to migrate SQLite.
+  present; tests use their isolated PostgreSQL connection.
 - Production order: back up -> build -> review SQL -> migrate -> start the new
   app. Full steps are in `README.md`. Review the SQL with:
   `docker compose --profile migrate run --rm migrate alembic upgrade head --sql`
@@ -314,34 +325,63 @@ from `docs/BUSINESS_REQUIREMENTS.md`:
 ## Testing
 
 ```sh
-cd backend && uv run pytest                          # local
-docker compose --profile test run --rm --build tests # in Docker
-cd backend && uv lock --check                        # lockfile matches pyproject
-cd backend && uv run ruff check . && uv run ruff format --check .  # lint, format
-# Same suite on real PostgreSQL (wipes that database before every test):
-cd backend && TEST_DATABASE_URL=postgresql+psycopg://user@host:port/db uv run pytest
+docker compose -p merp-tests -f compose.test.yaml up --build --abort-on-container-exit --exit-code-from tests
+docker compose -p merp-tests -f compose.test.yaml down             # cleanup, also after failures
+(cd backend && uv lock --check)                      # lockfile matches pyproject
+(cd backend && uv run ruff check . && uv run ruff format --check .)  # lint, format
+# Local full suite (only against a disposable database):
+(cd backend && TEST_DATABASE_URL=postgresql+psycopg://postgres@127.0.0.1:55432/merp_test uv run pytest)
+# Pure unit tests need no database:
+(cd backend && uv run pytest tests/test_config.py tests/test_database_config.py)
 ```
 
 Ruff is a dev dependency and is configured in `backend/pyproject.toml`: line
 length 100, rules E, F, UP, B, I. Run `uv run ruff format .` and
 `uv run ruff check --fix .` before finishing a change.
 
-Tests need no external database: they set their own environment in
-`tests/conftest.py`, use SQLite or mocks for sessions, and use a silent local
-socket for timeouts. Tests that need tables use the `sm` fixture
-(`tests/conftest.py`), which builds the schema by running the real migrations
-(`tests/database.py`): in-memory SQLite by default, PostgreSQL when
-`TEST_DATABASE_URL` is set. The fixtures `make_user`, `login` and `admin` give
+All database-backed tests require `TEST_DATABASE_URL`: the driver must be
+`postgresql+psycopg`, and the database name must end in `_test`. Missing or
+invalid targets fail before connecting; no application credentials are used
+as a fallback. The name check catches common mistakes, but the caller must
+still provision an isolated disposable database. Do not run concurrent suites
+against the same database. Pure unit tests and mocked health checks need no DB.
+
+Tests isolate application settings in `tests/conftest.py`. The `sm` fixture
+runs the real migrations, then deletes rows children-first between tests.
+Migration tests reset the public schema and check empty → head, base/head
+round trips, populated `0001` → head, downgrade to `0001`, and schema drift.
+Transaction tests use the same PostgreSQL fixture and verify commit before
+success, rollback on commit failure, and rollback after a handler has flushed.
+The fixtures `make_user`, `login` and `admin` give
 signed-in clients for any module; Argon2 uses cheap parameters.
 `test_schema.py` fails if models and migrations drift apart.
 `test_route_protection.py` fails if any route other than health and login
-answers without a token. `test_postgres.py` (timeouts, login row lock) runs
-only on PostgreSQL. Add a regression test with each bug fix.
+answers without a token. `test_postgres.py` (timeouts, login row lock) runs in
+the full suite with no database-related skips. Add a regression test with each bug fix.
 
-A throwaway local server works for `TEST_DATABASE_URL` (no system changes):
-`initdb -D <dir> -U postgres --auth=trust`, then
-`pg_ctl -D <dir> -o "-p 55432 -k <dir> -c listen_addresses=127.0.0.1" start`
-and `createdb -h 127.0.0.1 -p 55432 -U postgres merp_test`.
+A throwaway local server works for `TEST_DATABASE_URL` (no system changes).
+Use the PostgreSQL 17 binaries on PATH, as a non-root user:
+
+```sh
+test_pg_dir=$(mktemp -d /tmp/merp-pg-test.XXXXXX)
+initdb -D "$test_pg_dir/data" -U postgres --auth=trust
+pg_ctl -D "$test_pg_dir/data" -l "$test_pg_dir/server.log" \
+  -o "-p 55432 -k $test_pg_dir -c listen_addresses=127.0.0.1" start
+createdb -h 127.0.0.1 -p 55432 -U postgres merp_test
+cd backend
+TEST_DATABASE_URL=postgresql+psycopg://postgres@127.0.0.1:55432/merp_test uv run pytest
+pg_ctl -D "$test_pg_dir/data" -m fast stop
+```
+
+This temporary cluster uses trust authentication on the local host only; use
+it on a private development host. Stop it even after a failed test run.
+
+The standalone Compose test stack needs no application `.env` and has its own
+internal network, no published ports, and a tmpfs database without application
+volumes. Run the exact `-f compose.test.yaml` commands above; do not merge it
+into `compose.yaml`. For concurrent runs, use a unique `-p merp-tests-<run>`
+project name for both startup and cleanup. The explicit `-p` also prevents an
+application `COMPOSE_PROJECT_NAME` from selecting the application project.
 
 ## Current limitations
 
@@ -351,9 +391,16 @@ Verified on local PostgreSQL 15 (2026-11-27, full suite plus
 `alembic upgrade` that gives up on a held lock), and the login row lock
 (`SELECT ... FOR UPDATE`) under concurrent attempts.
 
+Reverified 2026-12-06 on PostgreSQL 15.20: the PostgreSQL-only full suite
+passed all 225 tests with no skips, including request transaction semantics,
+populated previous-revision upgrade/downgrade and schema drift. Alembic CLI
+reported `0002 (head)` and no new upgrade operations. The isolated temporary
+server was stopped. PostgreSQL 17 and Docker checks below remain open.
+
 Not yet verified, because Docker was not available:
 
-- Image builds, `docker compose up`, and the `migrate` and `tests` profiles.
+- Image builds, `docker compose up`, the `migrate` profile, and the standalone
+  `compose.test.yaml` stack (including its temporary storage and exit code).
 - The Postgres health check on a fresh volume.
 - That the backend port is reachable only on `127.0.0.1` by default.
 - The Docker form of the backup and restore commands (`docs/OPERATIONS.md`);

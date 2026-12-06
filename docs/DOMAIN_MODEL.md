@@ -1,7 +1,8 @@
 # Domain Model
 
 Source: `morix-erp.pdf` in the repository root, plus the owner-confirmed
-clarifications C1–C7. Labels **[PDF]**, **[Owner]**, and **[Interpretation]**
+clarifications C1–C7, plus current project scope in `AGENTS.md`. Labels
+**[PDF]**, **[Owner]**, **[Project instruction]**, and **[Interpretation]**
 are defined in
 [BUSINESS_REQUIREMENTS.md](BUSINESS_REQUIREMENTS.md#how-to-read-this-document),
 and the clarifications are listed in
@@ -39,9 +40,9 @@ the API. A C-ID in the last column means the owner confirmed that entry.
 | کلاسیک | Classical | Guitar type; repair only, not manufactured (C6) |
 | آکوستیک | Acoustic | Guitar type; repair only, not manufactured (C6) |
 | 4 / 5 / 6 / 7 / 8 string | 4- to 8-string | Guitar variant (Production) |
-| آمپلی فایر | Amplifier | Repair, Production, Warranty |
+| آمپلی فایر | Amplifier | Repair, Production, Warranty; manufactured (`AGENTS.md`) |
 | RG10 | RG10 | Amplifier model (C4) |
-| پری آمپ گیتار | Guitar preamp | Production, Warranty |
+| پری آمپ گیتار | Guitar preamp | Production, Warranty; manufactured (`AGENTS.md`) |
 | گیتار بیس / گیتار الکتریک | Bass Guitar (C1) / Electric Guitar | Preamp target |
 | passive / active | Passive / Active | Preamp variant |
 | بارتولینی | Bartolini | A preamp type, not a brand or model (C3) |
@@ -127,14 +128,19 @@ staff and areas, and none between customers and anything.
 
 ## 4. System users
 
-**[Owner]** C7: MorixERP is an internal workshop management system used by
-workshop managers. Customers do not access it.
+**[Owner]** C7 establishes an internal system without customer access.
+**[Project instruction]** `AGENTS.md` establishes the current audience:
+managers, technicians, accounting and sales staff.
 
 - Customers are not system users. There are no customer accounts, customer
   portals, or public interfaces.
-- Whether staff other than workshop managers also log in is open
-  ([BUSINESS_REQUIREMENTS.md §6](BUSINESS_REQUIREMENTS.md#6-open-questions),
-  question 5).
+- Internal customer records are permitted. Role permissions and department
+  visibility remain open (Q17); the staff audience itself is established.
+
+**[Project instruction]** Manufacturing includes electric/bass guitars,
+amplifiers (including RG10) and preamps. Classical/acoustic guitars are not
+manufactured. Parts/accessories manufacturing remains Q1. Repair scope is
+distinct; no workflow or warranty policy follows from these categories.
 
 ## 5. Fit with what is already implemented
 

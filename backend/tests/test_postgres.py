@@ -1,7 +1,6 @@
 """Behaviour that only real PostgreSQL can show: timeouts and row locks.
 
-Skipped unless TEST_DATABASE_URL points at a PostgreSQL database (see
-tests/database.py).
+Requires a disposable PostgreSQL TEST_DATABASE_URL (see tests/database.py).
 """
 
 import subprocess
@@ -22,15 +21,13 @@ from app.core.config import get_settings
 from app.core.db import get_engine
 from app.modules.users.models import User
 from tests.conftest import MakeUser
-from tests.database import ALEMBIC_INI, migrated_engine, postgres_url, requires_postgres
-
-pytestmark = requires_postgres()
+from tests.database import ALEMBIC_INI, migrated_engine, postgres_url
 
 
 @pytest.fixture
 def app_settings_env(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     """Point Settings (POSTGRES_*) at the test database, so the app's own engine is used."""
-    url = make_url(postgres_url() or "")
+    url = make_url(postgres_url())
     monkeypatch.setenv("POSTGRES_HOST", url.host or "localhost")
     monkeypatch.setenv("POSTGRES_PORT", str(url.port or 5432))
     monkeypatch.setenv("POSTGRES_USER", url.username or "postgres")
