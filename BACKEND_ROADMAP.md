@@ -34,10 +34,10 @@ and reviewed.
 |---|---|---|
 | 0 | Foundation: Core and User Manager | Implemented; PostgreSQL 15 verified; tooling partial pending Docker (P1.7) |
 | 1 | Platform hardening and real-database verification | Done except P1.7 (Docker, blocked) |
-| 2 | Organisation and master data from the PDF and current scope | P2.2 partial (ordering); P2.8 blocked; other tasks done |
+| 2 | Organisation and master data from the PDF and current scope | Done except P2.8 (blocked) |
 | 3 | Business modules | Blocked on business questions |
 | 4 | Access control refinements | Audience confirmed; role policy and department scoping blocked |
-| 5 | Operational readiness | P5.1 partial (500 response header); P5.6 blocked; other tasks done locally |
+| 5 | Operational readiness | Done locally except P5.6 (blocked); Docker checks remain P1.7/P6.5 |
 | 6 | Backend completion and sign-off | Partial evidence for existing modules; reviews actionable now; deployment/sign-off open |
 
 ## Current audit and next work (2026-12-06)
@@ -48,10 +48,11 @@ and reviewed.
 - PostgreSQL-only testing is implemented in P1.3. Compose execution and
   PostgreSQL 17 verification remain P1.7/P6.5; local PostgreSQL 15 evidence
   does not close those tasks.
-- **Next unblocked task: P2.2**, complete tree traversal ordering with
-  regression coverage. Then close P5.1's unhandled-error response header gap.
-  Neither requires business answers. Security/API/documentation reviews of
-  existing modules can also proceed before Phase 3.
+- P2.2 tree ordering and P5.1 unhandled-error request IDs are complete, verified
+  by the full PostgreSQL 15.20 suite (252 passed, no skips). See the session log.
+  **Next unblocked task: P6.1**, document the integration matrix for Core,
+  User Manager and catalog and cover its remaining gaps. Security/API reviews
+  of existing modules can also proceed before Phase 3.
 - Architectural follow-up (P6.1/P6.2 and each Phase 3 design): document bounded
   contexts, explicit module interfaces and application use cases. Currently
   most rules live in handlers/helpers. `catalog.models` imports
@@ -264,7 +265,7 @@ Everything here comes from the PDF, owner facts C1–C7 and the current scope in
     `app/modules/users/org_seed.py`; tests in
     `tests/users/test_org_seed.py`.
 
-- [ ] **P2.2 Master-data toolkit.**
+- [x] **P2.2 Master-data toolkit.**
   Depends on: P1.1.
   - Scope: shared building blocks for tree-shaped reference lists:
     - a model mixin: code, English name, optional Persian name, parent,
@@ -279,11 +280,22 @@ Everything here comes from the PDF, owner facts C1–C7 and the current scope in
     - API tests cover every route, cycle rejection, code uniqueness (409),
       unknown parent (422), the in-use delete conflict (409), audit events,
       and 401/403;
+    - flat listings traverse each subtree in depth-first preorder, roots and
+      siblings ordered by `sort_order, code`;
+    - inactive filtering preserves active descendants, branch order and
+      original parent IDs;
     - lint clean.
-  - Status: **Partial**. CRUD, validation, audit, auth and seed behaviour are
-    implemented. Listing uses global `ORDER BY sort_order, code`; it does not
-    traverse parents before their descendants. Complete tree traversal ordering
-    and cover it with a regression test. Changes already implemented:
+  - Status: **Done**, verified on PostgreSQL 15.20 on 2026-12-06. Existing CRUD,
+    validation, audit, auth and seed behaviour retained; the full suite passes.
+    - `reference._tree_order()` iteratively groups the ordered query result
+      into subtrees. Filtering happens during output so inactive ancestors do
+      not hide or reparent active descendants. Cyclic/inconsistent components
+      are emitted once after rooted trees; write-time concurrency checks remain
+      a P6.2 review concern.
+    - API regression tests cover nested branches, sibling ties and inactive
+      ancestors on all seven lists. Pure tests cover a 1,500-level tree and
+      defensive cycle traversal. Existing response models/parameters unchanged.
+    Changes already implemented before the ordering fix:
     - the toolkit lives in `app/modules/catalog/reference.py`, not Core,
       because only the catalog uses it;
     - two generic pieces did move to Core: `TimestampMixin` (from User
@@ -311,8 +323,7 @@ Everything here comes from the PDF, owner facts C1–C7 and the current scope in
   - Status: Done. 18 rows; tested against an independent transcription of
     §1.4 (`tests/catalog/test_seed.py`). `AGENTS.md` confirms amplifier/preamp
     manufacturing; Q1 now concerns only Parts and Accessories and does not
-    block representing the list. These lists exist despite P2.2's remaining
-    ordering gap; do not rebuild them.
+    block representing the list. Do not rebuild these implemented lists.
 
 - [x] **P2.4 Repair catalogue (BR-REP-1, BR-REP-2).**
   Depends on: P2.2.
@@ -449,7 +460,7 @@ once unblocked:
 
 ## Phase 5: Operational readiness
 
-- [ ] **P5.1 Structured logging and request IDs.**
+- [x] **P5.1 Structured logging and request IDs.**
   Depends on: none.
   - Scope: JSON-style log lines with a request ID (taken from
     `X-Request-ID` if it is valid, otherwise generated), method, path,
@@ -458,18 +469,25 @@ once unblocked:
   - Acceptance:
     - tests check the header (including unhandled HTTP 500), ID propagation,
       and that the Authorization header never appears in logs.
-  - Status: **Partial** (`app/core/request_log.py`, `tests/test_request_log.py`).
-    Audit reproduction on 2026-12-06: a temporary handler raising RuntimeError,
-    called with `TestClient(..., raise_server_exceptions=False)`, returned 500
-    without `X-Request-ID`. Existing tests verify the exception is logged but
-    do not check that response header. Fix middleware/error-handler ordering
-    and add regression coverage; application code was not changed in this task.
+  - Status: **Done**, verified on PostgreSQL 15.20 on 2026-12-06.
+    `app/main.py` wraps the stack returned
+    by FastAPI in `RequestLogMiddleware`, outside its server-error middleware.
+    - Default/debug/custom 500 responses retain their body and other headers;
+      exceptions are still re-raised. One canonical request-ID header matches
+      one request log, including errors raised by middleware or during commit.
+    - Request-ID validation now uses a full match, rejecting a trailing newline.
+      Streaming failures after response start keep their original status and ID.
+    - Regression tests reproduce the former missing-header failure before the
+      fix and cover propagated/generated IDs, invalid IDs, custom/debug handlers,
+      middleware failures, streaming failures and PostgreSQL commit rollback.
     - A pure ASGI middleware writes JSON lines to stderr; unhandled errors are
-      logged as 500 and re-raised.
+      logged with the sent status (500 before response start) and re-raised.
     - Uvicorn's access log is off in the image (`--no-access-log`), so there
       is one request log.
-    - Smoke-tested with a real uvicorn server against local PostgreSQL: JSON
-      lines, `X-Request-ID` echoed, no token or query string in the output.
+    - Historical normal-response smoke test (2026-11-27) with a real uvicorn
+      server against local PostgreSQL: JSON lines, `X-Request-ID` echoed,
+      no token or query string in the output. Current error-response regression
+      coverage uses the complete ASGI stack through TestClient.
     - Found and fixed on the way: Alembic's `fileConfig()` disabled every
       existing logger whenever migrations ran in-process.
       `migrations/env.py` now passes `disable_existing_loggers=False`.
@@ -568,6 +586,41 @@ them as new business modules land; only final completion needs the full scope.
 ---
 
 ## Session log
+
+- **2026-12-06. Catalog tree ordering and unhandled-error request IDs.**
+  - Completed P2.2 and P5.1. Before changing application code, the new
+    product-category traversal test and unhandled-500 header test both failed
+    on the old implementation (2 expected failures on disposable PostgreSQL).
+  - Catalog listings keep their flat response shape and original parent IDs,
+    with depth-first preorder and sibling ordering by `sort_order, code`.
+    Filtering occurs after traversing the whole hierarchy: active descendants
+    of inactive ancestors remain visible in branch order. All seven lists
+    have API regression coverage; pure tests cover 1,500-level depth and
+    defensive cycle traversal without missing or duplicated rows.
+  - Request logging wraps FastAPI's whole middleware stack, including server
+    error handling. Generated/default/debug/custom error responses receive
+    exactly one canonical request ID matching the single log entry. Existing
+    response bodies/other headers, exception propagation and function-scoped
+    transaction semantics are preserved. Tests cover endpoint/middleware/commit
+    failures, unsafe/generated/propagated IDs and errors after streaming starts.
+  - Full suite on fresh isolated PostgreSQL **15.20**: **252 passed, 0 skipped**,
+    1 existing Starlette/httpx deprecation warning, 343.82 seconds. No failures.
+    The temporary server was stopped afterward.
+  - Migration/UTC/lock/transaction/schema-drift tests passed, including empty
+    → head, base/head round trip, populated `0001` → head and downgrade.
+    CLI `alembic current`: `0002 (head)`; `alembic check`:
+    `No new upgrade operations detected.` No schema or migration revision changes.
+  - Normalized OpenAPI JSON compared before/after: identical (69 operations).
+    Ruff check passed, Ruff format check passed (66 Python files), lockfile
+    check passed, and `git diff --check` passed.
+  - Changed: catalog traversal, request middleware/application factory, three
+    regression test files, this roadmap, `CLAUDE.md` and `docs/OPERATIONS.md`.
+    README untouched; no staging or commit.
+  - **Blockers:** Docker is still unavailable and only PostgreSQL 15 binaries
+    are installed; container execution and PostgreSQL 17 remain unverified
+    under P1.7/P6.5. Business and reverse-proxy decisions remain open.
+    **Next:** P6.1 integration matrix and remaining coverage for implemented
+    modules, followed by the security/API reviews. No Phase 3 policy inferred.
 
 - **2026-12-06. PostgreSQL-only testing and audit reconciliation.**
   - P1.3 complete locally: removed the alternative database engine and

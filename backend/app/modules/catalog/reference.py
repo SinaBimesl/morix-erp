@@ -7,9 +7,10 @@ deactivate them instead.
 """
 
 import uuid
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
+from itertools import chain
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Request, status
@@ -79,6 +80,28 @@ class ReferenceUpdate(WriteModel):
 Check = Callable[[Session, Any, dict[str, Any]], None]
 
 
+def _tree_order(rows: Sequence[ReferenceMixin]) -> Iterator[ReferenceMixin]:
+    """Preorder rows already sorted by (sort_order, code) within each sibling set.
+
+    Walk inactive ancestors too; filtering is applied only to the output.
+    Iteration avoids a depth limit. The final pass preserves disconnected or
+    cyclic rows from inconsistent data, once each, without hanging the listing.
+    """
+    children: dict[uuid.UUID | None, list[ReferenceMixin]] = {}
+    for row in rows:
+        children.setdefault(row.parent_id, []).append(row)
+    seen: set[uuid.UUID] = set()
+    for root in chain(children.get(None, ()), rows):
+        stack = [root]
+        while stack:
+            row = stack.pop()
+            if row.id in seen:
+                continue
+            seen.add(row.id)
+            yield row
+            stack.extend(reversed(children.get(row.id, ())))
+
+
 def reference_router(
     model: type[ReferenceMixin],
     *,
@@ -125,9 +148,11 @@ def reference_router(
         auth: Reader, session: SessionDep, include_inactive: bool = False
     ) -> list[read_schema]:  # type: ignore[valid-type]
         stmt = select(model).order_by(model.sort_order, model.code)
-        if not include_inactive:
-            stmt = stmt.where(model.is_active)
-        return [read_schema.model_validate(row) for row in session.scalars(stmt)]
+        return [
+            read_schema.model_validate(row)
+            for row in _tree_order(session.scalars(stmt).all())
+            if include_inactive or row.is_active
+        ]
 
     @router.post("", status_code=status.HTTP_201_CREATED, summary=f"Create a {label}")
     def create_row(

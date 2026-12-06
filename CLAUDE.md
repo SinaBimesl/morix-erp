@@ -137,14 +137,18 @@ backend/
 - `GET /health` (liveness, no DB) and `GET /health/db` (readiness: `SELECT 1`,
   returns 503 if the database is unavailable).
 - Database timeouts: connect timeout, app statement timeout, migration lock timeout.
-- Request log (`app/core/request_log.py`): handled responses carry
+- Request log (`app/core/request_log.py`): every HTTP response, including an
+  unhandled HTTP 500, carries
   `X-Request-ID` (a caller's value is kept if it matches `[A-Za-z0-9._-]{1,128}`,
   otherwise one is generated). One JSON line per request on stderr (logger
   `morix.request`): request id, method, path without query string, status,
   duration, user id. Headers, bodies and query strings are never logged.
   Uvicorn's access log is off in the image (`--no-access-log`).
-  Known gap (P5.1): unhandled HTTP 500 responses lack the header, though the
-  exception and request ID are logged.
+  The application factory wraps FastAPI's entire middleware stack, including
+  its server-error middleware, in this logger. Default/debug/custom error
+  responses keep their bodies and other headers; one canonical request ID
+  matches the single request log. Exceptions still propagate after the
+  response. Streaming failures after headers retain their already-sent status.
 - Compose: Postgres health check runs a real query over TCP; Postgres has no host
   port; backend binds to `127.0.0.1` by default.
 
@@ -225,9 +229,12 @@ from `docs/BUSINESS_REQUIREMENTS.md`:
   deactivate them instead. Every change is audit-logged as `<entity>.<action>`.
 - A maintenance sub-task has the same equipment type as its parent; a task's
   equipment type never changes.
-- Listings are flat rows ordered globally by `sort_order, code`; clients can
-  reconstruct the hierarchy via `parent_id`. Tree traversal order from P2.2
-  is not implemented.
+- Listings stay flat, in depth-first preorder: parent, then its descendants;
+  roots and siblings are ordered by `sort_order, code`. `include_inactive`
+  changes which rows are returned, not the traversal. Active descendants of
+  inactive ancestors remain visible in their branch position with unchanged
+  `parent_id` values. Traversal is iterative; inconsistent components are
+  returned once each after the rooted trees, rather than omitted or looped.
 - `python -m app.modules.catalog.cli seed` creates the confirmed rows that do
   not exist yet and never changes existing rows (or an existing service's
   applicability). Unresolved terms (`موشتابا دسین`) are not seeded.
@@ -392,7 +399,8 @@ Verified on local PostgreSQL 15 (2026-11-27, full suite plus
 (`SELECT ... FOR UPDATE`) under concurrent attempts.
 
 Reverified 2026-12-06 on PostgreSQL 15.20: the PostgreSQL-only full suite
-passed all 225 tests with no skips, including request transaction semantics,
+passed all 252 tests with no skips, including catalog preorder/inactive-ancestor
+ordering, request IDs on unhandled errors, request transaction semantics,
 populated previous-revision upgrade/downgrade and schema drift. Alembic CLI
 reported `0002 (head)` and no new upgrade operations. The isolated temporary
 server was stopped. PostgreSQL 17 and Docker checks below remain open.

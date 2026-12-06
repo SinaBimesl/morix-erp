@@ -101,6 +101,78 @@ def test_list_is_ordered_by_sort_order_then_code(
 
 
 @by_path
+def test_list_keeps_each_subtree_together_with_ordered_siblings(
+    lst: CatalogList, manager: Account, create: Create
+) -> None:
+    extra = lst.extra(create)
+    later = create(lst.path, code="zz-root", name="Later root", sort_order=20, **extra)
+    first = create(lst.path, code="bb-root", name="First root", sort_order=10, **extra)
+    last = create(lst.path, code="aa-root", name="Last root", sort_order=30, **extra)
+    child = create(
+        lst.path, code="zz-child", name="Child", parent_id=first["id"], sort_order=5, **extra
+    )
+    create(lst.path, code="aa-child", name="Child", parent_id=first["id"], sort_order=5, **extra)
+    create(lst.path, code="first-child", name="Child", parent_id=first["id"], sort_order=0, **extra)
+    create(
+        lst.path,
+        code="deep-child",
+        name="Grandchild",
+        parent_id=child["id"],
+        sort_order=100,
+        **extra,
+    )
+    create(lst.path, code="early-code", name="Child", parent_id=later["id"], sort_order=0, **extra)
+
+    response = manager.client.get(f"{API}{lst.path}")
+    assert response.status_code == 200
+    # Flat response and parent references are unchanged; ordering is depth-first.
+    rows = response.json()
+    assert [row["code"] for row in rows] == [
+        "bb-root",
+        "first-child",
+        "aa-child",
+        "zz-child",
+        "deep-child",
+        "zz-root",
+        "early-code",
+        "aa-root",
+    ]
+    assert next(row for row in rows if row["code"] == "deep-child")["parent_id"] == child["id"]
+    assert rows[-1]["id"] == last["id"]
+
+
+@by_path
+def test_inactive_ancestors_do_not_hide_or_reparent_active_descendants(
+    lst: CatalogList, manager: Account, create: Create
+) -> None:
+    extra = lst.extra(create)
+    root = create(lst.path, code="hidden-root", name="Root", sort_order=10, **extra)
+    child = create(lst.path, code="hidden-child", name="Child", parent_id=root["id"], **extra)
+    create(lst.path, code="leaf", name="Leaf", parent_id=child["id"], sort_order=100, **extra)
+    create(lst.path, code="sibling", name="Sibling", parent_id=root["id"], sort_order=1, **extra)
+    create(lst.path, code="other-root", name="Other root", sort_order=20, **extra)
+    url = f"{API}{lst.path}"
+    for row in (root, child):
+        assert (
+            manager.client.patch(f"{url}/{row['id']}", json={"is_active": False}).status_code == 200
+        )
+
+    visible = manager.client.get(url).json()
+    assert [row["code"] for row in visible] == ["leaf", "sibling", "other-root"]
+    assert visible[0]["parent_id"] == child["id"]
+    assert visible[1]["parent_id"] == root["id"]
+    all_rows = manager.client.get(url, params={"include_inactive": True}).json()
+    assert [row["code"] for row in all_rows] == [
+        "hidden-root",
+        "hidden-child",
+        "leaf",
+        "sibling",
+        "other-root",
+    ]
+    assert [row for row in all_rows if row["is_active"]] == visible
+
+
+@by_path
 def test_duplicate_code_is_a_conflict(lst: CatalogList, manager: Account, create: Create) -> None:
     extra = lst.extra(create)
     create(lst.path, code="dup", name="First", **extra)
