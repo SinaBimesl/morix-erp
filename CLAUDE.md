@@ -366,6 +366,14 @@ signed-in clients for any module; Argon2 uses cheap parameters.
 answers without a token. `test_postgres.py` (timeouts, login row lock) runs in
 the full suite with no database-related skips. Add a regression test with each bug fix.
 
+`tests/integration/` exercises User Manager → catalog → Core audit through
+the real API dependencies. It covers the documented route/permission matrix,
+staff provisioning, immediate role/session changes, audit reads and atomicity
+of business/audit writes under PostgreSQL failures. The coverage matrix and
+remaining security/deployment gaps are in
+[`docs/INTEGRATION_TEST_MATRIX.md`](docs/INTEGRATION_TEST_MATRIX.md).
+Extend that matrix when a new module or cross-module use case is implemented.
+
 A throwaway local server works for `TEST_DATABASE_URL` (no system changes).
 Use the PostgreSQL 17 binaries on PATH, as a non-root user:
 
@@ -398,12 +406,15 @@ Verified on local PostgreSQL 15 (2026-11-27, full suite plus
 `alembic upgrade` that gives up on a held lock), and the login row lock
 (`SELECT ... FOR UPDATE`) under concurrent attempts.
 
-Reverified 2026-12-06 on PostgreSQL 15.20: the PostgreSQL-only full suite
-passed all 252 tests with no skips, including catalog preorder/inactive-ancestor
-ordering, request IDs on unhandled errors, request transaction semantics,
-populated previous-revision upgrade/downgrade and schema drift. Alembic CLI
+Reverified 2026-12-10 on PostgreSQL 15.20: the PostgreSQL-only full suite
+passed all 328 tests with no skips (one existing Starlette/httpx deprecation
+warning). This includes 76 new integration cases for module permissions,
+live role/session changes, staff provisioning, audit queries/privacy and
+business/audit atomicity under real PostgreSQL failures, alongside catalog
+ordering, request IDs, migration round trips and schema drift. Alembic CLI
 reported `0002 (head)` and no new upgrade operations. The isolated temporary
-server was stopped. PostgreSQL 17 and Docker checks below remain open.
+server was stopped. Ruff lint/format and lockfile checks passed.
+PostgreSQL 17 and Docker checks below remain open.
 
 Not yet verified, because Docker was not available:
 

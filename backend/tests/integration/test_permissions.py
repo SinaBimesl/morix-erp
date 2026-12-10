@@ -1,0 +1,102 @@
+"""Independent route/permission matrix; exercise real auth and PostgreSQL RBAC.
+
+Unknown UUIDs and absent bodies keep these probes free of business mutations.
+Allowed probes reach validation/lookup; workflow tests prove successful writes.
+"""
+
+import re
+
+import pytest
+from fastapi import FastAPI
+
+from app.modules.users.permissions import PERMISSIONS
+from tests.conftest import Login, MakeUser
+from tests.integration.conftest import API, CATALOG
+from tests.test_route_protection import PUBLIC, api_routes
+
+ROUTE_PERMISSIONS: dict[tuple[str, str], str] = {}
+
+
+def _routes(permission: str, method: str, *paths: str) -> None:
+    for path in paths:
+        ROUTE_PERMISSIONS[method, f"{API}{path}"] = permission
+
+
+_routes("users.read", "GET", "/users", "/users/{user_id}")
+_routes(
+    "users.manage", "POST", "/users", "/users/{user_id}/reset-password", "/users/{user_id}/unlock"
+)
+_routes("users.manage", "PATCH", "/users/{user_id}")
+_routes("users.assign_roles", "PUT", "/users/{user_id}/roles")
+_routes("roles.read", "GET", "/permissions", "/roles", "/roles/{role_id}")
+_routes("roles.manage", "POST", "/roles")
+_routes("roles.manage", "PATCH", "/roles/{role_id}")
+_routes("roles.manage", "DELETE", "/roles/{role_id}")
+for resource, key in (("departments", "department_id"), ("teams", "team_id")):
+    _routes("org.read", "GET", f"/{resource}", f"/{resource}/{{{key}}}")
+    _routes("org.manage", "POST", f"/{resource}")
+    _routes("org.manage", "PATCH", f"/{resource}/{{{key}}}")
+    _routes("org.manage", "DELETE", f"/{resource}/{{{key}}}")
+_routes("org.manage", "PUT", "/teams/{team_id}/members/{user_id}")
+_routes("org.manage", "DELETE", "/teams/{team_id}/members/{user_id}")
+_routes("audit.read", "GET", "/audit-events")
+for resource in (
+    "product-categories",
+    "repair-item-types",
+    "repair-services",
+    "equipment-types",
+    "maintenance-tasks",
+    "supplies",
+    "contact-channels",
+):
+    _routes("catalog.read", "GET", f"/catalog/{resource}", f"/catalog/{resource}/{{row_id}}")
+    _routes("catalog.manage", "POST", f"/catalog/{resource}")
+    _routes("catalog.manage", "PATCH", f"/catalog/{resource}/{{row_id}}")
+    _routes("catalog.manage", "DELETE", f"/catalog/{resource}/{{row_id}}")
+_routes("catalog.manage", "PUT", "/catalog/repair-services/{service_id}/item-types")
+
+AUTHENTICATED = {
+    ("GET", f"{API}/auth/me"),
+    ("PATCH", f"{API}/auth/me"),
+    ("POST", f"{API}/auth/logout"),
+    ("POST", f"{API}/auth/change-password"),
+}
+
+
+def test_matrix_covers_every_documented_operation(app: FastAPI) -> None:
+    assert api_routes(app) == set(ROUTE_PERMISSIONS) | PUBLIC | AUTHENTICATED
+    assert set(ROUTE_PERMISSIONS.values()) == set(PERMISSIONS)
+
+
+@pytest.mark.parametrize("permission", [None, *sorted(PERMISSIONS), "superuser"])
+def test_each_permission_is_independent_across_all_modules(
+    permission: str | None, make_user: MakeUser, login: Login
+) -> None:
+    account = login(
+        make_user(
+            permissions=(permission,) if permission and permission != "superuser" else (),
+            is_superuser=permission == "superuser",
+        )
+    )
+    for (method, path), needed in sorted(ROUTE_PERMISSIONS.items()):
+        url = re.sub(r"\{[^}]+\}", "00000000-0000-0000-0000-000000000000", path)
+        response = account.client.request(method, url)
+        if permission in (needed, "superuser"):
+            assert response.status_code in (200, 404, 422), (method, path, response.text)
+        else:
+            assert response.status_code == 403, (method, path, response.text)
+            assert response.json() == {"detail": f"missing permission: {needed}"}
+
+
+def test_password_change_gate_covers_every_permission_route(
+    make_user: MakeUser, login: Login
+) -> None:
+    account = login(make_user(is_superuser=True, must_change_password=True))
+    assert account.client.get(f"{API}/auth/me").status_code == 200
+    for method, path in sorted(ROUTE_PERMISSIONS):
+        url = re.sub(r"\{[^}]+\}", "00000000-0000-0000-0000-000000000000", path)
+        response = account.client.request(method, url)
+        assert response.status_code == 403, (method, path, response.text)
+        assert response.json() == {"detail": "password change required"}
+
+    assert account.client.get(f"{CATALOG}/product-categories").status_code == 403

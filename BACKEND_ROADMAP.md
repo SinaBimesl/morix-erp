@@ -3,7 +3,7 @@
 Task checklist for delivering the complete backend. It is built from
 `CLAUDE.md`, `docs/` (business requirements, workflows, domain model), and an
 audit of the code on 2026-11-27, reconciled with `AGENTS.md` and the
-implementation on 2026-12-06. `AGENTS.md` supersedes conflicting legacy
+implementation through 2026-12-10. `AGENTS.md` supersedes conflicting legacy
 instructions; historical verification below is labelled by date.
 
 **Frontend is out of scope.** It starts only after this roadmap is complete
@@ -38,9 +38,9 @@ and reviewed.
 | 3 | Business modules | Blocked on business questions |
 | 4 | Access control refinements | Audience confirmed; role policy and department scoping blocked |
 | 5 | Operational readiness | Done locally except P5.6 (blocked); Docker checks remain P1.7/P6.5 |
-| 6 | Backend completion and sign-off | Partial evidence for existing modules; reviews actionable now; deployment/sign-off open |
+| 6 | Backend completion and sign-off | P6.1 done for implemented modules; security/API/documentation reviews partial; deployment/sign-off open |
 
-## Current audit and next work (2026-12-06)
+## Current audit and next work (2026-12-10)
 
 - Code exists for Core, User Manager and catalog only: 69 OpenAPI operations,
   17 model tables and Alembic head `0002`. Phase 3 transaction modules do not
@@ -48,12 +48,13 @@ and reviewed.
 - PostgreSQL-only testing is implemented in P1.3. Compose execution and
   PostgreSQL 17 verification remain P1.7/P6.5; local PostgreSQL 15 evidence
   does not close those tasks.
-- P2.2 tree ordering and P5.1 unhandled-error request IDs are complete, verified
-  by the full PostgreSQL 15.20 suite (252 passed, no skips). See the session log.
-  **Next unblocked task: P6.1**, document the integration matrix for Core,
-  User Manager and catalog and cover its remaining gaps. Security/API reviews
-  of existing modules can also proceed before Phase 3.
-- Architectural follow-up (P6.1/P6.2 and each Phase 3 design): document bounded
+- P2.2 tree ordering and P5.1 unhandled-error request IDs are complete.
+  P6.1 is complete for Core, User Manager and catalog: **328 passed, 0 skipped**
+  on PostgreSQL 15.20; migrations/drift and lint passed. Scope and executable
+  evidence are in [the integration matrix](docs/INTEGRATION_TEST_MATRIX.md).
+  **Next unblocked task: P6.2**, security review of the implemented
+  modules; the API/documentation reviews can also proceed before Phase 3.
+- Architectural follow-up (P6.2 and each Phase 3 design): document bounded
   contexts, explicit module interfaces and application use cases. Currently
   most rules live in handlers/helpers. `catalog.models` imports
   `ReferenceMixin` from `catalog.reference`, which also imports HTTP routing
@@ -557,15 +558,32 @@ once unblocked:
 Reviews and integration coverage for existing modules may proceed now. Extend
 them as new business modules land; only final completion needs the full scope.
 
-- [ ] **P6.1 Cross-module integration tests** on PostgreSQL for every
+- [x] **P6.1 Cross-module integration tests** on PostgreSQL for every
   implemented module, including migrations from empty to head.
-  Status: Partial evidence: existing catalog API tests authenticate via User
-  Manager and verify shared audit events; migration/drift tests exist. A
-  documented integration matrix and future business flows remain open.
+  - Acceptance for current scope (Core, User Manager, catalog):
+    - document module interfaces, integration scenarios, executable evidence
+      and remaining gaps in an integration matrix;
+    - verify permissions, live role/session changes and staff provisioning
+      across modules using real API dependencies;
+    - verify business data/audit atomicity on success and PostgreSQL failures,
+      audit read filters/metadata/privacy and rejected-request rollback;
+    - run the full PostgreSQL suite, migrations/schema drift and lint.
+  - Status: **Done for all currently implemented modules**, verified on
+    PostgreSQL 15.20 on 2026-12-10. Added
+    [integration matrix](docs/INTEGRATION_TEST_MATRIX.md) and 76 integration cases.
+    Full suite: **328 passed, 0 skipped**; Alembic `0002 (head)`, no drift;
+    Ruff lint/format and lockfile checks passed. See the session log below.
+    Extend this matrix when Phase 3 modules land. Future unimplemented flows
+    do not block P6.1 for the currently implemented modules; PostgreSQL 17 and
+    Docker execution remain P1.7/P6.5/P6.6.
 - [ ] **P6.2 Security review.** Authn/authz matrix (every route ×
   permission), escalation rules, input validation, secrets handling, audit
   coverage, dependency audit. Findings fixed or listed.
-  Status: Not started as a full review. Include schema-hidden routes and
+  Status: Partial evidence from P6.1: all documented permission routes now
+  have independent-grant, superuser and password-change-gate tests; live
+  role/session changes, cross-module escalation and audit atomicity/privacy
+  are covered. The full review remains open: include schema-hidden routes,
+  dependency/secrets/validation review, audit-action completeness and
   concurrency of last-superuser/tree-cycle invariants, beyond the login lock tests.
 - [ ] **P6.3 API documentation review.** Every route has a summary, response
   models, and documented error codes in OpenAPI; tags per module.
@@ -574,7 +592,8 @@ them as new business modules land; only final completion needs the full scope.
 - [ ] **P6.4 Documentation.** `CLAUDE.md`, `docs/`, and `README.md` (only
   commands and workflows) match the code.
   Status: Partial: PostgreSQL-only workflows and current scope reconciled on
-  2026-12-06. Full review remains open; README's introductory feature summary
+  2026-12-06; implemented-module interfaces and integration evidence documented
+  on 2026-12-10. Full review remains open; README's introductory feature summary
   is historical and was left untouched under its restricted-edit policy.
 - [ ] **P6.5 Deployment readiness.** P1.7 completed on a Docker host with
   PostgreSQL 17; production order from `README.md` rehearsed (backup →
@@ -586,6 +605,51 @@ them as new business modules land; only final completion needs the full scope.
 ---
 
 ## Session log
+
+- **2026-12-10. P6.1 implemented-module integration coverage.**
+  - Completed P6.1 for Core, User Manager and catalog. Added
+    `docs/INTEGRATION_TEST_MATRIX.md`: existing ownership/interfaces, use cases,
+    test evidence for every implemented module, and explicit remaining gaps.
+    No Phase 3 business rules or production interfaces were introduced.
+  - Added 76 cases in `backend/tests/integration/`. The independent permission
+    matrix covers all 62 permission-protected operations with no grants, each
+    of 10 grants alone, and superuser, plus the pending-password gate. Exact
+    discovery accounts for all 69 documented operations; hidden-route
+    discovery remains P6.2.
+  - API-created staff/roles/organisation exercise catalog access and Core
+    audit end to end. Tests verify immediate role edit/removal/deletion and
+    regrant, logout/deactivation/reset/password-change/expiry, the surviving
+    password-change session, and cross-module escalation denial.
+  - Sixteen mutations each cover success, a real PostgreSQL audit constraint
+    failure and a failure after flushing business data and valid audit rows
+    during commit. SQLSTATE/column assertions prove the database failure;
+    independent snapshots of all 17 tables prove full rollback, including
+    joins, session revocations, login counts and audit events. Success checks
+    verify changed tables and persisted audit actor/entity/IP/UTC metadata.
+  - Preserved the existing catalog-deletion 409 translation of flush integrity
+    errors; other injected failures return 500 with a request ID. Rejected
+    403/404/409/422 mutations leave all tables unchanged. Additional audit API
+    tests cover deletion history, filters, time boundaries, totals/pagination
+    and secret exclusion. The intended returned-login-401 commit is covered.
+  - Full suite on a fresh isolated PostgreSQL **15.20** cluster:
+    **328 passed, 0 skipped**, 1 existing Starlette/httpx deprecation warning,
+    **615.05 seconds**. Migration tests passed: empty → head, base/head round
+    trip, populated `0001` → head and downgrade, UTC and schema drift.
+    CLI `alembic current`: `0002 (head)`; `alembic check`:
+    `No new upgrade operations detected.` The temporary server was stopped.
+  - Ruff check passed; Ruff format check passed (73 Python files);
+    `uv lock --check --offline` and `git diff --check` passed.
+    Changed only the new integration tests/matrix, `CLAUDE.md` and this roadmap.
+    Application code, API contracts, schemas, migration revisions and README
+    are unchanged. Nothing staged or committed.
+  - **Remaining gaps / next:** P6.2 security review, including hidden routes,
+    concurrent last-superuser/tree-cycle invariants, dependency audit and
+    audit-action completeness; P6.3/P6.4 reviews and the documented catalog
+    persistence/HTTP coupling remain open. Extend P6.1 as future modules land.
+  - **Blockers:** Compose config command exits 127 (`docker: command not found`);
+    only PostgreSQL 15 binaries are available. PostgreSQL 17/container/release
+    rehearsal remains P1.7/P6.5/P6.6. Phase 3 business questions, role/scoping
+    policy (Q17), retention (Q18) and reverse-proxy selection remain unresolved.
 
 - **2026-12-06. Catalog tree ordering and unhandled-error request IDs.**
   - Completed P2.2 and P5.1. Before changing application code, the new
