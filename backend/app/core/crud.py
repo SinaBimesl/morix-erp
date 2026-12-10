@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.core.db import Base
 from app.core.errors import conflict, not_found, unprocessable
+from app.core.locks import transaction_lock
 
 
 def get_or_404[M: Base](session: Session, model: type[M], obj_id: uuid.UUID, what: str) -> M:
@@ -62,6 +63,7 @@ def check_parent[M: Base](
     """For a tree with `parent_id`: the parent must exist and must not be the
     node itself or one of its descendants (422 otherwise). `node` is None on create.
     """
+    transaction_lock(session, f"tree:{model.__tablename__}")
     seen: set[uuid.UUID] = set()
     current = parent_id
     while current is not None:
@@ -70,7 +72,7 @@ def check_parent[M: Base](
         if current in seen:  # existing cycle; should not happen
             break
         seen.add(current)
-        parent = session.get(model, current)
+        parent = session.get(model, current, populate_existing=True)
         if parent is None:
             raise unprocessable("unknown parent_id")
         current = parent.parent_id  # type: ignore[attr-defined]

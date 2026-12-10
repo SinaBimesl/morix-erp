@@ -32,8 +32,8 @@ from app.modules.users.service import (
 router = APIRouter(prefix="/users", tags=["users"])
 
 Reader = Annotated[Auth, Depends(require(USERS_READ))]
-Manager = Annotated[Auth, Depends(require(USERS_MANAGE))]
-RoleAssigner = Annotated[Auth, Depends(require(USERS_ASSIGN_ROLES))]
+Manager = Annotated[Auth, Depends(require(USERS_MANAGE, security_write=True))]
+RoleAssigner = Annotated[Auth, Depends(require(USERS_ASSIGN_ROLES, security_write=True))]
 
 
 def _check_department(session: SessionDep, department_id: uuid.UUID | None) -> None:

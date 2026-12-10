@@ -25,6 +25,7 @@ from sqlalchemy import delete, or_, select
 from app.core import audit, db
 from app.core.audit import AuditEvent
 from app.core.db import utcnow
+from app.core.locks import transaction_lock
 from app.core.schemas import Name
 from app.modules.users.models import AuthSession, User
 from app.modules.users.org_seed import seed_org
@@ -48,6 +49,7 @@ def create_superuser(username: str, full_name: str, password: str) -> User:
     if password.lower() == username:
         raise ValueError("password must not equal the username")
     with db.get_sessionmaker()() as session, session.begin():
+        transaction_lock(session, "users.security")
         if session.scalar(select(User.id).where(User.username == username)):
             raise ValueError(f"user {username!r} already exists")
         user = User(
@@ -73,10 +75,21 @@ def prune_sessions(older_than_days: int) -> int:
     """Delete sessions that expired or were revoked more than N days ago."""
     cutoff = utcnow() - timedelta(days=older_than_days)
     with db.get_sessionmaker()() as session, session.begin():
+        transaction_lock(session, "users.security")
         result = session.execute(
             delete(AuthSession).where(
                 or_(AuthSession.expires_at < cutoff, AuthSession.revoked_at < cutoff)
             )
+        )
+        audit.record(
+            session,
+            "auth.sessions_pruned",
+            details={
+                "older_than_days": older_than_days,
+                "cutoff": cutoff.isoformat(),
+                "deleted": result.rowcount,
+                "via": "cli",
+            },
         )
     return result.rowcount
 
@@ -134,7 +147,12 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         user = create_superuser(args.username, args.full_name, _read_password())
-    except (ValidationError, ValueError) as exc:
+    except ValidationError as exc:
+        # TypeAdapter errors include the raw password in their default repr.
+        messages = "; ".join(error["msg"] for error in exc.errors(include_input=False))
+        print(f"error: {messages}", file=sys.stderr)
+        return 1
+    except ValueError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
     print(f"Created superuser {user.username} ({user.id})")

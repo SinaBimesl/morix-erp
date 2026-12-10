@@ -9,6 +9,7 @@ from pydantic import (
     EmailStr,
     Field,
     StringConstraints,
+    model_validator,
 )
 
 from app.core.schemas import Code, Description, Name, ReadModel, WriteModel, normalize
@@ -42,7 +43,7 @@ PermissionCodes = Annotated[list[str], AfterValidator(_known_permissions)]
 
 
 class LoginRequest(WriteModel):
-    username: Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True)]
+    username: Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, max_length=64)]
     # Not length-checked beyond the maximum: old passwords may predate policy.
     password: Annotated[str, StringConstraints(max_length=PASSWORD_MAX_LENGTH)]
 
@@ -130,6 +131,12 @@ class UserCreate(WriteModel):
     # New accounts get a temporary password by default.
     must_change_password: bool = True
     role_ids: list[uuid.UUID] = []
+
+    @model_validator(mode="after")
+    def password_differs_from_username(self) -> "UserCreate":
+        if self.password.lower() == self.username:
+            raise ValueError("password must not equal the username")
+        return self
 
 
 class UserUpdate(WriteModel):

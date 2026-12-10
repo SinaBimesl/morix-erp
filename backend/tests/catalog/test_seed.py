@@ -11,6 +11,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.core.audit import AuditEvent
 from app.modules.catalog import cli
 from app.modules.catalog.models import EquipmentType, ProductCategory, RepairService, Supply
 from tests.catalog.conftest import API
@@ -224,3 +225,23 @@ def test_seed_is_idempotent_and_never_changes_existing_rows(
         assert rg10_after.name == "RG10 Mk II"
         assert rg10_after.is_active is False
         assert session.get(RepairService, refret.id).item_type_ids == []
+
+
+def test_seed_audits_service_applicability_once(seeded: str, sm: sessionmaker[Session]) -> None:
+    with sm() as session:
+        services = {
+            str(s.id): {str(i) for i in s.item_type_ids}
+            for s in session.scalars(select(RepairService))
+        }
+        events = session.scalars(
+            select(AuditEvent).where(AuditEvent.action == "repair_service.item_types_set")
+        ).all()
+        assert len(events) == len(services) == 6
+        for event in events:
+            assert event.actor_id is None
+            assert event.details["via"] == "seed"
+            assert set(event.details["item_type_ids"]) == services[event.entity_id]
+        ids = {e.id for e in session.scalars(select(AuditEvent))}
+    assert cli.main(["seed"]) == 0
+    with sm() as session:
+        assert {e.id for e in session.scalars(select(AuditEvent))} == ids

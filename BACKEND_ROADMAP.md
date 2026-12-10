@@ -38,7 +38,7 @@ and reviewed.
 | 3 | Business modules | Blocked on business questions |
 | 4 | Access control refinements | Audience confirmed; role policy and department scoping blocked |
 | 5 | Operational readiness | Done locally except P5.6 (blocked); Docker checks remain P1.7/P6.5 |
-| 6 | Backend completion and sign-off | P6.1 done for implemented modules; security/API/documentation reviews partial; deployment/sign-off open |
+| 6 | Backend completion and sign-off | P6.1/P6.2 done for implemented modules; API/documentation reviews partial; deployment/sign-off open |
 
 ## Current audit and next work (2026-12-10)
 
@@ -52,17 +52,19 @@ and reviewed.
   P6.1 is complete for Core, User Manager and catalog: **328 passed, 0 skipped**
   on PostgreSQL 15.20; migrations/drift and lint passed. Scope and executable
   evidence are in [the integration matrix](docs/INTEGRATION_TEST_MATRIX.md).
-  **Next unblocked task: P6.2**, security review of the implemented
-  modules; the API/documentation reviews can also proceed before Phase 3.
-- Architectural follow-up (P6.2 and each Phase 3 design): document bounded
+  P6.2 is complete for those modules: latest full suite **353 passed, 0 skipped**
+  on PostgreSQL 15.20; migration/drift, lint and dependency checks passed.
+  Findings and remaining risks are in [the security review](docs/SECURITY_REVIEW.md).
+  **Next unblocked task: P6.3**, API documentation review.
+- Architectural follow-up (P6.4 and each Phase 3 design): document bounded
   contexts, explicit module interfaces and application use cases. Currently
   most rules live in handlers/helpers. `catalog.models` imports
   `ReferenceMixin` from `catalog.reference`, which also imports HTTP routing
   and User Manager auth. Schedule a targeted separation with regression
   coverage; do not rewrite working CRUD to impose a folder pattern.
 - P6.3 remains open: 68 of 69 operations lack explicit OpenAPI documentation
-  for 401/403/404/409 responses. The authentication guard checks schema-visible
-  routes; its discovery does not cover routes hidden from OpenAPI.
+  for 401/403/404/409 responses. The authentication/permission guards now walk
+  runtime routes, including hidden/nested/mounted routes, independently of OpenAPI.
 - Current scope comes from `AGENTS.md`: managers, technicians, accounting and
   sales staff; manufactured electric/bass guitars, amplifiers (including
   RG10) and preamps. Parts/accessories manufacturing, role permissions,
@@ -143,11 +145,12 @@ No business input needed.
     - every route except an explicit allowlist (`/health`, `/health/db`,
       `POST /api/v1/auth/login`, OpenAPI/docs) returns 401 without a token;
     - adding an unprotected route makes the test fail.
-  - Status: Done. `tests/test_route_protection.py` checks all 66 non-public
-    routes. Routes come from the OpenAPI schema, because FastAPI 0.162 nests
-    included routers and `app.routes` does not show them. A separate test
-    fails if discovery finds too few routes, so the guard cannot pass
-    vacuously.
+  - Status: Done; strengthened in P6.2. `tests/test_route_protection.py` uses
+    FastAPI's runtime route-context iterator and recurses into mounts, covering
+    schema-hidden routes and effective router prefixes. It checks all 66
+    protected operations, with an explicit public/docs allowlist and regression
+    tests for hidden open/protected, nested and mounted routes. New unsupported
+    transports/opaque mounts fail discovery and require review.
 
 - [x] **P1.3 PostgreSQL test harness.**
   Depends on: none.
@@ -291,8 +294,8 @@ Everything here comes from the PDF, owner facts C1–C7 and the current scope in
     - `reference._tree_order()` iteratively groups the ordered query result
       into subtrees. Filtering happens during output so inactive ancestors do
       not hide or reparent active descendants. Cyclic/inconsistent components
-      are emitted once after rooted trees; write-time concurrency checks remain
-      a P6.2 review concern.
+      are emitted once after rooted trees. P6.2 added transaction locks and
+      overlapping-request tests preventing cycles in all seven lists and departments.
     - API regression tests cover nested branches, sibling ties and inactive
       ancestors on all seven lists. Pure tests cover a 1,500-level tree and
       defensive cycle traversal. Existing response models/parameters unchanged.
@@ -576,15 +579,22 @@ them as new business modules land; only final completion needs the full scope.
     Extend this matrix when Phase 3 modules land. Future unimplemented flows
     do not block P6.1 for the currently implemented modules; PostgreSQL 17 and
     Docker execution remain P1.7/P6.5/P6.6.
-- [ ] **P6.2 Security review.** Authn/authz matrix (every route ×
+- [x] **P6.2 Security review.** Authn/authz matrix (every route ×
   permission), escalation rules, input validation, secrets handling, audit
   coverage, dependency audit. Findings fixed or listed.
-  Status: Partial evidence from P6.1: all documented permission routes now
-  have independent-grant, superuser and password-change-gate tests; live
-  role/session changes, cross-module escalation and audit atomicity/privacy
-  are covered. The full review remains open: include schema-hidden routes,
-  dependency/secrets/validation review, audit-action completeness and
-  concurrency of last-superuser/tree-cycle invariants, beyond the login lock tests.
+  Status: **Done for currently implemented modules**, 2026-12-10.
+  Existing independent-grant, superuser/password-gate, live role/session,
+  escalation and atomicity coverage was retained and extended.
+  [SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md) documents findings, authentication,
+  authorization/escalation, concurrent invariants, runtime route discovery,
+  all 42 HTTP mutations' audit events, CLI audit/secret handling and dependency
+  evidence. Nine findings were fixed, including hidden-route guard coverage,
+  last-superuser/tree-cycle/auth races, secret-bearing error logs/CLI validation,
+  password/username validation and CLI/seed audit gaps. One vulnerable
+  OpenTelemetry package was patched; all 44 locked external packages scan clean.
+  Full PostgreSQL suite: **353 passed, 0 skipped**; Alembic `0002 (head)`, no
+  schema drift; Ruff lint/format and lockfile checks passed. Deployment risks
+  remain P1.7/P5.6/P6.5; owner role/scoping and retention decisions remain open.
 - [ ] **P6.3 API documentation review.** Every route has a summary, response
   models, and documented error codes in OpenAPI; tags per module.
   Status: Partial: schema generated; audit found 68/69 operations without
@@ -605,6 +615,61 @@ them as new business modules land; only final completion needs the full scope.
 ---
 
 ## Session log
+
+- **2026-12-10. P6.2 security review and fixes for implemented modules.**
+  - Completed the review of Core, User Manager and catalog. Findings, severity,
+    interfaces, concurrency contract, audit inventory and remaining risks are
+    in `docs/SECURITY_REVIEW.md`. Dependency evidence is preserved in
+    `docs/DEPENDENCY_AUDIT_2026-12-10.json`, bound to the lockfile SHA-256.
+  - Before fixes, **15 regressions failed** on isolated PostgreSQL: the route
+    guard missed hidden/mounted routes, exception logging leaked its message,
+    HTTP creation accepted a username-equivalent password, oversized login
+    names were audited, session pruning had no event, both last-superuser
+    races succeeded twice, and all eight trees admitted concurrent cycles.
+  - Added stable PostgreSQL transaction advisory locks: security writes lock
+    before auth state is loaded; authenticated work/logins share the lock;
+    tree writers lock per table and refresh ancestry. Added overlap tests for
+    revoked roles/tokens and login during password reset. SessionDep's commit
+    before response and rollback semantics remain intact; no manual commits.
+  - Runtime route discovery covers hidden, included and mounted routes and
+    requires review for new unsupported transports. All 66 protected
+    operations reject anonymous callers; the existing 62-operation permission
+    matrix remains green. No hidden unprotected business route was found.
+  - Error logs retain exception types without secret-bearing messages/traces;
+    uvicorn's second ASGI error log is sanitized too. A real uvicorn regression
+    verifies both outputs. CLI validation no longer prints input passwords.
+    Username/password policy gaps and missing pruning/seed applicability audit
+    events were fixed. A runtime inventory test exercises all 42 mutating HTTP
+    operations and validates their committed actor/entity/IP events.
+  - Dependency scan: `pip-audit` **2.10.1**, Python 3.13, strict pinned-version
+    scan. Initial 42-package Linux scan found CVE-2026-126360 /
+    GHSA-mf5v-w3w3-f6cg in OpenTelemetry API 1.45.1. Upgraded only that package
+    to **1.45.2**, with a uv minimum-version constraint. Final Linux and full
+    **44-package** lock scans: **0 known vulnerabilities, 0 skipped packages**.
+    Container/OS/native-library scans remain deployment work.
+  - Final full suite on fresh isolated PostgreSQL **15.20**:
+    **353 passed, 0 skipped**, 1 existing Starlette/httpx deprecation warning,
+    **527.64 seconds**. Includes 25 new security cases and all prior integration,
+    timeout/lock, migration/UTC, transaction and schema-drift tests.
+    CLI `alembic current`: `0002 (head)`; `alembic check`:
+    `No new upgrade operations detected.` Temporary server stopped afterward.
+    Focused verification also passed (60 tests), plus standalone uvicorn and
+    CLI redaction checks. An earlier partial full run was intentionally stopped
+    to add the CLI redaction fix; only the final complete run closes acceptance.
+  - Ruff check passed; Ruff format check passed (78 Python files);
+    `uv lock --check --offline` and `git diff --check` passed.
+    Changed Core locking/logging, User Manager auth/handlers/validation/CLI,
+    catalog tree/seed audit, regression tests, dependency lock/constraint and
+    relevant documentation. No schema/revision or README changes. No staging
+    or commits by the agent; the earlier P6.1 work was committed externally as
+    `3a342b6` during this session and was preserved.
+  - **Remaining risks/blockers:** Docker/PostgreSQL 17 and image/OS scans are
+    unavailable locally; proxy/TLS/per-IP rate limiting and release rehearsal
+    remain open. Global role/scoping policy (Q17), retention (Q18), backup policy
+    and Phase 3 business questions remain owner decisions. Audit storage trusts
+    DB operators; no tamper-proof external archive is implemented. No production
+    penetration/load test or constant-time proof was claimed.
+    **Next:** P6.3 API documentation review; deployment gates remain open.
 
 - **2026-12-10. P6.1 implemented-module integration coverage.**
   - Completed P6.1 for Core, User Manager and catalog. Added

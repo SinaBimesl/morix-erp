@@ -17,7 +17,7 @@ from app.modules.users.service import ensure_can_grant
 router = APIRouter(tags=["roles"])
 
 Reader = Annotated[Auth, Depends(require(ROLES_READ))]
-Manager = Annotated[Auth, Depends(require(ROLES_MANAGE))]
+Manager = Annotated[Auth, Depends(require(ROLES_MANAGE, security_write=True))]
 
 
 @router.get("/permissions")

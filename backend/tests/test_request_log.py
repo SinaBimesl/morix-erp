@@ -1,5 +1,6 @@
 """Request IDs and the per-request log line (app/core/request_log.py)."""
 
+import io
 import json
 import logging
 import re
@@ -117,6 +118,39 @@ def test_unhandled_exceptions_are_logged_and_re_raised(logs: Capture) -> None:
     assert record.levelname == "ERROR"
     assert record.fields["status"] == 500  # type: ignore[attr-defined]
     assert "RuntimeError" in logs.rendered()
+
+
+def test_exception_messages_and_database_parameters_cannot_leak_into_request_logs(
+    logs: Capture,
+) -> None:
+    app = create_app()
+    secret = "private-password-and-token"
+
+    @app.get("/private-error")
+    def error() -> None:
+        raise RuntimeError(f"database parameters: {secret}")
+
+    with TestClient(app, raise_server_exceptions=False) as client:
+        assert client.get("/private-error").status_code == 500
+    assert secret not in logs.rendered()
+    assert "RuntimeError" in logs.rendered()
+    assert logs.records[0].exc_info is None
+
+
+def test_uvicorn_error_logger_does_not_repeat_sensitive_exception_text() -> None:
+    stream = io.StringIO()
+    handler = logging.StreamHandler(stream)
+    logger = logging.getLogger("uvicorn.error")
+    logger.addHandler(handler)
+    try:
+        try:
+            raise RuntimeError("private-password-and-token")
+        except RuntimeError:
+            logger.exception("Exception in ASGI application")
+    finally:
+        logger.removeHandler(handler)
+    assert "private-password-and-token" not in stream.getvalue()
+    assert "RuntimeError" in stream.getvalue()
 
 
 @pytest.mark.parametrize("incoming_id", [None, "proxy-boom.123", "bad;id"])

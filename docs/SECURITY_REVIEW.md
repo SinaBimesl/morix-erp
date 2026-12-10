@@ -1,0 +1,186 @@
+# Security review — implemented backend
+
+Reviewed 2026-12-10 for P6.2: Core, User Manager and catalog, including their
+HTTP routes, CLI commands, shared transaction/audit infrastructure and locked
+Python dependencies. This is a review of the current implementation, not a
+production security certification or approval of future business policies.
+
+## Findings and fixes
+
+Severity below is a project assessment, except the dependency advisory's
+published severity. Regression tests use disposable PostgreSQL migrations.
+
+| ID | Finding and impact | Resolution / evidence |
+|---|---|---|
+| SEC-1 — High | Two concurrent requests could demote both remaining superusers or deactivate each other, leaving zero active superusers. Sequential checks did not protect the invariant. | User/role/security mutations obtain an exclusive transaction lock **before authentication**. Overlapping demotions now yield 200/409; overlapping deactivations yield 200/401, retaining one active superuser. `tests/test_security_concurrency.py::test_last_active_superuser_survives_overlapping_changes`. |
+| SEC-2 — Medium | Opposite parent changes could both pass validation and form a cycle in departments or any of the seven catalog trees. | Tree writers serialize with a transaction lock per table; validation reads fresh ancestry after locking. All eight trees have overlapping-request regressions: `test_overlapping_parent_updates_cannot_create_cycles`. |
+| SEC-3 — High | Authorization and login could inspect old grants, user flags or credentials while security changes were uncommitted. In particular, a login during password reset could create a session after the reset's revocation query using the old password. | Authenticated operations and logins take a shared security lock; user/role/session/password writers take it exclusively before loading auth state. Requests recheck committed state after waiting. Role removal, old-token catalog writes and login during reset are covered by `test_authorization_and_login_wait_for_security_changes`. |
+| SEC-4 — Medium | Request exception tracebacks could include sensitive SQL parameters or arbitrary exception messages. Uvicorn logs re-raised exceptions separately. Bootstrap CLI validation errors also echoed invalid password input. | Request errors log exception type only; a `uvicorn.error` filter removes exception text/tracebacks; app engines hide bound parameters. CLI validation prints messages without input values. Unit regressions plus a real uvicorn subprocess verify both HTTP log paths; CLI has a password-output regression. |
+| SEC-5 — Medium | HTTP user creation accepted a password equal to its normalized username, bypassing the documented rule applied by password change/reset and CLI bootstrap. | `UserCreate` validates the existing rule (422); regression checks mixed case. No new composition policy introduced. |
+| SEC-6 — Low | Login usernames had no length bound and were persisted in failed-login audit JSON, allowing oversized audit payloads. | Login input is limited to the stored username's 64-character maximum. Oversized input returns 422 and creates no audit row. General body/rate limits remain deployment work. |
+| SEC-7 — Low | Session pruning deleted security records without an audit event; catalog seeding initialized repair applicability without recording that relationship change. | `auth.sessions_pruned` records age/cutoff/count/CLI origin in the deletion transaction; audit failure restores deleted sessions. New services seeded with defaults get `repair_service.item_types_set`, with IDs and seed origin. Rerunning the seed produces no extra events. |
+| SEC-8 — Coverage gap | The authentication guard used OpenAPI and silently missed schema-hidden or mounted routes. No unprotected business route was found in the current app. | Guard walks registered route contexts, nested routers and mounts, preserving effective prefixes. Tests cover hidden open/protected routes and mounted routes. New WebSocket/Host/opaque mounts fail discovery and require explicit review. |
+| SEC-9 — Moderate advisory | Locked `opentelemetry-api` 1.45.1 matched CVE-2026-126360 / GHSA-mf5v-w3w3-f6cg. | Upgraded only that package to 1.45.2; a uv constraint prevents resolving affected older versions. All 44 locked external packages were rescanned with no known vulnerabilities or skipped packages. |
+
+Fifteen new regressions failed on the old implementation before fixes,
+including both last-superuser races and every tree-cycle race. The dependency
+finding was obtained from a live vulnerability scan and checked against the
+[reviewed advisory](https://github.com/advisories/GHSA-mf5v-w3w3-f6cg).
+The advisory concerns CPU exhaustion in malformed trace-context extraction;
+this review did not demonstrate that carrier reaching this application's
+normal HTTP routes. The affected dependency was patched regardless.
+
+## Locking contract
+
+`app/core/locks.py` uses PostgreSQL advisory **transaction** locks with stable
+SHA-256-derived 64-bit keys. They are released by the existing function-scoped
+`SessionDep` commit/rollback. There are no handler commits or manual unlocks,
+no alternate database path, and no schema/migration change. PostgreSQL
+documents their transaction lifetime in its
+[locking reference](https://www.postgresql.org/docs/17/explicit-locking.html#ADVISORY-LOCKS).
+
+- `users.security`: shared for authenticated requests and login; exclusive
+  for user/role mutation, profile/password/session changes, CLI bootstrap and
+  session pruning. Logins retain per-user `FOR UPDATE`, so failure counting
+  and lockout remain correct while logins for different users can overlap.
+- Security locking occurs before querying sessions, account flags or grants.
+  No shared-to-exclusive upgrade is attempted. New User Manager writers
+  must use `require(..., security_write=True)` or `SecurityAuth`.
+- Security locks precede `tree:<table>` locks. Tree-changing routes lock
+  before loading the target; ancestry is refreshed during cycle validation.
+- A request already holding shared authorization can finish before a
+  concurrent revocation commits. Later requests wait and see the new state.
+  This orders in-flight work; it does not retroactively cancel completed work.
+- The security writer lock is deliberately coarse for this internal workshop
+  backend. Slow security writes can queue authenticated requests; app statement
+  timeout bounds individual lock waits. Monitor contention before scaling.
+- These locks protect cooperating application paths. Database administrators
+  can bypass them; direct SQL writes remain privileged operations.
+
+The overlap regressions pause one request after validation and start a second
+until it finishes or PostgreSQL reports an advisory-lock waiter. They assert
+final database state, rather than relying on a sleep to make a race likely.
+
+## Authentication, authorization and input review
+
+The runtime inventory contains 77 HTTP operations: 69 application operations
+and eight methods on four generated documentation routes. Health, login and
+the explicit root docs/OpenAPI allowlist are public by design. All other
+66 reject anonymous requests; 62 require a code-defined permission and four
+authenticated auth operations remain available during mandatory password change.
+No additional hidden business, WebSocket or host-based route is implemented.
+
+The P6.1 permission matrix now consumes the runtime inventory too. It tests
+all ten grants independently, no grants, superuser and password-change gates.
+Role edits/assignment/deletion and user management retain escalation checks:
+non-superusers can grant/remove only held permissions, cannot manage stronger
+users or promote/manage superusers. Sequential and concurrent revocation,
+password changes, deactivation and expiry have PostgreSQL coverage.
+
+Reviewed controls: Argon2id defaults, 256-bit random bearer tokens with only
+SHA-256 hashes stored, expiry/revocation, generic login rejection, dummy hash
+verification, lockout row locking, DTOs excluding password/session hashes,
+extra-field rejection and immutable codes, typed UUIDs, bounded inputs and
+bound SQLAlchemy parameters. Profile updates cannot mass-assign privileged
+fields. Public user/role schemas and permission codes are unchanged apart
+from the intentional login username length bound and password-rule rejection.
+Dummy verification reduces timing differences; it is not a constant-time
+proof across different stored Argon2 parameters or account states.
+
+No tracked `.env`, `*.pem` or `*.key` path was found. This was
+an inspection of tracked files and data handling, not a forensic scan of Git
+history or external secret stores. Settings redact the database password;
+production debug error responses are disabled by the application factory.
+
+## Audit completeness
+
+`tests/users/test_audit_completeness.py` executes each of the 42 registered
+mutating HTTP operations and asserts one committed success event with matching
+actor, entity, entity ID and client IP. Its executed operation set must equal
+the runtime mutation set; a new mutation cannot silently escape this check.
+
+| Surface | Count | Success actions |
+|---|---:|---|
+| Auth/profile | 4 | `auth.login`, `auth.logout`, `user.profile_updated`, `auth.password_changed` |
+| Users | 5 | `user.created`, `user.updated`, `user.roles_changed`, `user.password_reset`, `user.unlocked` |
+| Roles | 3 | `role.created`, `role.updated`, `role.deleted` |
+| Organisation | 8 | Department/team create/update/delete, `team.member_set`, `team.member_removed` |
+| Catalog | 22 | Seven lists' create/update/delete; `repair_service.item_types_set` |
+
+Additional security events are `auth.login_failed` and `auth.account_locked`.
+Failed login is the intentional returned-401 transaction that persists its
+failure state/event. CLI bootstrap, organisation/catalog seeds, session pruning
+and audit pruning are recorded with their CLI/seed origin and no authenticated
+actor. A known target's ID on a failed-login event is a claimed account, not
+proof that the caller authenticated as it; entity/action/reason/IP provide
+that context. Automatic account lock events have no authenticated actor.
+
+Read requests and rejected mutations do not create success events. Rejections
+remain in request logs with status/request ID. Persisting a denial event in
+the failing business transaction would roll it back. No independent audit
+transaction was added. Existing PostgreSQL tests verify business/audit atomicity,
+login failure persistence, rollback, event history after deletion, filters,
+time boundaries, UTC, pagination and secret exclusion. The audit API is read
+only and requires `audit.read`; retention deletion is an explicit trusted CLI.
+
+## Dependency evidence and reproduction
+
+`pip-audit` 2.10.1 ran in a separate temporary Python 3.13 tool environment;
+application dependencies remain managed by uv. The first strict scan found
+one vulnerability in one of 42 Linux-selected packages. After the patch, both
+that scan and an all-lock scan (44 external packages including development
+and Windows-only packages) completed with no known vulnerabilities or skips.
+
+[Machine-readable evidence](DEPENDENCY_AUDIT_2026-12-10.json) records package
+versions, the fixed advisory, tool version and exact lockfile SHA-256. A feed
+scan detects known package advisories; it does not prove absence of all flaws,
+or scan OS images, PostgreSQL, CPython or native libraries bundled in wheels.
+
+Routine Linux scan (requires advisory-service network access):
+
+```sh
+cd backend
+uv export --locked --format requirements-txt --no-hashes --no-emit-project --output-file /tmp/merp-security-requirements.txt
+uvx --python 3.13 --from pip-audit==2.10.1 pip-audit --strict --no-deps --disable-pip -r /tmp/merp-security-requirements.txt
+```
+
+`--no-deps --disable-pip` audits pinned versions without resolving or installing
+them. Artifact hashes remain verified by uv during sync. The all-lock scan
+used exact `name==version` entries from `uv.lock`, without platform markers,
+so Windows-only packages were queried as well.
+
+## Remaining risks and boundaries
+
+- **Deployment blocker:** Docker is unavailable and only PostgreSQL 15.20 is
+  installed locally. PostgreSQL 17, container/base-image/OS vulnerability scans,
+  runtime isolation, release rehearsal and container backup/restore remain
+  P1.7/P6.5/P6.6. Production stack configuration still specifies PostgreSQL 17.
+- **Operational risk:** no per-IP login rate limit or chosen reverse proxy/TLS
+  deployment. Account lockout permits denial of service against known users;
+  large body/connection limits and trusted forwarded-header configuration
+  need deployment review. Backend remains loopback-bound by default.
+- **Owner decisions:** default roles and department visibility (Q17), audit
+  retention (Q18), backup policy and future business workflows remain open.
+  Existing permissions are global. No role policy, MFA requirement, customer
+  access, password composition rule or business workflow was inferred.
+- **Audit trust:** trusted DB operators can alter/delete events; no tamper-proof
+  external archive or cryptographic signing is implemented. Restrict DB access
+  and operator log access; retention scheduling requires the owner's period.
+- **Review scope:** no external penetration test, exhaustive timing proof,
+  external secret-history scan or production load test was performed. The
+  existing catalog persistence/HTTP import coupling remains technical debt;
+  it did not create an additional cross-module write or permission bypass.
+
+## Verification
+
+Final full suite on fresh isolated PostgreSQL **15.20**: **353 passed, 0 skipped**,
+one existing Starlette/httpx deprecation warning, 527.64 seconds. This includes
+25 additional security regressions and all previous integration, migration
+round-trip, UTC, lock/timeout, transaction and schema-drift coverage. Alembic
+CLI reports `0002 (head)` and `No new upgrade operations detected.` The server
+was stopped. Ruff lint/format (78 files), lockfile and whitespace checks passed.
+No schema/revision or README change; nothing staged or committed by the agent.
+
+The [roadmap session log](../BACKEND_ROADMAP.md#session-log) records the focused
+checks and before-fix failures too. P6.3 API documentation and P6.5 deployment
+review remain separate tasks; this local completion does not close their gates.

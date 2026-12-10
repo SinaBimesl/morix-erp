@@ -149,6 +149,10 @@ backend/
   responses keep their bodies and other headers; one canonical request ID
   matches the single request log. Exceptions still propagate after the
   response. Streaming failures after headers retain their already-sent status.
+  Error logs retain exception types but omit exception messages/tracebacks,
+  which can contain secrets. A filter also sanitizes uvicorn's re-raised ASGI
+  errors; application database engines hide bound parameters. See the security
+  review for scope and regression evidence.
 - Compose: Postgres health check runs a real query over TCP; Postgres has no host
   port; backend binds to `127.0.0.1` by default.
 
@@ -190,6 +194,11 @@ API under `/api/v1`; interactive docs at `/docs`.
   - never create, manage or promote superusers.
   The last active superuser cannot be demoted or deactivated, and nobody can
   deactivate their own account.
+  PostgreSQL transaction locks serialize security writers before authentication;
+  other authenticated requests/logins hold a shared lock through commit.
+  Concurrent revocation waits for already-authorized work; later requests
+  read the new state. New security writers must use `SecurityAuth` or
+  `require(..., security_write=True)` to avoid stale authorization.
 - **Organisation** (`/departments`, `/teams`): departments form a tree via
   `parent_id`, with cycle checks. A department in use cannot be deleted;
   deactivate it instead. Teams belong to a department (name unique within it)
@@ -227,6 +236,9 @@ from `docs/BUSINESS_REQUIREMENTS.md`:
   Parents must exist and cannot form cycles (422).
 - Rows that have children or are referenced elsewhere cannot be deleted (409);
   deactivate them instead. Every change is audit-logged as `<entity>.<action>`.
+  Tree writes serialize with a transaction lock per table and refresh ancestry;
+  concurrent opposite parent updates cannot introduce cycles. Departments use
+  the same protection. Locks release with the request transaction.
 - A maintenance sub-task has the same equipment type as its parent; a task's
   equipment type never changes.
 - Listings stay flat, in depth-first preorder: parent, then its descendants;
@@ -363,7 +375,9 @@ The fixtures `make_user`, `login` and `admin` give
 signed-in clients for any module; Argon2 uses cheap parameters.
 `test_schema.py` fails if models and migrations drift apart.
 `test_route_protection.py` fails if any route other than health and login
-answers without a token. `test_postgres.py` (timeouts, login row lock) runs in
+and explicitly allowed docs answers without a token, including hidden routes,
+nested routers and mounted apps. Runtime discovery is independent of OpenAPI;
+new unsupported protocols require review. `test_postgres.py` (timeouts, login row lock) runs in
 the full suite with no database-related skips. Add a regression test with each bug fix.
 
 `tests/integration/` exercises User Manager → catalog → Core audit through
@@ -373,6 +387,14 @@ of business/audit writes under PostgreSQL failures. The coverage matrix and
 remaining security/deployment gaps are in
 [`docs/INTEGRATION_TEST_MATRIX.md`](docs/INTEGRATION_TEST_MATRIX.md).
 Extend that matrix when a new module or cross-module use case is implemented.
+
+The implemented-module security findings, locking contract, complete HTTP/CLI
+audit inventory, dependency scan evidence and remaining risks are in
+[`docs/SECURITY_REVIEW.md`](docs/SECURITY_REVIEW.md). Security tests include
+overlapping PostgreSQL requests and a real uvicorn error-log regression.
+Session pruning now records `auth.sessions_pruned`; catalog seeding records
+new services' applicability with `repair_service.item_types_set`. Invalid CLI
+password validation reports messages without echoing input.
 
 A throwaway local server works for `TEST_DATABASE_URL` (no system changes).
 Use the PostgreSQL 17 binaries on PATH, as a non-root user:
@@ -407,11 +429,14 @@ Verified on local PostgreSQL 15 (2026-11-27, full suite plus
 (`SELECT ... FOR UPDATE`) under concurrent attempts.
 
 Reverified 2026-12-10 on PostgreSQL 15.20: the PostgreSQL-only full suite
-passed all 328 tests with no skips (one existing Starlette/httpx deprecation
-warning). This includes 76 new integration cases for module permissions,
+passed all 353 tests with no skips (one existing Starlette/httpx deprecation
+warning). This includes 76 P6.1 integration cases for module permissions,
 live role/session changes, staff provisioning, audit queries/privacy and
 business/audit atomicity under real PostgreSQL failures, alongside catalog
-ordering, request IDs, migration round trips and schema drift. Alembic CLI
+ordering, request IDs, migration round trips and schema drift, plus 25 security
+regressions for concurrency, runtime routes, audit completeness and secret
+handling. The locked dependency scan found no known vulnerabilities in all 44
+external packages after the OpenTelemetry patch. Alembic CLI
 reported `0002 (head)` and no new upgrade operations. The isolated temporary
 server was stopped. Ruff lint/format and lockfile checks passed.
 PostgreSQL 17 and Docker checks below remain open.

@@ -8,6 +8,7 @@ from app.core import audit
 from app.core.crud import changes, check_parent, client_ip, flush_or_conflict, get_or_404
 from app.core.db import SessionDep
 from app.core.errors import conflict, not_found, unprocessable
+from app.core.locks import transaction_lock
 from app.modules.users.deps import Auth, require
 from app.modules.users.models import Department, Team, TeamMember, User
 from app.modules.users.permissions import ORG_MANAGE, ORG_READ
@@ -77,6 +78,7 @@ def update_department(
     request: Request,
     session: SessionDep,
 ) -> DepartmentRead:
+    transaction_lock(session, "tree:departments")
     department = get_or_404(session, Department, department_id, "department")
     data = changes(body, required=("name", "is_active"))
     if "parent_id" in data:
@@ -100,6 +102,7 @@ def delete_department(
     department_id: uuid.UUID, auth: Manager, request: Request, session: SessionDep
 ) -> None:
     """Delete an unused department. Deactivate it instead if anything refers to it."""
+    transaction_lock(session, "tree:departments")
     department = get_or_404(session, Department, department_id, "department")
     for column, what in (
         (Department.parent_id, "sub-departments"),

@@ -23,6 +23,19 @@ REQUEST_ID_HEADER = "x-request-id"
 _VALID_REQUEST_ID = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
 
 
+class SafeServerErrorFilter(logging.Filter):
+    """Uvicorn also logs re-raised ASGI exceptions; redact that second trace."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if record.exc_info:
+            kind = record.exc_info[0]
+            record.msg = "ASGI error (%s); see request log for request ID"
+            record.args = (kind.__name__ if kind else "Exception",)
+            record.exc_info = None
+            record.exc_text = None
+        return True
+
+
 class JsonFormatter(logging.Formatter):
     """One JSON object per line; `extra={"fields": {...}}` adds fields."""
 
@@ -42,6 +55,9 @@ class JsonFormatter(logging.Formatter):
 def configure_logging() -> None:
     """Send the app's logs to stderr as JSON. Safe to call more than once."""
     logger = logging.getLogger(LOGGER_NAME)
+    server_errors = logging.getLogger("uvicorn.error")
+    if not any(isinstance(f, SafeServerErrorFilter) for f in server_errors.filters):
+        server_errors.addFilter(SafeServerErrorFilter())
     if any(getattr(h, "_morix", False) for h in logger.handlers):
         return
     handler = logging.StreamHandler(sys.stderr)
@@ -99,15 +115,20 @@ class RequestLogMiddleware:
 
         try:
             await self.app(scope, receive, send_with_id)
-        except Exception:
+        except Exception as exc:
             # If the response had already started, its status is what the client got.
-            self._log(scope, state, status=status, started=started, failed=True)
+            self._log(scope, state, status=status, started=started, error=type(exc).__name__)
             raise
         self._log(scope, state, status=status, started=started)
 
     @staticmethod
     def _log(
-        scope: Scope, state: dict[str, Any], *, status: int, started: float, failed: bool = False
+        scope: Scope,
+        state: dict[str, Any],
+        *,
+        status: int,
+        started: float,
+        error: str | None = None,
     ) -> None:
         fields = {
             "request_id": state["request_id"],
@@ -117,7 +138,9 @@ class RequestLogMiddleware:
             "duration_ms": round((time.perf_counter() - started) * 1000, 1),
             "user_id": str(state["user_id"]) if state.get("user_id") else None,
         }
-        if failed:
-            log.error("request failed", exc_info=True, extra={"fields": fields})
+        if error:
+            # Exception text/tracebacks can contain passwords, tokens or SQL parameters.
+            fields["exception_type"] = error
+            log.error("request failed", extra={"fields": fields})
         else:
             log.info("request", extra={"fields": fields})

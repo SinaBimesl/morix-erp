@@ -10,7 +10,8 @@ from app.core.config import get_settings
 from app.core.crud import changes, client_ip, flush_or_conflict
 from app.core.db import SessionDep, utcnow
 from app.core.errors import conflict
-from app.modules.users.deps import CurrentAuth
+from app.core.locks import transaction_lock
+from app.modules.users.deps import CurrentAuth, SecurityAuth
 from app.modules.users.models import AuthSession, User
 from app.modules.users.schemas import (
     ChangePasswordRequest,
@@ -50,6 +51,9 @@ def login(
     session: SessionDep,
     user_agent: Annotated[str | None, Header()] = None,
 ) -> LoginResponse | JSONResponse:
+    # Logins can overlap each other (per-user row locks below), but must not
+    # overlap a reset/deactivation or a permission/session mutation.
+    transaction_lock(session, "users.security", shared=True)
     settings = get_settings()
     now = utcnow()
     ip = client_ip(request)
@@ -128,7 +132,7 @@ def login(
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
-def logout(auth: CurrentAuth, request: Request, session: SessionDep) -> None:
+def logout(auth: SecurityAuth, request: Request, session: SessionDep) -> None:
     auth.auth_session.revoked_at = utcnow()
     audit.record(
         session,
@@ -147,7 +151,7 @@ def me(auth: CurrentAuth) -> MeRead:
 
 @router.patch("/me")
 def update_me(
-    body: ProfileUpdate, auth: CurrentAuth, request: Request, session: SessionDep
+    body: ProfileUpdate, auth: SecurityAuth, request: Request, session: SessionDep
 ) -> MeRead:
     user = auth.user
     data = changes(body, required=("full_name",))
@@ -171,7 +175,7 @@ def update_me(
 
 @router.post("/change-password", status_code=status.HTTP_204_NO_CONTENT)
 def change_password(
-    body: ChangePasswordRequest, auth: CurrentAuth, request: Request, session: SessionDep
+    body: ChangePasswordRequest, auth: SecurityAuth, request: Request, session: SessionDep
 ) -> None:
     user = auth.user
     if not verify_password(user.password_hash, body.current_password):

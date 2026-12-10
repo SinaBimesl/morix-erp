@@ -9,6 +9,7 @@ unresolved text ("موشتابا دسین", §7) is deliberately left out.
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core import audit
 from app.modules.catalog.models import (
     ContactChannel,
     EquipmentType,
@@ -238,6 +239,13 @@ def seed_catalog(session: Session) -> dict[str, list[str]]:
         service.item_type_rows = [
             RepairServiceItemType(item_type_id=item_type_id) for item_type_id in guitar_type_ids
         ]
+        audit.record(
+            session,
+            "repair_service.item_types_set",
+            entity_type="repair_service",
+            entity_id=service.id,
+            details={"item_type_ids": [str(i) for i in sorted(guitar_type_ids)], "via": "seed"},
+        )
 
     equipment = _ids(session, EquipmentType)
     created["maintenance_tasks"] = []

@@ -77,6 +77,13 @@ reporting a problem. The same ID appears in the single request log. A stream
 that fails after headers were sent retains its original response status; its
 request log records the failure with that status and ID.
 
+Exception messages and tracebacks can contain credentials or database values.
+Request error logs retain only the exception type. The application also
+sanitizes uvicorn's ASGI exception logs and hides SQL bound parameters on its
+engine. Use the request ID, error type and audit history to investigate; do
+not enable raw exception/body logging in production. Operator log access
+still needs deployment controls; see [SECURITY_REVIEW.md](SECURITY_REVIEW.md).
+
 ## Client IPs behind a reverse proxy
 
 Set `FORWARDED_ALLOW_IPS` in `.env` to the proxy's address as the backend

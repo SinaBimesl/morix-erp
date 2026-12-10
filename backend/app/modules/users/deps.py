@@ -10,6 +10,7 @@ from sqlalchemy import select
 
 from app.core.db import SessionDep, utcnow
 from app.core.errors import forbidden
+from app.core.locks import transaction_lock
 from app.modules.users.models import AuthSession, User
 from app.modules.users.security import hash_token
 from app.modules.users.service import user_permissions
@@ -32,13 +33,18 @@ def _unauthorized() -> HTTPException:
     )
 
 
-def get_auth(
+def _authenticate(
     request: Request,
     session: SessionDep,
-    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+    credentials: HTTPAuthorizationCredentials | None,
+    *,
+    security_write: bool,
 ) -> Auth:
     if credentials is None:
         raise _unauthorized()
+    # Acquire BEFORE reading auth, user flags or grants. Writers cannot validate
+    # against stale credentials/roles, or upgrade a shared lock and deadlock.
+    transaction_lock(session, "users.security", shared=not security_write)
     row = session.execute(
         select(AuthSession, User)
         .join(User, User.id == AuthSession.user_id)
@@ -56,14 +62,33 @@ def get_auth(
     return Auth(user, auth_session, user_permissions(session, user))
 
 
+def get_auth(
+    request: Request,
+    session: SessionDep,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+) -> Auth:
+    return _authenticate(request, session, credentials, security_write=False)
+
+
+def get_security_auth(
+    request: Request,
+    session: SessionDep,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+) -> Auth:
+    return _authenticate(request, session, credentials, security_write=True)
+
+
 # Any signed-in user, including one who must still change their password.
 CurrentAuth = Annotated[Auth, Depends(get_auth, scope="function")]
+SecurityAuth = Annotated[Auth, Depends(get_security_auth, scope="function")]
 
 
-def require(*permissions: str) -> Callable[[Auth], Auth]:
+def require(*permissions: str, security_write: bool = False) -> Callable[[Auth], Auth]:
     """Dependency: signed in, password not pending change, and all permissions held."""
 
-    def check(auth: CurrentAuth) -> Auth:
+    dependency = get_security_auth if security_write else get_auth
+
+    def check(auth: Annotated[Auth, Depends(dependency, scope="function")]) -> Auth:
         if auth.user.must_change_password:
             raise forbidden("password change required")
         missing = sorted(set(permissions) - auth.permissions)

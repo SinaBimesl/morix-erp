@@ -54,7 +54,8 @@ The permission probes intentionally use unknown IDs or missing bodies: allowed
 requests must reach validation/lookup (200/404/422), while every unrelated
 permission must yield the precise 403. Successful writes are verified by the
 workflow, transaction and module tests. This is coverage of the documented
-operations; hidden-route discovery is still a P6.2 review item.
+operations; P6.2 now feeds the matrix from runtime route discovery, including
+hidden/nested/mounted routes. New unsupported transports require review.
 
 Failure injection keeps normal dependencies, sessions and PostgreSQL constraints.
 It does not replace the database with a mock. An SQLAlchemy error listener
@@ -68,10 +69,10 @@ Existing request-log tests also check exception propagation and ID/log matching.
 
 - PostgreSQL 17 and Compose runtime verification remain P1.7/P6.5/P6.6; local
   PostgreSQL 15 evidence is recorded separately in the roadmap session log.
-- P6.2 remains a security review: include hidden routes, dependency audit,
-  secrets/validation review and concurrent last-superuser and tree-cycle
-  invariants. Login concurrency is covered; those other races are not claimed
-  safe by this matrix.
+- P6.2's findings and additional security evidence are documented in
+  [SECURITY_REVIEW.md](SECURITY_REVIEW.md): concurrent last-superuser/tree-cycle
+  and auth-revocation regressions, runtime route discovery, dependency audit,
+  secret handling and audit completeness. Deployment risks remain open there.
 - P6.3 OpenAPI error documentation and the broader P6.4 documentation review
   remain open. This task changes no API contracts or application code.
 - Reverse-proxy/TLS/rate-limit rehearsal, container backup/restore and release

@@ -22,6 +22,7 @@ from app.core import audit
 from app.core.crud import changes, check_parent, client_ip, flush_or_conflict, get_or_404
 from app.core.db import SessionDep, TimestampMixin
 from app.core.errors import conflict
+from app.core.locks import transaction_lock
 from app.core.schemas import Code, Name, ReadModel, WriteModel
 from app.modules.users.deps import Auth, require
 
@@ -185,6 +186,7 @@ def reference_router(
         request: Request,
         session: SessionDep,
     ) -> read_schema:  # type: ignore[valid-type]
+        transaction_lock(session, f"tree:{model.__tablename__}")
         row = get_or_404(session, model, row_id, label)
         data = changes(body, required=("name", "sort_order", "is_active"))
         if "parent_id" in data:
@@ -200,6 +202,7 @@ def reference_router(
     @router.delete("/{row_id}", status_code=status.HTTP_204_NO_CONTENT, summary=f"Delete a {label}")
     def delete_row(row_id: uuid.UUID, auth: Manager, request: Request, session: SessionDep) -> None:
         """Delete an unused row. Deactivate it instead if anything refers to it."""
+        transaction_lock(session, f"tree:{model.__tablename__}")
         row = get_or_404(session, model, row_id, label)
         for column, reason in blockers:
             if session.scalar(select(exists().where(column == row.id))):
