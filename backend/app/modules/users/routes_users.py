@@ -8,8 +8,9 @@ from app.core import audit
 from app.core.crud import changes, client_ip, count, flush_or_conflict, get_or_404
 from app.core.db import SessionDep, utcnow
 from app.core.errors import conflict, forbidden, unprocessable
+from app.core.openapi import error_response, unprocessable_response
 from app.core.pagination import Page, PageParams, page_params
-from app.modules.users.deps import Auth, require
+from app.modules.users.deps import Auth, permission_responses, require
 from app.modules.users.models import Department, User, UserRole
 from app.modules.users.permissions import USERS_ASSIGN_ROLES, USERS_MANAGE, USERS_READ
 from app.modules.users.schemas import (
@@ -35,6 +36,12 @@ Reader = Annotated[Auth, Depends(require(USERS_READ))]
 Manager = Annotated[Auth, Depends(require(USERS_MANAGE, security_write=True))]
 RoleAssigner = Annotated[Auth, Depends(require(USERS_ASSIGN_ROLES, security_write=True))]
 
+USER_MISSING = error_response("User not found.")
+MANAGE_USER = (
+    "Managing a superuser requires superuser status. Other targets must hold a subset of your "
+    "permissions."
+)
+
 
 def _check_department(session: SessionDep, department_id: uuid.UUID | None) -> None:
     if department_id is not None and session.get(Department, department_id) is None:
@@ -53,18 +60,22 @@ def _check_unique(
         raise conflict("email already exists")
 
 
-@router.get("")
+@router.get("", summary="List users", responses=permission_responses(USERS_READ))
 def list_users(
     auth: Reader,
     session: SessionDep,
     page: Annotated[PageParams, Depends(page_params)],
     q: Annotated[
-        str | None, Query(max_length=100, description="Search name, username, email")
+        str | None, Query(max_length=100, description="Case-insensitive name, username or email.")
     ] = None,
     is_active: bool | None = None,
     department_id: uuid.UUID | None = None,
     role_id: uuid.UUID | None = None,
 ) -> Page[UserRead]:
+    """List users ordered by username. Both active and inactive users are included by default.
+
+    Optional filters select active status, primary department, or assigned role.
+    """
     stmt = select(User).order_by(User.username)
     if q:
         pattern = f"%{q.strip()}%"
@@ -90,8 +101,25 @@ def list_users(
     )
 
 
-@router.post("", status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    status_code=status.HTTP_201_CREATED,
+    summary="Create a user",
+    responses={
+        **permission_responses(
+            USERS_MANAGE,
+            f"Assigning roles also requires `{USERS_ASSIGN_ROLES}`. Non-superusers must hold "
+            "the permissions being granted. Creating a superuser requires superuser status.",
+        ),
+        409: error_response("Username or email is already in use."),
+        422: unprocessable_response("a department or role ID is unknown"),
+    },
+)
 def create_user(body: UserCreate, auth: Manager, request: Request, session: SessionDep) -> UserRead:
+    """Create an internal staff account. A password change is required by default.
+
+    The password must differ from the username, ignoring case.
+    """
     if body.is_superuser and not auth.user.is_superuser:
         raise forbidden("only a superuser can create a superuser")
     roles = load_roles(session, body.role_ids)
@@ -125,15 +153,37 @@ def create_user(body: UserCreate, auth: Manager, request: Request, session: Sess
     return UserRead.model_validate(user)
 
 
-@router.get("/{user_id}")
+@router.get(
+    "/{user_id}",
+    summary="Get a user",
+    responses={**permission_responses(USERS_READ), 404: USER_MISSING},
+)
 def get_user(user_id: uuid.UUID, auth: Reader, session: SessionDep) -> UserRead:
+    """Get a user by ID, including their assigned roles."""
     return UserRead.model_validate(get_or_404(session, User, user_id, "user"))
 
 
-@router.patch("/{user_id}")
+@router.patch(
+    "/{user_id}",
+    summary="Update a user",
+    responses={
+        **permission_responses(
+            USERS_MANAGE, f"{MANAGE_USER} Changing superuser status requires superuser status."
+        ),
+        404: USER_MISSING,
+        409: error_response(
+            "Email is already in use, the change would remove the last active superuser, "
+            "or the caller is deactivating their own account."
+        ),
+        422: unprocessable_response(
+            "the department ID is unknown or full_name, is_active or is_superuser is null"
+        ),
+    },
+)
 def update_user(
     user_id: uuid.UUID, body: UserUpdate, auth: Manager, request: Request, session: SessionDep
 ) -> UserRead:
+    """Update supplied account fields. Deactivation revokes all of the user's sessions."""
     user = get_or_404(session, User, user_id, "user")
     ensure_can_manage_user(session, auth.user, auth.permissions, user)
     data = changes(body, required=("full_name", "is_active", "is_superuser"))
@@ -168,11 +218,23 @@ def update_user(
     return UserRead.model_validate(user)
 
 
-@router.post("/{user_id}/reset-password", status_code=status.HTTP_204_NO_CONTENT)
+@router.post(
+    "/{user_id}/reset-password",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Reset a user's password",
+    responses={
+        **permission_responses(USERS_MANAGE, MANAGE_USER),
+        400: error_response("The new password matches the username."),
+        404: USER_MISSING,
+    },
+)
 def reset_password(
     user_id: uuid.UUID, body: PasswordReset, auth: Manager, request: Request, session: SessionDep
 ) -> None:
-    """Set a new password for someone else, sign them out, and clear any lockout."""
+    """Set a user's password, revoke all their sessions, and clear failed attempts and lockout.
+
+    A password change is required at next sign-in by default.
+    """
     user = get_or_404(session, User, user_id, "user")
     ensure_can_manage_user(session, auth.user, auth.permissions, user)
     if body.new_password.lower() == user.username:
@@ -193,10 +255,15 @@ def reset_password(
     )
 
 
-@router.post("/{user_id}/unlock")
+@router.post(
+    "/{user_id}/unlock",
+    summary="Unlock a user",
+    responses={**permission_responses(USERS_MANAGE, MANAGE_USER), 404: USER_MISSING},
+)
 def unlock_user(
     user_id: uuid.UUID, auth: Manager, request: Request, session: SessionDep
 ) -> UserRead:
+    """Clear the account lockout and failed login count."""
     user = get_or_404(session, User, user_id, "user")
     ensure_can_manage_user(session, auth.user, auth.permissions, user)
     user.failed_login_count = 0
@@ -212,7 +279,18 @@ def unlock_user(
     return UserRead.model_validate(user)
 
 
-@router.put("/{user_id}/roles")
+@router.put(
+    "/{user_id}/roles",
+    summary="Replace a user's roles",
+    responses={
+        **permission_responses(
+            USERS_ASSIGN_ROLES,
+            f"{MANAGE_USER} Non-superusers must hold all permissions on roles added or removed.",
+        ),
+        404: USER_MISSING,
+        422: unprocessable_response("a role ID is unknown"),
+    },
+)
 def set_user_roles(
     user_id: uuid.UUID,
     body: UserRolesUpdate,
@@ -220,7 +298,7 @@ def set_user_roles(
     request: Request,
     session: SessionDep,
 ) -> UserRead:
-    """Replace the user's roles with exactly the given set."""
+    """Replace the user's roles with the supplied set. An empty list removes all roles."""
     user = get_or_404(session, User, user_id, "user")
     ensure_can_manage_user(session, auth.user, auth.permissions, user)
     new_roles = load_roles(session, body.role_ids)

@@ -3,19 +3,31 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.db import SessionDep
+from app.core.openapi import error_response
 
 router = APIRouter(prefix="/health", tags=["health"])
 
 
-@router.get("")
+@router.get(
+    "",
+    summary="Check liveness",
+    responses={200: {"content": {"application/json": {"example": {"status": "ok"}}}}},
+)
 def health() -> dict[str, str]:
-    """Liveness: the process is up. Never touches the database."""
+    """Check that the API process is running without querying the database."""
     return {"status": "ok"}
 
 
-@router.get("/db")
+@router.get(
+    "/db",
+    summary="Check database readiness",
+    responses={
+        200: {"content": {"application/json": {"example": {"status": "ok", "database": "ok"}}}},
+        503: error_response("The database readiness query failed."),
+    },
+)
 def health_db(session: SessionDep) -> dict[str, str]:
-    """Readiness: the database is reachable."""
+    """Check database connectivity by running a read-only query."""
     try:
         session.execute(text("SELECT 1"))
     except SQLAlchemyError:

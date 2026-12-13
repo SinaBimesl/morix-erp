@@ -82,6 +82,8 @@ class RoleCreate(WriteModel):
 
 
 class RoleUpdate(WriteModel):
+    """Update supplied fields. Null clears the description. Name and permissions require values."""
+
     name: Name | None = None
     description: Description | None = None
     permissions: PermissionCodes | None = None
@@ -140,7 +142,7 @@ class UserCreate(WriteModel):
 
 
 class UserUpdate(WriteModel):
-    """Only fields present in the request are changed; send null to clear."""
+    """Update supplied fields. Null clears email, job title, phone, or department."""
 
     email: Email | None = None
     full_name: Name | None = None
@@ -152,7 +154,7 @@ class UserUpdate(WriteModel):
 
 
 class ProfileUpdate(WriteModel):
-    """Fields users may change on their own account; send null to clear."""
+    """Update supplied profile fields. Null clears email or phone."""
 
     email: Email | None = None
     full_name: Name | None = None

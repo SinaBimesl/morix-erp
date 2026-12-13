@@ -64,8 +64,33 @@ AUTHENTICATED = {
 
 
 def test_matrix_covers_every_documented_operation(app: FastAPI) -> None:
-    assert api_routes(app) == set(ROUTE_PERMISSIONS) | PUBLIC | AUTHENTICATED
+    schema = app.openapi()
+    operations = {
+        (method.upper(), path): operation
+        for path, methods in schema["paths"].items()
+        for method, operation in methods.items()
+    }
+    assert set(operations) == api_routes(app) == set(ROUTE_PERMISSIONS) | PUBLIC | AUTHENTICATED
     assert set(ROUTE_PERMISSIONS.values()) == set(PERMISSIONS)
+    assert schema["components"]["securitySchemes"]["HTTPBearer"]["scheme"] == "bearer"
+
+    for route, operation in operations.items():
+        assert operation["summary"] and operation["description"] and operation["tags"], route
+        responses = operation["responses"]
+        success = next(value for code, value in responses.items() if code.startswith("2"))
+        if "204" in responses:
+            assert "content" not in success, route
+        else:
+            assert success["content"]["application/json"]["schema"], route
+        if route in PUBLIC:
+            assert not operation.get("security"), route
+        else:
+            assert operation["security"] == [{"HTTPBearer": []}], route
+            assert "WWW-Authenticate" in responses["401"]["headers"], route
+        if route in ROUTE_PERMISSIONS:
+            assert f"`{ROUTE_PERMISSIONS[route]}`" in responses["403"]["description"], route
+        else:
+            assert "403" not in responses, route
 
 
 @pytest.mark.parametrize("permission", [None, *sorted(PERMISSIONS), "superuser"])

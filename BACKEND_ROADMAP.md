@@ -38,33 +38,32 @@ and reviewed.
 | 3 | Business modules | Blocked on business questions |
 | 4 | Access control refinements | Audience confirmed; role policy and department scoping blocked |
 | 5 | Operational readiness | Done locally except P5.6 (blocked); Docker checks remain P1.7/P6.5 |
-| 6 | Backend completion and sign-off | P6.1/P6.2 done for implemented modules; API/documentation reviews partial; deployment/sign-off open |
+| 6 | Backend completion and sign-off | P6.1–P6.3 done for implemented modules; P6.4 documentation review and deployment/sign-off open |
 
-## Current audit and next work (2026-12-10)
+## Current audit and next work (2026-12-13)
 
 - Code exists for Core, User Manager and catalog only: 69 OpenAPI operations,
   17 model tables and Alembic head `0002`. Phase 3 transaction modules do not
   exist. Do not restart the implemented foundation or catalog.
 - PostgreSQL-only testing is implemented in P1.3. Compose execution and
-  PostgreSQL 17 verification remain P1.7/P6.5; local PostgreSQL 15 evidence
-  does not close those tasks.
+  PostgreSQL 17 verification remain P1.7/P6.5. Local runs used PostgreSQL
+  15.20 and 18.6.
 - P2.2 tree ordering and P5.1 unhandled-error request IDs are complete.
   P6.1 is complete for Core, User Manager and catalog: **328 passed, 0 skipped**
   on PostgreSQL 15.20; migrations/drift and lint passed. Scope and executable
   evidence are in [the integration matrix](docs/INTEGRATION_TEST_MATRIX.md).
-  P6.2 is complete for those modules: latest full suite **353 passed, 0 skipped**
+  P6.2 is complete for those modules: **353 passed, 0 skipped**
   on PostgreSQL 15.20; migration/drift, lint and dependency checks passed.
   Findings and remaining risks are in [the security review](docs/SECURITY_REVIEW.md).
-  **Next unblocked task: P6.3**, API documentation review.
+  P6.3 is complete for the same scope. The OpenAPI review covered all 69
+  operations and the full suite passed on PostgreSQL 18.6.
+  **Next unblocked task: P6.4**, broader documentation review.
 - Architectural follow-up (P6.4 and each Phase 3 design): document bounded
   contexts, explicit module interfaces and application use cases. Currently
   most rules live in handlers/helpers. `catalog.models` imports
   `ReferenceMixin` from `catalog.reference`, which also imports HTTP routing
   and User Manager auth. Schedule a targeted separation with regression
   coverage; do not rewrite working CRUD to impose a folder pattern.
-- P6.3 remains open: 68 of 69 operations lack explicit OpenAPI documentation
-  for 401/403/404/409 responses. The authentication/permission guards now walk
-  runtime routes, including hidden/nested/mounted routes, independently of OpenAPI.
 - Current scope comes from `AGENTS.md`: managers, technicians, accounting and
   sales staff; manufactured electric/bass guitars, amplifiers (including
   RG10) and preamps. Parts/accessories manufacturing, role permissions,
@@ -595,10 +594,16 @@ them as new business modules land; only final completion needs the full scope.
   Full PostgreSQL suite: **353 passed, 0 skipped**; Alembic `0002 (head)`, no
   schema drift; Ruff lint/format and lockfile checks passed. Deployment risks
   remain P1.7/P5.6/P6.5; owner role/scoping and retention decisions remain open.
-- [ ] **P6.3 API documentation review.** Every route has a summary, response
-  models, and documented error codes in OpenAPI; tags per module.
-  Status: Partial: schema generated; audit found 68/69 operations without
-  explicit 401/403/404/409 response documentation. Review all applicable errors.
+- [x] **P6.3 API documentation review.** Every route has a summary, response
+  models, documented errors, and module tags in OpenAPI. Depends on the
+  implemented route and permission inventory verified in P6.1/P6.2.
+  - Verified all 69 operations across Core, User Manager, and catalog,
+    including success bodies and empty 204 responses, public and bearer
+    operations, required permission codes, password-change and escalation
+    rules, validation and domain errors, and pagination and ordering.
+  - The runtime route inventory and independent permission matrix verify
+    OpenAPI coverage. Schema tests cover both 422 payloads and page metadata.
+    Extend the review as business modules land.
 - [ ] **P6.4 Documentation.** `CLAUDE.md`, `docs/`, and `README.md` (only
   commands and workflows) match the code.
   Status: Partial: PostgreSQL-only workflows and current scope reconciled on
@@ -615,6 +620,26 @@ them as new business modules land; only final completion needs the full scope.
 ---
 
 ## Session log
+
+- **2026-12-13. P6.3 API documentation review for implemented modules.**
+  - Added OpenAPI descriptions and error metadata alongside the existing
+    routes and in the catalog router factory. Documented applicable
+    400/401/403/404/409/422/503 responses, the bearer challenge, health
+    payloads, and both shapes of 422 `detail`. Documented pagination for
+    users and audit events, audit time bounds, and catalog tree ordering.
+  - Compared OpenAPI before and after the edit. All 69 paths and methods,
+    operation IDs, parameter and request schemas, success status codes and
+    schemas, security requirements, and module tags matched after removing
+    descriptive metadata. All schema references resolved.
+  - Full suite on disposable PostgreSQL **18.6**: **355 passed, 0 skipped**
+    in 71.73 seconds with the existing Starlette/httpx deprecation warning.
+    The suite includes migration round trips and offline SQL rendering.
+    Alembic reported `0002 (head)` and no schema drift. Six focused OpenAPI
+    tests passed after the final wording edits. Ruff lint/format (79 files),
+    lockfile, and whitespace checks passed.
+  - **Next:** P6.4. Docker CLI and PostgreSQL 17 binaries were unavailable on
+    this host. Compose and PostgreSQL 17 deployment verification remain
+    P1.7/P6.5/P6.6.
 
 - **2026-12-10. P6.2 security review and fixes for implemented modules.**
   - Completed the review of Core, User Manager and catalog. Findings, severity,

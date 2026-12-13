@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -11,11 +11,29 @@ from sqlalchemy import select
 from app.core.db import SessionDep, utcnow
 from app.core.errors import forbidden
 from app.core.locks import transaction_lock
+from app.core.openapi import bearer_error, error_response
 from app.modules.users.models import AuthSession, User
 from app.modules.users.security import hash_token
 from app.modules.users.service import user_permissions
 
-bearer = HTTPBearer(auto_error=False, description="Token from POST /api/v1/auth/login")
+bearer = HTTPBearer(
+    auto_error=False,
+    description="Opaque session token returned by POST /api/v1/auth/login.",
+)
+
+AUTH_RESPONSES = {
+    401: bearer_error(
+        "Missing or invalid bearer credentials, expired or revoked session, or inactive account."
+    ),
+}
+
+
+def permission_responses(permission: str, reason: str = "") -> dict[int, dict[str, Any]]:
+    """Document the common errors from require() and any additional access rule."""
+    description = f"Requires `{permission}` and no pending password change."
+    if reason:
+        description += f" {reason}"
+    return {**AUTH_RESPONSES, 403: error_response(description)}
 
 
 @dataclass(frozen=True)

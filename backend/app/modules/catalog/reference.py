@@ -13,7 +13,7 @@ from datetime import datetime
 from itertools import chain
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, Query, Request, status
 from pydantic import Field
 from sqlalchemy import Boolean, ForeignKey, String, exists, select
 from sqlalchemy.orm import InstrumentedAttribute, Mapped, Session, declared_attr, mapped_column
@@ -23,8 +23,9 @@ from app.core.crud import changes, check_parent, client_ip, flush_or_conflict, g
 from app.core.db import SessionDep, TimestampMixin
 from app.core.errors import conflict
 from app.core.locks import transaction_lock
+from app.core.openapi import error_response, unprocessable_response
 from app.core.schemas import Code, Name, ReadModel, WriteModel
-from app.modules.users.deps import Auth, require
+from app.modules.users.deps import Auth, permission_responses, require
 
 
 class ReferenceMixin(TimestampMixin):
@@ -62,13 +63,13 @@ class ReferenceRead(ReadModel):
 class ReferenceCreate(WriteModel):
     code: Code
     name: Name
-    name_fa: Name | None = None
-    parent_id: uuid.UUID | None = None
+    name_fa: Name | None = Field(default=None, description="Persian label for display.")
+    parent_id: uuid.UUID | None = Field(default=None, description="Parent in the same list.")
     sort_order: SortOrder = 0
 
 
 class ReferenceUpdate(WriteModel):
-    """Only fields present in the request are changed. The code never changes."""
+    """Update supplied fields. Use null to clear the Persian label or parent."""
 
     name: Name | None = None
     name_fa: Name | None = None
@@ -126,6 +127,9 @@ def reference_router(
     router = APIRouter(prefix=path)
     Reader = Annotated[Auth, Depends(require(read_permission))]
     Manager = Annotated[Auth, Depends(require(manage_permission))]
+    read_responses = permission_responses(read_permission)
+    manage_responses = permission_responses(manage_permission)
+    missing = error_response(f"The {label} was not found.")
     blockers = [
         (model.parent_id, "has child rows"),
         *((column, f"is used by {what}") for column, what in references),
@@ -144,10 +148,21 @@ def reference_router(
             details=details,
         )
 
-    @router.get("", summary=f"List {label}s")
+    @router.get(
+        "", summary=f"List {path.removeprefix('/').replace('-', ' ')}", responses=read_responses
+    )
     def list_rows(
-        auth: Reader, session: SessionDep, include_inactive: bool = False
+        auth: Reader,
+        session: SessionDep,
+        include_inactive: Annotated[
+            bool, Query(description="Include inactive rows in the result.")
+        ] = False,
     ) -> list[read_schema]:  # type: ignore[valid-type]
+        """Return a flat, unpaginated list in depth-first order.
+
+        Each parent precedes its descendants. Roots and siblings sort by `sort_order` and
+        then `code`. Active descendants of inactive rows retain their position and parent ID.
+        """
         stmt = select(model).order_by(model.sort_order, model.code)
         return [
             read_schema.model_validate(row)
@@ -155,13 +170,23 @@ def reference_router(
             if include_inactive or row.is_active
         ]
 
-    @router.post("", status_code=status.HTTP_201_CREATED, summary=f"Create a {label}")
+    @router.post(
+        "",
+        status_code=status.HTTP_201_CREATED,
+        summary=f"Create a {label}",
+        responses={
+            **manage_responses,
+            409: error_response(f"The {label} code is already in use."),
+            422: unprocessable_response("a parent or related reference is invalid"),
+        },
+    )
     def create_row(
         body: create_schema,  # type: ignore[valid-type]
         auth: Manager,
         request: Request,
         session: SessionDep,
     ) -> read_schema:  # type: ignore[valid-type]
+        """Create an active reference row with a unique, immutable code."""
         data = body.model_dump()
         if session.scalar(select(model.id).where(model.code == data["code"])):
             raise conflict(f"{label} code already exists")
@@ -174,11 +199,24 @@ def reference_router(
         record(session, auth, request, "created", row, code=row.code)
         return read_schema.model_validate(row)
 
-    @router.get("/{row_id}", summary=f"Get a {label}")
+    @router.get("/{row_id}", summary=f"Get a {label}", responses={**read_responses, 404: missing})
     def get_row(row_id: uuid.UUID, auth: Reader, session: SessionDep) -> read_schema:  # type: ignore[valid-type]
+        """Get a reference row by ID, including inactive rows."""
         return read_schema.model_validate(get_or_404(session, model, row_id, label))
 
-    @router.patch("/{row_id}", summary=f"Update a {label}")
+    @router.patch(
+        "/{row_id}",
+        summary=f"Update a {label}",
+        responses={
+            **manage_responses,
+            404: missing,
+            409: error_response(f"The {label} changed concurrently. Retry the request."),
+            422: unprocessable_response(
+                "a parent or related reference is invalid, the move creates a cycle, "
+                "or name, sort_order or is_active is null"
+            ),
+        },
+    )
     def update_row(
         row_id: uuid.UUID,
         body: update_schema,  # type: ignore[valid-type]
@@ -186,6 +224,7 @@ def reference_router(
         request: Request,
         session: SessionDep,
     ) -> read_schema:  # type: ignore[valid-type]
+        """Update supplied fields. The code is immutable. Use null for parent_id to move to root."""
         transaction_lock(session, f"tree:{model.__tablename__}")
         row = get_or_404(session, model, row_id, label)
         data = changes(body, required=("name", "sort_order", "is_active"))
@@ -199,7 +238,16 @@ def reference_router(
         record(session, auth, request, "updated", row, fields=sorted(data))
         return read_schema.model_validate(row)
 
-    @router.delete("/{row_id}", status_code=status.HTTP_204_NO_CONTENT, summary=f"Delete a {label}")
+    @router.delete(
+        "/{row_id}",
+        status_code=status.HTTP_204_NO_CONTENT,
+        summary=f"Delete a {label}",
+        responses={
+            **manage_responses,
+            404: missing,
+            409: error_response(f"The {label} still has child rows or is in use."),
+        },
+    )
     def delete_row(row_id: uuid.UUID, auth: Manager, request: Request, session: SessionDep) -> None:
         """Delete an unused row. Deactivate it instead if anything refers to it."""
         transaction_lock(session, f"tree:{model.__tablename__}")

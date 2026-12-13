@@ -73,8 +73,8 @@ Existing request-log tests also check exception propagation and ID/log matching.
   [SECURITY_REVIEW.md](SECURITY_REVIEW.md): concurrent last-superuser/tree-cycle
   and auth-revocation regressions, runtime route discovery, dependency audit,
   secret handling and audit completeness. Deployment risks remain open there.
-- P6.3 OpenAPI error documentation and the broader P6.4 documentation review
-  remain open. This task changes no API contracts or application code.
+- The P6.3 OpenAPI review is tracked in the roadmap. The broader P6.4
+  documentation review remains open.
 - Reverse-proxy/TLS/rate-limit rehearsal, container backup/restore and release
   procedure checks remain operational work. See `OPERATIONS.md` and P6.5.
 - Future customer, repair-order, production, inventory, purchasing, warranty,

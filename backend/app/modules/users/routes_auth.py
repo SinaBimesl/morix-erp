@@ -11,7 +11,8 @@ from app.core.crud import changes, client_ip, flush_or_conflict
 from app.core.db import SessionDep, utcnow
 from app.core.errors import conflict
 from app.core.locks import transaction_lock
-from app.modules.users.deps import CurrentAuth, SecurityAuth
+from app.core.openapi import bearer_error, error_response, unprocessable_response
+from app.modules.users.deps import AUTH_RESPONSES, CurrentAuth, SecurityAuth
 from app.modules.users.models import AuthSession, User
 from app.modules.users.schemas import (
     ChangePasswordRequest,
@@ -43,7 +44,8 @@ def me_read(user: User, permissions: frozenset[str]) -> MeRead:
 @router.post(
     "/login",
     response_model=LoginResponse,
-    responses={401: {"description": INVALID_LOGIN}},
+    summary="Sign in",
+    responses={401: bearer_error("Invalid credentials or a locked or inactive account.")},
 )
 def login(
     body: LoginRequest,
@@ -51,6 +53,12 @@ def login(
     session: SessionDep,
     user_agent: Annotated[str | None, Header()] = None,
 ) -> LoginResponse | JSONResponse:
+    """Create a session and return its bearer token, expiry, and signed-in user.
+
+    Invalid credentials and locked or inactive accounts receive the same 401 response.
+    Failed attempts may lock the account. When `user.must_change_password` is true,
+    change the password before using permission-protected operations.
+    """
     # Logins can overlap each other (per-user row locks below), but must not
     # overlap a reset/deactivation or a permission/session mutation.
     transaction_lock(session, "users.security", shared=True)
@@ -131,8 +139,11 @@ def login(
     )
 
 
-@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+@router.post(
+    "/logout", status_code=status.HTTP_204_NO_CONTENT, summary="Sign out", responses=AUTH_RESPONSES
+)
 def logout(auth: SecurityAuth, request: Request, session: SessionDep) -> None:
+    """Revoke the bearer token used for this request."""
     auth.auth_session.revoked_at = utcnow()
     audit.record(
         session,
@@ -144,15 +155,25 @@ def logout(auth: SecurityAuth, request: Request, session: SessionDep) -> None:
     )
 
 
-@router.get("/me")
+@router.get("/me", summary="Get my profile", responses=AUTH_RESPONSES)
 def me(auth: CurrentAuth) -> MeRead:
+    """Return the signed-in user's profile, roles, and effective permissions."""
     return me_read(auth.user, auth.permissions)
 
 
-@router.patch("/me")
+@router.patch(
+    "/me",
+    summary="Update my profile",
+    responses={
+        **AUTH_RESPONSES,
+        409: error_response("Email is already in use."),
+        422: unprocessable_response("the full name is explicitly null"),
+    },
+)
 def update_me(
     body: ProfileUpdate, auth: SecurityAuth, request: Request, session: SessionDep
 ) -> MeRead:
+    """Update the provided profile fields. Send null to clear email or phone."""
     user = auth.user
     data = changes(body, required=("full_name",))
     email = data.get("email")
@@ -173,10 +194,25 @@ def update_me(
     return me_read(user, auth.permissions)
 
 
-@router.post("/change-password", status_code=status.HTTP_204_NO_CONTENT)
+@router.post(
+    "/change-password",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Change my password",
+    responses={
+        **AUTH_RESPONSES,
+        400: error_response(
+            "The current password is incorrect, the new password is unchanged, "
+            "or the new password matches the username."
+        ),
+    },
+)
 def change_password(
     body: ChangePasswordRequest, auth: SecurityAuth, request: Request, session: SessionDep
 ) -> None:
+    """Set a new password, clear the mandatory password-change flag, and revoke other sessions.
+
+    The bearer token used for this request remains valid.
+    """
     user = auth.user
     if not verify_password(user.password_hash, body.current_password):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "current password is incorrect")

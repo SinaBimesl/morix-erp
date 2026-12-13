@@ -11,6 +11,7 @@ from app.core import audit
 from app.core.crud import client_ip, get_or_404
 from app.core.db import SessionDep
 from app.core.errors import unprocessable
+from app.core.openapi import error_response, unprocessable_response
 from app.modules.catalog.models import (
     ContactChannel,
     EquipmentType,
@@ -37,7 +38,7 @@ from app.modules.catalog.schemas import (
     SupplyRead,
     SupplyUpdate,
 )
-from app.modules.users.deps import Auth, require
+from app.modules.users.deps import Auth, permission_responses, require
 
 router = APIRouter(prefix="/catalog", tags=["catalog"])
 PERMISSIONS = {"read_permission": CATALOG_READ, "manage_permission": CATALOG_MANAGE}
@@ -156,7 +157,15 @@ router.include_router(
 )
 
 
-@router.put("/repair-services/{service_id}/item-types", summary="Set where a service applies")
+@router.put(
+    "/repair-services/{service_id}/item-types",
+    summary="Replace a repair service's applicable item types",
+    responses={
+        **permission_responses(CATALOG_MANAGE),
+        404: error_response("Repair service not found."),
+        422: unprocessable_response("an item type ID is unknown"),
+    },
+)
 def set_repair_service_item_types(
     service_id: uuid.UUID,
     body: RepairServiceItemTypesSet,
@@ -164,7 +173,9 @@ def set_repair_service_item_types(
     request: Request,
     session: SessionDep,
 ) -> RepairServiceRead:
-    """Replace the repair item types the service applies to."""
+    """Replace the applicable repair item types. Duplicate IDs are ignored and an empty list clears
+    the set.
+    """
     service = get_or_404(session, RepairService, service_id, "repair service")
     wanted = set(body.item_type_ids)
     found = set(session.scalars(select(RepairItemType.id).where(RepairItemType.id.in_(wanted))))

@@ -9,14 +9,14 @@ from app.core.audit import AuditEvent
 from app.core.crud import count
 from app.core.db import SessionDep
 from app.core.pagination import Page, PageParams, page_params
-from app.modules.users.deps import Auth, require
+from app.modules.users.deps import Auth, permission_responses, require
 from app.modules.users.permissions import AUDIT_READ
 from app.modules.users.schemas import AuditEventRead
 
 router = APIRouter(prefix="/audit-events", tags=["audit"])
 
 
-@router.get("")
+@router.get("", summary="List audit events", responses=permission_responses(AUDIT_READ))
 def list_audit_events(
     auth: Annotated[Auth, Depends(require(AUDIT_READ))],
     session: SessionDep,
@@ -28,7 +28,11 @@ def list_audit_events(
     since: AwareDatetime | None = None,
     until: AwareDatetime | None = None,
 ) -> Page[AuditEventRead]:
-    """Newest first."""
+    """List events newest first, with ties ordered by event ID.
+
+    Filter by exact actor ID, action, entity type, or entity ID. Use timezone-aware timestamps
+    for an inclusive `since` bound and an exclusive `until` bound.
+    """
     stmt = select(AuditEvent).order_by(AuditEvent.occurred_at.desc(), AuditEvent.id)
     for column, value in (
         (AuditEvent.actor_id, actor_id),
