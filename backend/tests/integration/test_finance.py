@@ -97,3 +97,74 @@ def test_populated_finance_downgrade_is_guarded(admin: Account, sm: sessionmaker
         run_alembic(sm.kw["bind"], "downgrade", "0016")
     with sm() as session:
         assert str(session.scalar(select(FinancialRecord.id))) == record["id"]
+
+
+def test_explicit_currencies_conversion_and_mixed_payment_rejection(admin: Account) -> None:
+    client = admin.client
+    for currency in ("IRR", "IRT", "USD"):
+        row = post(
+            client,
+            RECORDS,
+            kind="income",
+            currency=currency,
+            description="Receipt",
+            amount="1.0001",
+        )
+        path = f"{RECORDS}/{row['id']}"
+        assert client.patch(f"{path}/status", json={"status": "open"}).status_code == 200
+        other = "USD" if currency != "USD" else "IRR"
+        assert (
+            client.post(
+                f"{path}/payments",
+                json={
+                    "request_id": str(uuid.uuid4()),
+                    "amount": "1",
+                    "currency": other,
+                },
+            ).status_code
+            == 422
+        )
+    assert (
+        client.post(
+            RECORDS,
+            json={
+                "kind": "income",
+                "currency": "EUR",
+                "description": "Receipt",
+                "amount": "1",
+            },
+        ).status_code
+        == 422
+    )
+    conversion = f"{RECORDS}/conversion"
+    params = {"amount": "0.0001", "source_currency": "IRR", "target_currency": "IRT"}
+    response = client.get(conversion, params=params)
+    assert response.status_code == 200, response.text
+    assert Decimal(response.json()["converted_amount"]) == Decimal("0.00001")
+    response = client.get(
+        conversion, params={**params, "source_currency": "IRT", "target_currency": "IRR"}
+    )
+    assert Decimal(response.json()["converted_amount"]) == Decimal("0.001")
+    assert client.get(conversion, params={**params, "source_currency": "USD"}).status_code == 422
+
+
+def test_currency_upgrade_rejects_unsupported_history(
+    admin: Account, sm: sessionmaker[Session]
+) -> None:
+    from sqlalchemy import text
+
+    engine = sm.kw["bind"]
+    row = post(
+        admin.client, RECORDS, kind="income", currency="IRR", description="Legacy", amount="10"
+    )
+    run_alembic(engine, "downgrade", "0017")
+    with engine.begin() as conn:
+        conn.execute(text("UPDATE financial_records SET currency = 'EUR'"))
+    with pytest.raises(DBAPIError):
+        run_alembic(engine, "upgrade", "0018")
+    with engine.begin() as conn:
+        assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0017"
+        assert conn.scalar(text("SELECT currency FROM financial_records")) == "EUR"
+        conn.execute(text("UPDATE financial_records SET currency = 'IRR'"))
+    run_alembic(engine, "upgrade", "head")
+    assert admin.client.get(f"{RECORDS}/{row['id']}").json()["amount"] == "10.0000"

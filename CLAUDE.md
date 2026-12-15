@@ -267,8 +267,10 @@ Their HTTP paths, permission boundaries, and assumptions are in
 `/openapi.json` and `/docs`. Each context owns its writes and reads reference
 data through the owning module's interface.
 
-Financial policy, warranty entitlement, production rollout assignments and
-retention remain owner decisions. Seed editable staff roles with
+Tax and statutory invoice policy, actual warranty terms, staff assignments,
+audit retention and recovery targets remain owner decisions. C16–C20 approve
+IRR/IRT/USD, manual warranty configuration, manager delegation, daily
+encrypted off-host backups retained 30 days, and Ubuntu/Nginx/TLS deployment. Seed editable staff roles with
 `python -m app.modules.users.cli seed-roles`. The command preserves existing
 roles and does not assign accounts.
 
@@ -461,8 +463,9 @@ server was stopped. Ruff lint/format and lockfile checks passed.
 
 On 2026-12-15, the V1 suite passed **461 tests** on disposable PostgreSQL
 17.12 natively and in Compose, with one pre-existing Starlette/httpx warning.
-The V1 API has 131 operations, 30 defined permissions and 73 audited HTTP
-mutations. Alembic verified through `0017`.
+The current V1 API has 136 operations, 31 defined permissions and 75 audited
+HTTP mutations. The C16–C20 verification passed 464 tests natively and in
+Compose, with Alembic through revision 0019.
 
 The isolated Compose rehearsal verified the updated database and backend
 images, DB health, deliberate test failure propagation, non-root application
@@ -489,3 +492,6 @@ Backend work follows `BACKEND_ROADMAP.md`: phases, tasks with acceptance
 criteria, statuses, blocked items with the business question that blocks
 them, and the technical decisions made so far. Update it as tasks progress.
 Frontend starts only after the backend roadmap is complete and reviewed.
+
+Ubuntu release procedures and executable backup scheduling are in
+[UBUNTU_DEPLOYMENT.md](docs/UBUNTU_DEPLOYMENT.md).

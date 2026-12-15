@@ -1,8 +1,10 @@
 import uuid
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal, Self
 
-from app.core.schemas import Description, Name, ReadModel, WriteModel
+from pydantic import StringConstraints, model_validator
+
+from app.core.schemas import Description, Name, NoNul, ReadModel, UtcTimestamp, WriteModel
 from app.modules.warranty.models import ClaimStatus
 
 
@@ -31,6 +33,7 @@ class InquiryRead(ReadModel):
 
 
 class ClaimCreate(InquiryCreate):
+    coverage_id: uuid.UUID | None = None
     inquiry_id: uuid.UUID | None = None
 
 
@@ -40,6 +43,7 @@ class ClaimAdvance(WriteModel):
 
 
 class ClaimRead(ReadModel):
+    coverage_id: uuid.UUID | None
     id: uuid.UUID
     customer_id: uuid.UUID
     category_id: uuid.UUID
@@ -53,5 +57,43 @@ class ClaimRead(ReadModel):
     decided_by_id: uuid.UUID | None
     decided_at: datetime | None
     decision_reason: str | None
+    created_at: datetime
+    updated_at: datetime
+
+
+NameCoverage = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000), NoNul
+]
+
+
+class CoverageCreate(WriteModel):
+    customer_id: uuid.UUID
+    category_id: uuid.UUID
+    item_reference: Name
+    coverage: NameCoverage
+    valid_from: UtcTimestamp
+    valid_until: UtcTimestamp
+
+    @model_validator(mode="after")
+    def ordered_period(self) -> Self:
+        if self.valid_until <= self.valid_from:
+            raise ValueError("valid_until must be after valid_from")
+        return self
+
+
+class CoverageArchive(WriteModel):
+    is_archived: bool
+
+
+class CoverageRead(ReadModel):
+    id: uuid.UUID
+    customer_id: uuid.UUID
+    category_id: uuid.UUID
+    item_reference: str
+    coverage: str
+    valid_from: datetime
+    valid_until: datetime
+    configured_by_id: uuid.UUID
+    is_archived: bool
     created_at: datetime
     updated_at: datetime

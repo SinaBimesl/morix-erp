@@ -15,8 +15,8 @@ docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"'
 ```
 
 `-Fc` is PostgreSQL's custom format: compressed, and restored with
-`pg_restore`. Keep backups off the database host. How often to back up and how
-long to keep backups is the owner's decision.
+`pg_restore`. Keep backups off the database host. Backup frequency and how
+long to keep backups are confirmed in C19. Run daily and retain 30 days.
 
 Verified locally (2026-11-27): a migrated database with seeded departments and
 catalog, a superuser and audit events was dumped with `pg_dump -Fc` and
@@ -128,7 +128,7 @@ directory. Each starts a one-off container and exits.
 | Delete old login sessions | `docker compose run --rm backend python -m app.modules.users.cli prune-sessions` | Daily. Removes sessions that expired or were revoked more than 30 days ago (`--older-than-days` to change). |
 | Delete old audit events | `docker compose --profile migrate run --rm migrate python -m app.modules.users.cli prune-audit --older-than-days N` | Not scheduled until the owner sets the retention period (Q18 in `docs/BUSINESS_REQUIREMENTS.md`). There is no default. |
 | Create editable staff roles | `docker compose run --rm backend python -m app.modules.users.cli seed-roles` | Bootstrap. Preserves existing role definitions. Assign staff separately after review. |
-| Backup | See [Backup](#backup) | Owner's decision. |
+| Backup | deploy/ubuntu/morix-backup.timer and backup.sh | Daily, encrypted off-host, 30 days. See UBUNTU_DEPLOYMENT.md. |
 
 Example crontab line (adjust the path):
 
@@ -184,3 +184,10 @@ production activation, verify trusted hops, TLS termination and burst settings
 for shared workshop IPs. Keep the upstream accessible only through the intended
 edge and trusted local operators. A proxy-generated 429 does not reach the
 application and has no application audit event.
+
+## Approved Ubuntu release
+
+Use [UBUNTU_DEPLOYMENT.md](UBUNTU_DEPLOYMENT.md) for Ubuntu, Nginx TLS, the
+automated backup service and timer, 30-day retention and encrypted restore.
+The daily schedule and backup retention are owner-confirmed. Audit retention
+and recovery targets remain owner decisions.

@@ -59,6 +59,9 @@ class WarrantyClaim(TimestampMixin, Base):
     category_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("warranty_categories.id", ondelete="RESTRICT"), index=True
     )
+    coverage_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("warranty_coverages.id", ondelete="RESTRICT"), index=True
+    )
     inquiry_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("warranty_inquiries.id", ondelete="RESTRICT"), index=True
     )
@@ -81,3 +84,25 @@ class WarrantyClaim(TimestampMixin, Base):
             self.status == ClaimStatus.IN_REVIEW
             and status in {ClaimStatus.APPROVED, ClaimStatus.REJECTED}
         )
+
+
+class WarrantyCoverage(TimestampMixin, Base):
+    __tablename__ = "warranty_coverages"
+    __table_args__ = (
+        CheckConstraint("valid_until > valid_from", name="period"),
+        CheckConstraint("length(btrim(coverage)) > 0", name="coverage"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    customer_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("customers.id", ondelete="RESTRICT"), index=True
+    )
+    category_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("warranty_categories.id", ondelete="RESTRICT"), index=True
+    )
+    item_reference: Mapped[str] = mapped_column(String(200))
+    coverage: Mapped[str] = mapped_column(String(1000))
+    valid_from: Mapped[datetime]
+    valid_until: Mapped[datetime]
+    configured_by_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    is_archived: Mapped[bool] = mapped_column(default=False)

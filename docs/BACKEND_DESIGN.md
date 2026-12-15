@@ -63,6 +63,14 @@ retry returns the recorded outcome. `warranty.read` governs reads.
 Authorized staff may review their own submissions under the V1 default.
 The approved workflow represents a manual determination of eligibility.
 
+**[Owner C17, design default]** A separate warranty coverage record stores a
+customer, category, item reference, explicit coverage text and ordered UTC
+start/end times. warranty.configure controls its creation and archive state.
+Terms are immutable so claims can retain their reference to the original
+record. Archive superseded terms and create a replacement. Claims may link
+matching active coverage. Staff decide the meaning of period boundaries and
+coverage during review. No entitlement or duration is generated automatically.
+
 ## Customers and repairs
 
 - **[Design assumption]** Customer identity is an internal UUID. A display name
@@ -105,10 +113,14 @@ change in one context does not create transactions in another.
 
 **[Design assumptions]** An invoice requires an active customer and at least
 one line. Expense and income records use a direct amount. A record carries
-one explicitly supplied three-letter currency code. Amounts are positive
+one explicitly supplied currency identifier, IRR for rial, IRT for Iranian
+toman, or USD. IRT is a local API identifier. Amounts are positive
 PostgreSQL decimals with up to four fractional places. The API returns
-decimal strings. Currency conversion, computed taxes and statutory invoice
-numbering require policy.
+decimal strings. An explicit read operation converts IRR and IRT at
+1 IRT = 10 IRR without rounding, including a fifth decimal place when
+converting the smallest supported rial fraction. Payments require the record
+currency and mixed currencies have no aggregate total. USD supports identity
+conversion only. Computed taxes and statutory invoice numbering require policy.
 
 Records start as editable drafts. Opening freezes the details and enables
 payments. Voiding requires a zero net paid amount and retains all entries.
@@ -128,7 +140,7 @@ team membership describe the organisation.
 
 **[Design assumption]** `python -m app.modules.users.cli seed-roles` creates
 absent `workshop-manager`, `technician`, `sales` and `accounting` roles.
-The manager template covers workshop operations and claim decisions, the
+The manager template covers workshop operations, coverage configuration and claim decisions, the
 technician template covers repair, maintenance and production, Sales covers
 customer and sales records plus claim submission, and Accounting covers
 finance and customer reads. Staff require a separate administrator assignment.
@@ -143,3 +155,13 @@ projections in one SQL statement for a consistent PostgreSQL snapshot.
 `reports.read` grants access to the counts. The source permissions govern
 access to underlying orders. Reporting exposes counts without contact data,
 notes, or financial metrics.
+
+## Deployment and recovery
+
+**[Owner C19/C20]** Ubuntu, Compose, Nginx and TLS host the backend. A daily
+restic job encrypts backups to a remote repository and removes this job's
+snapshots older than 30 elapsed UTC days. The implementation uses a private
+tmpfs dump, verifies successful upload and repository integrity before
+retention, and serializes concurrent jobs. Runtime database credentials have
+separate grants from migration credentials. The Ubuntu runbook records
+installation, TLS, systemd scheduling, retention and restore.

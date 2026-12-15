@@ -3,12 +3,12 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from pydantic import Field, PlainSerializer, StringConstraints
+from pydantic import Field, PlainSerializer
 
 from app.core.schemas import Name, ReadModel, UtcTimestamp, WriteModel
 from app.modules.finance.models import MAX_AMOUNT, RecordKind, RecordStatus
+from app.modules.finance.money import Currency
 
-Currency = Annotated[str, StringConstraints(pattern=r"^[A-Z]{3}$")]
 Amount = Annotated[
     Decimal, Field(gt=0, le=MAX_AMOUNT, max_digits=18, decimal_places=4, allow_inf_nan=False)
 ]
@@ -110,3 +110,10 @@ class PaymentRead(ReadModel):
     effective_at: datetime | None
     recorded_at: datetime
     recorded_by_id: uuid.UUID
+
+
+class ConversionRead(ReadModel):
+    source_currency: Currency
+    target_currency: Currency
+    source_amount: Decimal
+    converted_amount: Decimal

@@ -31,6 +31,7 @@ DEFAULT_ROLES = {
             "warranty.read",
             "warranty.manage",
             "warranty.review",
+            "warranty.configure",
             "reports.read",
         ),
     ),

@@ -264,6 +264,12 @@ separately in [BACKEND_DESIGN.md](BACKEND_DESIGN.md).
 | C13 | Inventory uses one central warehouse. | P3.4 |
 | C14 | Repair runs through intake, diagnosis, approval, repair, quality control and handover. | P3.2 |
 | C15 | Maintenance supports configurable periodic schedules and service history. | P3.3 |
+| C16 | Supported currencies are IRR, Iranian toman, and USD. One toman equals ten rials. USD has no implicit conversion and different currencies must not be aggregated. | P3.9 |
+| C17 | Authorized staff manually configure warranty validity periods and coverage. | P3.7 |
+| C18 | Superusers and authorized managers assign modular permissions, with editable templates, custom roles and escalation prevention. | P4.2 |
+| C19 | Backups are automated daily, encrypted off-host and retained for 30 days, with restore procedures. | P5.4, P5.5 |
+| C20 | Deployment uses an Ubuntu Linux server, Docker Compose, Nginx and TLS. | P6.5 |
+
 
 ---
 
@@ -346,8 +352,8 @@ Question numbers stay stable for roadmap references. Resolved portions link to t
    Bartolini?
 5. **System users — resolved at audience level.** `AGENTS.md` includes managers,
    technicians, accounting and sales staff. C11 confirms workshop-wide
-   visibility. Actual staff assignments remain Q17.
-6. **Warranty.** C9 confirms manual claims. Terms, durations, covered items,
+   visibility. Actual staff assignments remain Q17. C18 confirms delegation by authorized managers.
+6. **Warranty.** C9 confirms manual claims. C17 permits staff to configure periods and coverage. Actual terms,
    and the authorized reviewer assignments remain to be decided.
    Does it cover only products the workshop produced, or sold, or also
    repairs?
@@ -364,8 +370,8 @@ Question numbers stay stable for roadmap references. Resolved portions link to t
 12. **Third party channel.** Who is the third party: a reseller, an agent, a
     courier?
 13. **Inventory.** C13 confirms one warehouse. Which references should be stocked by default?
-14. **Money.** C8 confirms native lightweight finance. Preferred currency,
-    tax treatment, statutory invoicing rules and any exports remain open.
+14. **Money.** C8 confirms native lightweight finance. C16 confirms the currency set and rial/toman ratio.
+    Tax treatment, statutory invoicing rules and any exports remain open.
 15. **Customer data.** What is recorded about a customer (name, phone,
     other)? Customers have no accounts (C7).
 16. **Warranty categories.** Are the four warranty categories the same

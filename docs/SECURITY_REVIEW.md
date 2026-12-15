@@ -26,8 +26,8 @@ and locked Python dependencies. The Phase 3 review extends that baseline.
 
 ## V1 extension, 2026-12-15
 
-- OpenAPI and runtime discovery cover 131 application operations, 124
-  permission-protected operations, 30 grants and 73 audited mutations.
+- OpenAPI and runtime discovery cover 136 application operations, 129
+  permission-protected operations, 31 grants and 75 audited mutations.
 - `warranty.review` controls claim outcomes. Finance uses `finance.read` and
   `finance.manage`. Editable starter roles require explicit assignment and
   carry no role administration or audit access by default.
@@ -257,3 +257,31 @@ No schema/revision or README change; nothing staged or committed by the agent.
 
 The [roadmap session log](../BACKEND_ROADMAP.md#session-log) records the focused
 checks, before-fix failures, and newer API and deployment verification.
+
+## Owner rollout verification
+
+C16–C20 add the restricted currency set, explicit rial/toman conversion,
+manual coverage configuration and deployment automation. Coverage creation
+requires warranty.configure. Managers receive this grant through editable
+roles. Role and user administration continue to check delegation against
+the caller's own grants under the exclusive security lock.
+
+PostgreSQL 17 verifies supported currencies, failed upgrade rollback with
+unsupported legacy data, exact conversion, mismatched payment rejection,
+ordered coverage dates, retained terms and claim links. The independent
+permission and audit matrices include every added endpoint.
+
+The CVE-2026-6653 review found no Debian Trixie package fix. Database
+isolation, typed queries and a restricted runtime principal limit exposure.
+They do not remove the vulnerable library from the image. Direct database
+users or future SQL/XML features can reach a broader surface and require
+review. Release needs a documented risk disposition or a tested vendor
+update when available. The approved PostgreSQL 17 series stays in use.
+[Debian tracker](https://security-tracker.debian.org/tracker/CVE-2026-6653)
+
+Daily encrypted backup and 30-day deletion are owner-confirmed. The job
+keeps its plaintext dump in private tmpfs and removes it on exit. Repository
+credentials, SSH host keys, monitoring, restore authority and actual
+off-host storage need host provisioning. Daily retention runs after a
+successful backup and integrity check. A failed job preserves existing
+snapshots until a successful run. Audit retention remains unresolved.

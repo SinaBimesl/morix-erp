@@ -38,20 +38,23 @@ and reviewed.
 | 2 | Organisation and master data from the PDF and current scope | Done for reference data |
 | 3 | Business modules | Approved V1 implemented and verified on PostgreSQL 17 |
 | 4 | Access control refinements | Editable templates, custom roles and workshop-wide grants verified |
-| 5 | Operational readiness | Backup, restore and edge rehearsed locally. Production settings and retention open |
+| 5 | Operational readiness | Daily encrypted backups and 30-day retention implemented. Actual-host activation open |
 | 6 | Backend completion and sign-off | V1 integration and local release rehearsal passed. Production verification and owner sign-off open |
 
 ## Current audit and next work (2026-12-15)
 
-- Owner-approved [C8–C15](docs/BUSINESS_REQUIREMENTS.md#v1-owner-decisions-2026-12-15)
-  are implemented through Alembic `0017`. The full suite passed 461 tests
-  on native PostgreSQL 17.12 and in the isolated PostgreSQL 17.12 Compose stack.
-- The [backend design](docs/BACKEND_DESIGN.md) records manual workflow defaults.
-  The [owner checklist](docs/OWNER_DECISIONS.md) tracks staff assignments,
-  entitlement and financial policy, retention, recovery and release topology.
-- Image updates, rescans and the Docker release rehearsal are complete locally.
-  Production requires the actual host, approved residual security disposition,
-  named runtime credentials and rollout policy. See P6.5 and P6.6.
+- Owner decisions C8–C20 are implemented through Alembic 0019.
+  Verification passed 464 tests on native PostgreSQL 17.12 and in Compose.
+  Currency conversion is explicit. USD and mixed-currency totals have no
+  automatic exchange. Warranty periods and coverage are staff-configured.
+- The daily encrypted backup script, 30-day retention selector, systemd
+  service/timer and Ubuntu Nginx/TLS runbook are delivered. The isolated
+  SFTP backup/restore and Ubuntu unit validation passed.
+- Remaining release gates are the real Ubuntu host, domain/certificates,
+  off-host repository and secret provisioning, actual timer activation,
+  operator monitoring, recovery targets and residual image risk disposition.
+  See [Ubuntu deployment](docs/UBUNTU_DEPLOYMENT.md) and
+  [owner checklist](docs/OWNER_DECISIONS.md).
 
 ---
 
@@ -566,6 +569,14 @@ each module:
   - The actual deployment's proxy placement, TLS and limits remain P6.5
     and D-OPS-1.
 
+- [x] **P5.7 Owner-approved daily recovery automation (C19).**
+  Daily systemd timer, encrypted restic upload to remote storage, wall-clock
+  30-day retention, isolated tmpfs dump, overlap lock and failure propagation.
+  Verified a real PostgreSQL 17 dump through an isolated SFTP service,
+  encrypted repository integrity, expired-snapshot removal and restore.
+  Ubuntu 24.04 unit syntax and the UTC calendar passed systemd-analyze.
+  Live timer activation, remote account and restore drill remain P6.5.
+
 ---
 
 ## Phase 6: Backend completion
@@ -618,7 +629,7 @@ them as new business modules land; only final completion needs the full scope.
     rules, validation and domain errors, and pagination and ordering.
   - The runtime route inventory and independent permission matrix verify
     OpenAPI coverage. Schema tests cover both 422 payloads and page metadata.
-  - V1 covers 131 operations and 30 grants. All 114 previous HTTP operations
+  - V1 covers 136 operations and 31 grants. All 114 previous HTTP operations
     retain their auth declaration and success status. Runtime discovery and
     the independent matrix agree with OpenAPI.
 - [x] **P6.4 Documentation.** `CLAUDE.md`, `docs/`, and `README.md` (only
@@ -636,6 +647,12 @@ them as new business modules land; only final completion needs the full scope.
   - Native PostgreSQL 17.12 rehearsal covered backup at `0002`, offline SQL
     review, live upgrade to `0017`, restore, drift and real API startup and
     sign-in. Loopback Nginx verified rate limiting and trusted IP handling.
+  - For C16–C20, native and Compose integration passed through 0019.
+    An additional full release and new TLS fixture replay hit verification
+    host ENOSPC during OCI task creation. Rehearse the latest full release
+    and the supplied TLS configuration on a host with available capacity.
+    Ubuntu deployment steps and scheduling are in
+    [UBUNTU_DEPLOYMENT.md](docs/UBUNTU_DEPLOYMENT.md).
   - The disposable Compose release rehearsed a PostgreSQL 17.12 backup at
     `0012`, offline SQL review, upgrade to `0017`, drift check, backup
     restore and another upgrade. It verified readiness, authenticated
@@ -647,7 +664,7 @@ them as new business modules land; only final completion needs the full scope.
     database grants and residual risk disposition require release review.
     See [SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md#v1-image-and-lock-audit-2026-12-15).
 - [ ] **P6.6 Final verification and sign-off.** Full V1 PostgreSQL 17.12
-  verification passed **461 tests, 0 skipped**. Ruff and lockfile checks
+  verification passed **464 tests, 0 skipped**. Ruff and lockfile checks
   passed. Owner sign-off requires production review under P6.5, named staff
   assignments and approved recovery and retention. Frontend work requires
   separate owner approval.
@@ -655,6 +672,37 @@ them as new business modules land; only final completion needs the full scope.
 ---
 
 ## Session log
+
+- **2026-12-15. Owner rollout decisions C16–C20.**
+  - Added explicit IRR, IRT and USD validation, exact rial/toman conversion,
+    and migration 0018. Unknown historical currencies abort for reconciliation.
+    Payment currencies remain bound to the document. No mixed total is exposed.
+  - Added immutable staff-configured coverage, UTC validity periods, optional
+    claim links, warranty.configure and migration 0019. Archive and replace
+    terms to preserve the original claim reference. Modular grant delegation
+    retains security locking and escalation checks.
+  - Full native PostgreSQL 17.12 suite passed **464 tests**. The official
+    Compose suite also passed **464 tests**. Both emitted the existing
+    Starlette/httpx warning. Schema/drift and predecessor round trips passed.
+  - Ubuntu daily job and timer delivered with encrypted off-host backup,
+    30-day retention and restore steps. An isolated SFTP PostgreSQL
+    backup/restore and expired-snapshot removal passed. Ubuntu systemd unit
+    verification and calendar calculation passed.
+  - The additional release replay encountered host Btrfs ENOSPC during OCI
+    creation and rename. Task-owned image/cache cleanup recovered a smoke
+    container, but subsequent creation again failed despite df reporting
+    8.2 GB available. The fresh TLS proxy replay also encountered ENOSPC.
+    These additional rehearsals remain blocked by the verification host.
+    The completed 464-test Compose run remains valid.
+  - Retention boundary and invalid-input checks passed. A failed-dump probe
+    returned its original error, removed the temporary dump and skipped
+    retention. The Ubuntu timer validation used a fixture Docker dependency.
+    Ruff lint/format (including the backup helper), shell syntax, uv lock
+    and git whitespace checks passed. Changes remain unstaged.
+  - Confirmed Debian Trixie still lacks a packaged CVE-2026-6653 fix.
+    Preserve the isolated DB and restricted runtime access, and obtain a
+    release risk decision. Actual-host TLS, scheduler activation and
+    restoration with the production endpoint remain operator acceptance.
 
 - **2026-12-15. Owner-approved V1 implementation and release rehearsal.**
   - Recorded C8–C15. Delivered repair history and handover, configurable

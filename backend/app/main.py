@@ -16,6 +16,7 @@ from app.modules.sales.api import router as sales_router
 from app.modules.users.api import router as users_router
 from app.modules.warranty.api import router as warranty_router
 from app.modules.warranty.claims_api import router as warranty_claims_router
+from app.modules.warranty.coverage_api import router as warranty_coverage_router
 
 
 class _RequestLoggedFastAPI(FastAPI):
@@ -56,6 +57,7 @@ def create_app() -> FastAPI:
     app.include_router(sales_router, prefix="/api/v1")
     app.include_router(warranty_router, prefix="/api/v1")
     app.include_router(warranty_claims_router, prefix="/api/v1")
+    app.include_router(warranty_coverage_router, prefix="/api/v1")
     app.include_router(reporting_router, prefix="/api/v1")
     return app
 

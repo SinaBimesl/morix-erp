@@ -21,8 +21,11 @@ from app.modules.finance.models import (
     RecordKind,
     RecordStatus,
 )
+from app.modules.finance.money import Currency, convert_amount
 from app.modules.finance.permissions import FINANCE_MANAGE, FINANCE_READ
 from app.modules.finance.schemas import (
+    Amount,
+    ConversionRead,
     DraftUpdate,
     InvoiceCreate,
     LineWrite,
@@ -55,6 +58,33 @@ def _set_lines(record: FinancialRecord, lines: list[LineWrite]) -> None:
         else:
             record.lines.append(InvoiceLine(position=index + 1, **line.model_dump()))
     record.amount = total
+
+
+@router.get(
+    "/conversion",
+    summary="Convert an explicit rial or toman amount",
+    responses={
+        **permission_responses(FINANCE_READ),
+        422: unprocessable_response("USD cannot be exchanged for another currency"),
+    },
+)
+def conversion(
+    auth: Reader,
+    amount: Amount,
+    source_currency: Currency,
+    target_currency: Currency,
+) -> ConversionRead:
+    """Return exact conversion using 1 IRT (Iranian toman) = 10 IRR. USD supports identity only."""
+    try:
+        converted = convert_amount(amount, source_currency, target_currency)
+    except ValueError as exc:
+        raise unprocessable(str(exc)) from None
+    return ConversionRead(
+        source_currency=source_currency,
+        target_currency=target_currency,
+        source_amount=amount,
+        converted_amount=converted,
+    )
 
 
 @router.get("", summary="List financial records", responses=permission_responses(FINANCE_READ))

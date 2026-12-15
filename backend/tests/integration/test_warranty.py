@@ -49,3 +49,38 @@ def test_claim_decision_workflow_and_conflict(admin: Account, sm, monkeypatch) -
     assert decided["reviewed_by_id"] == decided["decided_by_id"] == str(admin.user.id)
     assert client.patch(path, json=approve).json() == decided
     assert client.get(claims, params={"status": "rejected"}).json()["total"] == 0
+
+
+def test_configure_manual_coverage_and_link_claim(admin: Account) -> None:
+    client = admin.client
+    customer = client.post("/api/v1/customers", json={"display_name": "Ada"}).json()
+    category = client.post(CATEGORIES, json={"code": "guitar", "name": "Guitar"}).json()
+    body = {
+        "customer_id": customer["id"],
+        "category_id": category["id"],
+        "item_reference": "Serial 42",
+        "coverage": "Staff-entered coverage",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "valid_until": "2027-01-01T00:00:00Z",
+    }
+    path = "/api/v1/warranty-coverages"
+    assert client.post(path, json={**body, "valid_until": body["valid_from"]}).status_code == 422
+    response = client.post(path, json=body)
+    assert response.status_code == 201, response.text
+    coverage = response.json()
+    claim_body = {
+        "customer_id": customer["id"],
+        "category_id": category["id"],
+        "summary": "Manual review",
+        "coverage_id": coverage["id"],
+    }
+    claim = client.post("/api/v1/warranty-claims", json=claim_body)
+    assert claim.status_code == 201, claim.text
+    assert client.patch(f"{path}/{coverage['id']}", json={"is_archived": True}).status_code == 200
+    assert client.get(path).json()["total"] == 0
+    assert client.get(f"{path}/{coverage['id']}").json()["coverage"] == body["coverage"]
+    assert client.post("/api/v1/warranty-claims", json=claim_body).status_code == 422
+    assert (
+        client.get("/api/v1/warranty-claims/" + claim.json()["id"]).json()["coverage_id"]
+        == coverage["id"]
+    )

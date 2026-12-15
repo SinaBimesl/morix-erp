@@ -39,7 +39,7 @@ class FinancialRecord(TimestampMixin, Base):
     __table_args__ = (
         CheckConstraint("kind IN ('invoice', 'expense', 'income')", name="kind"),
         CheckConstraint("status IN ('draft', 'open', 'void')", name="status"),
-        CheckConstraint("currency ~ '^[A-Z]{3}$'", name="currency"),
+        CheckConstraint("currency IN ('IRR', 'IRT', 'USD')", name="currency"),
         CheckConstraint("(kind = 'invoice') = (customer_id IS NOT NULL)", name="customer"),
         CheckConstraint(POSITIVE_AMOUNT, name="amount"),
         CheckConstraint(

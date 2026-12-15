@@ -1,0 +1,16 @@
+[Unit]
+Description=MorixERP encrypted off-host PostgreSQL backup
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/etc/morix-backup.env
+ExecStart=/srv/morix-erp/deploy/ubuntu/backup.sh
+RuntimeDirectory=morix-backup
+RuntimeDirectoryMode=0700
+UMask=0077
+TimeoutStartSec=6h
+Nice=10

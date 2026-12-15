@@ -133,6 +133,10 @@ _routes("warranty.manage", "PATCH", "/warranty-inquiries/{inquiry_id}")
 _routes("warranty.read", "GET", "/warranty-claims", "/warranty-claims/{claim_id}")
 _routes("warranty.manage", "POST", "/warranty-claims")
 _routes("warranty.review", "PATCH", "/warranty-claims/{claim_id}")
+_routes("warranty.read", "GET", "/warranty-coverages", "/warranty-coverages/{coverage_id}")
+_routes("warranty.configure", "POST", "/warranty-coverages")
+_routes("warranty.configure", "PATCH", "/warranty-coverages/{coverage_id}")
+_routes("finance.read", "GET", "/finance/records/conversion")
 
 _routes(
     "finance.read",

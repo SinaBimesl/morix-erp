@@ -31,7 +31,7 @@ live in `tests/integration/`; existing rule coverage is retained.
 | Core request logging → authenticated requests | One ID/log entry, authenticated user, secret/query exclusion, unhandled/default/debug/custom/middleware/stream errors | `tests/test_request_log.py` |
 | PostgreSQL timeouts and auth locks | Actual statement/lock cancellation, concurrent login failure counts and one lock event | `tests/test_postgres.py`; connection settings in `tests/test_timeouts.py` |
 | User Manager auth and administration | Login, lockout, password policy, profile/user validation, escalation, last-superuser sequential protection, session revocation | `tests/users/test_auth.py`, `test_users.py`, `test_roles.py` |
-| User Manager → every protected route | All 124 permission-protected operations are tested with no grants, each of 30 permissions independently, and superuser. All 124 reject a pending password change. The independent matrix matches all 131 OpenAPI operations and the runtime inventory. | `tests/integration/test_permissions.py`; anonymous 401 guard in `tests/test_route_protection.py` |
+| User Manager → every protected route | All 129 permission-protected operations are tested with no grants, each of 31 permissions independently, and superuser. All 129 reject a pending password change. The independent matrix matches all 136 OpenAPI operations and the runtime inventory. | `tests/integration/test_permissions.py`; anonymous 401 guard in `tests/test_route_protection.py` |
 | User Manager provisioning → organisation → catalog → audit | API-created department, team, role and staff; temporary-password gate; same session continues after password change; catalog write succeeds; unrelated users/org/audit reads denied; administrator reads catalog actor's event | `tests/integration/test_workflows.py::test_staff_onboarding_password_gate_organisation_and_catalog` |
 | Role changes → live catalog access | Editing, unassigning or deleting a role removes access on the next request without logging in again; read-only regrant permits reads, then manage regrant permits writes | `tests/integration/test_workflows.py::test_catalog_access_tracks_role_changes_without_relogin` |
 | Auth revocation → catalog | Logout, deactivation, password reset/change and expiry reject old-token reads and writes with 401; password-changing session remains usable | `tests/integration/test_workflows.py::test_session_revocation_reaches_catalog_reads_and_writes` |
@@ -95,8 +95,13 @@ TEST_DATABASE_URL=postgresql+psycopg://postgres@127.0.0.1:55432/merp_test uv run
 Run the full suite and lint at the integration milestone, using the documented
 commands in `CLAUDE.md`. Do not run selections concurrently on one database.
 
-Verified 2026-12-15 on PostgreSQL 17.12: **461 passed, 0 skipped** natively
+Verified 2026-12-15 on PostgreSQL 17.12: **464 passed, 0 skipped** natively
 and in Compose, including migration drift, concurrency and transaction
 coverage. Ruff lint/format and the lockfile check passed. The
 [roadmap session log](../BACKEND_ROADMAP.md#session-log) records local
 deployment evidence and the existing Starlette/httpx warning.
+
+Owner rollout coverage includes explicit IRR/IRT/USD, exact rial/toman
+conversion, USD rejection across currencies, payment currency isolation,
+unsupported legacy currency migration rollback, configurable warranty
+coverage and archived terms retained through claim references.

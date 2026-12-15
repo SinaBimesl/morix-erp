@@ -13,7 +13,12 @@ from app.core.pagination import Page, PageParams, page_params, paginate
 from app.modules.catalog.lookups import CatalogKind, require_active
 from app.modules.customers.lookups import require_active_customer
 from app.modules.users.deps import Auth, permission_responses, require
-from app.modules.warranty.models import ClaimStatus, WarrantyClaim, WarrantyInquiry
+from app.modules.warranty.models import (
+    ClaimStatus,
+    WarrantyClaim,
+    WarrantyCoverage,
+    WarrantyInquiry,
+)
 from app.modules.warranty.permissions import WARRANTY_MANAGE, WARRANTY_READ, WARRANTY_REVIEW
 from app.modules.warranty.schemas import ClaimAdvance, ClaimCreate, ClaimRead
 
@@ -58,7 +63,7 @@ def get_claim(claim_id: uuid.UUID, auth: Reader, session: SessionDep) -> ClaimRe
     responses={
         **permission_responses(WARRANTY_MANAGE),
         422: unprocessable_response(
-            "a customer, category, or linked inquiry is unavailable or mismatched"
+            "a customer, category, linked inquiry or coverage is unavailable or mismatched"
         ),
     },
 )
@@ -74,6 +79,16 @@ def submit_claim(
             inquiry.customer_id != body.customer_id or inquiry.category_id != body.category_id
         ):
             raise unprocessable("linked inquiry must match the claim customer and category")
+    if body.coverage_id is not None:
+        coverage = session.get(WarrantyCoverage, body.coverage_id, with_for_update={"read": True})
+        if (
+            coverage is None
+            or coverage.is_archived
+            or (
+                coverage.customer_id != body.customer_id or coverage.category_id != body.category_id
+            )
+        ):
+            raise unprocessable("coverage must be active and match the claim customer and category")
     row = WarrantyClaim(**body.model_dump(), submitted_by_id=auth.user.id)
     session.add(row)
     session.flush()

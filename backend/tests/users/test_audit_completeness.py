@@ -294,6 +294,29 @@ def test_every_mutating_operation_records_a_safe_audit_event(
         path=f"{prefix}/warranty-inquiries/{inquiry['id']}",
         body={"is_archived": True},
     )
+    coverage = call(
+        "POST",
+        f"{prefix}/warranty-coverages",
+        "warranty_coverage.configured",
+        "warranty_coverage",
+        body={
+            "customer_id": customer["id"],
+            "category_id": category["id"],
+            "item_reference": "Private instrument",
+            "coverage": "Private warranty terms",
+            "valid_from": "2026-01-01T00:00:00Z",
+            "valid_until": "2027-01-01T00:00:00Z",
+        },
+        status=201,
+    )
+    call(
+        "PATCH",
+        f"{prefix}/warranty-coverages/{{coverage_id}}",
+        "warranty_coverage.archived",
+        "warranty_coverage",
+        path=f"{prefix}/warranty-coverages/{coverage['id']}",
+        body={"is_archived": True},
+    )
     claim = call(
         "POST",
         f"{prefix}/warranty-claims",
@@ -558,6 +581,8 @@ def test_every_mutating_operation_records_a_safe_audit_event(
         "Private sales notes",
         "Private warranty question",
         "Private claim",
+        "Private instrument",
+        "Private warranty terms",
         "Private invoice reference",
         "Private reason",
         "+989123456789",
