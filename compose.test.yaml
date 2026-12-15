@@ -4,7 +4,9 @@ name: merp-tests
 
 services:
   db:
-    image: postgres:17
+    build:
+      context: ./backend
+      target: database
     environment:
       POSTGRES_USER: merp_test
       POSTGRES_PASSWORD: merp_test

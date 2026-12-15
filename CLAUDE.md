@@ -47,11 +47,12 @@ clarifications (C1–C7):
 Current scope (`AGENTS.md`; historical owner clarifications remain in `docs/`):
 
 - Eligible users include managers, technicians, accounting and sales staff.
-  Role permissions remain open (Q17). Customers have no accounts or portals.
+  Editable role templates and workshop-wide grants are approved (C10/C11).
+  Actual staff assignments remain Q17. Customers have no accounts or portals.
 - Manufactured guitars are electric and bass guitars; classical and acoustic
   guitars are not manufactured, but may be repaired. Amplifiers (including
-  RG10) and guitar preamps are manufactured too. Whether Guitar Parts and
-  Accessories are manufactured remains open (Q1).
+  RG10) and guitar preamps are manufactured too. Guitar Parts and Accessories
+  may be produced or purchased (C12).
 - Terminology: "Bass Guitar" for both باس and بیس (C1); "Guitar Parts and
   Accessories" is one category (C2); Bartolini is a preamp type (C3); RG10 is
   an amplifier model (C4).
@@ -67,7 +68,8 @@ Rules:
 - Use the glossary's English terms in code and the API.
 - When the business answers an open question, add it to §2 of
   `docs/BUSINESS_REQUIREMENTS.md` with the next C-ID and the date, update
-  every affected document, and remove the question.
+  every affected document, and retain the resolved question number when older
+  roadmap entries reference it.
 
 ## Architecture
 
@@ -258,14 +260,17 @@ from `docs/BUSINESS_REQUIREMENTS.md`:
 ## Workshop modules
 
 The internal API includes customers, repairs, maintenance, inventory,
-purchasing, production, sales, warranty inquiries and workload reporting.
+purchasing, production, sales, warranty inquiries and claims, finance and
+workload reporting.
 Their HTTP paths, permission boundaries, and assumptions are in
 [BACKEND_DESIGN.md](docs/BACKEND_DESIGN.md). OpenAPI is available at
 `/openapi.json` and `/docs`. Each context owns its writes and reads reference
 data through the owning module's interface.
 
-Financial policy, warranty entitlement and claims dispositions, staff role
-presets, and department visibility remain owner decisions.
+Financial policy, warranty entitlement, production rollout assignments and
+retention remain owner decisions. Seed editable staff roles with
+`python -m app.modules.users.cli seed-roles`. The command preserves existing
+roles and does not assign accounts.
 
 ## Conventions for modules
 
@@ -321,7 +326,7 @@ presets, and department visibility remain owner decisions.
 - The password is a `SecretStr` and must never appear in logs, reprs, or URLs
   rendered as strings.
 - The backend, migrate, and tests containers (built from `backend/Dockerfile`)
-  run as the non-root `app` user. The `db` container uses the official
+  run as the non-root `app` user. The `db` container applies Debian updates to the official
   PostgreSQL image and its own `postgres` user.
 
 ## Migrations
@@ -454,24 +459,17 @@ external packages after the OpenTelemetry patch. Alembic CLI
 reported `0002 (head)` and no new upgrade operations. The isolated temporary
 server was stopped. Ruff lint/format and lockfile checks passed.
 
-On 2026-12-15, the full suite passed **437 tests** on disposable PostgreSQL
-17.12. This covers all 114 operations, 27 permissions, 64 audited mutations,
-and migrations through `0012`. See the roadmap for deployment verification
-and the [owner checklist](docs/OWNER_DECISIONS.md) for rollout decisions.
+On 2026-12-15, the V1 suite passed **461 tests** on disposable PostgreSQL
+17.12 natively and in Compose, with one pre-existing Starlette/httpx warning.
+The V1 API has 131 operations, 30 defined permissions and 73 audited HTTP
+mutations. Alembic verified through `0017`.
 
-Remaining checks with the official container images:
-
-- Image builds, `docker compose up`, the `migrate` profile, and the standalone
-  PostgreSQL test run in `compose.test.yaml`.
-- The Postgres health check on a fresh volume.
-- That the backend port is reachable only on `127.0.0.1` by default.
-- The Docker form of the backup and restore commands (`docs/OPERATIONS.md`);
-  the `pg_dump -Fc` / `pg_restore` round trip itself is verified locally.
-
-An isolated rootless Docker daemon passed Dockerfile and Compose configuration
-checks. A fixture run through the test Compose definitions verified the health
-dependency, internal network, temporary storage, teardown, and exit-code
-propagation. P1.7 records progress and blockers for the official images.
+The isolated Compose rehearsal verified the updated database and backend
+images, DB health, deliberate test failure propagation, non-root application
+execution, loopback binding, migration profile and backup/restore. The
+release host, TLS edge, approved retention and the residual image findings
+are tracked in the [roadmap](BACKEND_ROADMAP.md) and
+[owner checklist](docs/OWNER_DECISIONS.md).
 
 User Manager limits (deliberate, for later):
 
@@ -480,7 +478,7 @@ User Manager limits (deliberate, for later):
 - Audit and session IPs are the direct peer; behind a proxy they are the
   proxy's address until `FORWARDED_ALLOW_IPS` lists the proxy.
 - No MFA, no email-based password reset, no API keys for machines.
-- Roles are global; no per-department data scoping yet.
+- Role grants apply workshop-wide as approved in C11.
 - No retention policy for the audit log; it grows with every login attempt.
   `... cli prune-audit --older-than-days N` deletes older events (N is
   required; the period is a business decision, Q18) and logs `audit.pruned`.

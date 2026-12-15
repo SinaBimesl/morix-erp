@@ -1,25 +1,61 @@
 import uuid
+from datetime import datetime
 from enum import StrEnum
 
 from sqlalchemy import CheckConstraint, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.core.db import Base, TimestampMixin
+from app.core.db import Base, TimestampMixin, utcnow
 
 
 class RepairStatus(StrEnum):
     RECEIVED = "received"
+    DIAGNOSED = "diagnosed"
+    APPROVED = "approved"
     IN_PROGRESS = "in_progress"
+    QUALITY_CONTROL = "quality_control"
+    READY_FOR_HANDOVER = "ready_for_handover"
+    HANDED_OVER = "handed_over"
     COMPLETED = "completed"
     CANCELLED = "cancelled"
 
 
 _TRANSITIONS = {
-    RepairStatus.RECEIVED: {RepairStatus.IN_PROGRESS, RepairStatus.CANCELLED},
-    RepairStatus.IN_PROGRESS: {RepairStatus.COMPLETED, RepairStatus.CANCELLED},
+    RepairStatus.RECEIVED: {RepairStatus.DIAGNOSED, RepairStatus.CANCELLED},
+    RepairStatus.DIAGNOSED: {RepairStatus.APPROVED, RepairStatus.CANCELLED},
+    RepairStatus.APPROVED: {RepairStatus.IN_PROGRESS, RepairStatus.CANCELLED},
+    RepairStatus.IN_PROGRESS: {RepairStatus.QUALITY_CONTROL, RepairStatus.CANCELLED},
+    RepairStatus.QUALITY_CONTROL: {
+        RepairStatus.READY_FOR_HANDOVER,
+        RepairStatus.IN_PROGRESS,
+        RepairStatus.CANCELLED,
+    },
+    RepairStatus.READY_FOR_HANDOVER: {RepairStatus.HANDED_OVER, RepairStatus.CANCELLED},
+    RepairStatus.HANDED_OVER: set(),
     RepairStatus.COMPLETED: set(),
     RepairStatus.CANCELLED: set(),
 }
+_STATUS_VALUES = ", ".join(f"'{status}'" for status in RepairStatus)
+
+
+class RepairStageEvent(Base):
+    __tablename__ = "repair_stage_events"
+    __table_args__ = (
+        CheckConstraint(f"status IN ({_STATUS_VALUES})", name="status"),
+        CheckConstraint(f"previous_status IN ({_STATUS_VALUES})", name="previous_status"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    order_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("repair_orders.id", ondelete="RESTRICT"), index=True
+    )
+    actor_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"), index=True
+    )
+    previous_status: Mapped[str | None] = mapped_column(String(20))
+    status: Mapped[str] = mapped_column(String(20))
+    note: Mapped[str | None] = mapped_column(String(1000))
+    recorded_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 
 class RepairOrderService(Base):
@@ -35,11 +71,7 @@ class RepairOrderService(Base):
 
 class RepairOrder(TimestampMixin, Base):
     __tablename__ = "repair_orders"
-    __table_args__ = (
-        CheckConstraint(
-            "status IN ('received', 'in_progress', 'completed', 'cancelled')", name="status"
-        ),
-    )
+    __table_args__ = (CheckConstraint(f"status IN ({_STATUS_VALUES})", name="status"),)
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     customer_id: Mapped[uuid.UUID] = mapped_column(

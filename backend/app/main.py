@@ -5,6 +5,7 @@ from app.api import health
 from app.core.request_log import RequestLogMiddleware, configure_logging
 from app.modules.catalog.api import router as catalog_router
 from app.modules.customers.api import router as customers_router
+from app.modules.finance.api import router as finance_router
 from app.modules.inventory.api import router as inventory_router
 from app.modules.maintenance.api import router as maintenance_router
 from app.modules.production.api import router as production_router
@@ -14,6 +15,7 @@ from app.modules.reporting.api import router as reporting_router
 from app.modules.sales.api import router as sales_router
 from app.modules.users.api import router as users_router
 from app.modules.warranty.api import router as warranty_router
+from app.modules.warranty.claims_api import router as warranty_claims_router
 
 
 class _RequestLoggedFastAPI(FastAPI):
@@ -45,6 +47,7 @@ def create_app() -> FastAPI:
     app.include_router(users_router, prefix="/api/v1")
     app.include_router(catalog_router, prefix="/api/v1")
     app.include_router(customers_router, prefix="/api/v1")
+    app.include_router(finance_router, prefix="/api/v1")
     app.include_router(repairs_router, prefix="/api/v1")
     app.include_router(maintenance_router, prefix="/api/v1")
     app.include_router(inventory_router, prefix="/api/v1")
@@ -52,6 +55,7 @@ def create_app() -> FastAPI:
     app.include_router(production_router, prefix="/api/v1")
     app.include_router(sales_router, prefix="/api/v1")
     app.include_router(warranty_router, prefix="/api/v1")
+    app.include_router(warranty_claims_router, prefix="/api/v1")
     app.include_router(reporting_router, prefix="/api/v1")
     return app
 

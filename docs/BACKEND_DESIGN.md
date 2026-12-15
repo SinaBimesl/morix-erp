@@ -12,15 +12,16 @@ and confirmed business policies.
 |---|---|---|
 | Core | Request transactions, audit storage, logging, operational probes | `SessionDep`, `audit.record`, shared error/paging helpers, `/health` |
 | User Manager | Staff identity, sessions, permissions, organisation | `users.deps.require`, permission registration, staff API under `/api/v1` |
-| Catalog | Reference classifications, repair service applicability, maintenance tasks | `/api/v1/catalog`, idempotent seed CLI, and read operations such as `catalog.lookups.active_product_code` |
+| Catalog | Reference classifications, repair service applicability, maintenance tasks | `/api/v1/catalog`, idempotent seed CLI, and read operations such as `catalog.lookups.active_product_classification` |
 | Customers | Staff-managed customer directory and active status | `/api/v1/customers`, `customers.lookups.require_active_customer` |
-| Repairs | Repair intake, selected services, and order progress | `/api/v1/repair-orders` |
-| Maintenance | Equipment register and completed maintenance entries | `/api/v1/equipment` |
+| Repairs | Repair intake, applicable services, and stage history | `/api/v1/repair-orders` |
+| Maintenance | Equipment register, periodic schedules, and service history | `/api/v1/equipment` |
 | Inventory | Stockkeeping units, balances, and movements | `/api/v1/inventory/items` |
-| Purchasing | Supply requests and purchase orders | `/api/v1/purchase-requests`, `/api/v1/purchase-orders` |
+| Purchasing | Supply and catalog part requests and purchase orders | `/api/v1/purchase-requests`, `/api/v1/purchase-orders` |
 | Production | Manufacturing orders and quantity progress | `/api/v1/production-orders` |
 | Sales | Customer orders and fulfillment status | `/api/v1/sales-orders` |
-| Warranty | Internal inquiries by customer and warranty category | `/api/v1/warranty-inquiries` |
+| Warranty | Internal inquiries and manual claim review | `/api/v1/warranty-inquiries`, `/api/v1/warranty-claims` |
+| Finance | Manual invoices, expenses, income and payment ledger | `/api/v1/finance/records` |
 | Reporting | Read-only operational order counts | `/api/v1/reports/workload` |
 
 Routers compose in `app/main.py`. Alembic imports persistence models to load
@@ -37,17 +38,13 @@ contact information or free text.
 - **[Project instruction]** Staff use the internal API. Customers have records
   and no accounts. Manufacturing and repair are separate. Manufactured
   instrument families, amplifiers, and preamps follow current project scope.
-- **[Design assumption]** Implement the smallest useful records and workflows
-  when the underlying business activity is established. Use explicit,
-  reversible technical defaults for data-entry fields and nonfinancial
-  progress tracking. Existing role administration can grant feature-specific
-  permissions. Staff role presets and department visibility require owner
-  policy.
-- **[Open decisions]** Warranty entitlement and claims, prices, taxes,
-  accounting integration, retention periods, and production routing or other
-  mandatory cross-department workflows require owner policy. The
-  [owner checklist](OWNER_DECISIONS.md) groups the source questions with
-  recommended starting points for approval.
+- **[Owner C8–C15]** The approved V1 scope includes native finance, staff
+  warranty decisions, editable default and custom roles, workshop-wide
+  permission checks, dual sourcing for parts and accessories, one central
+  warehouse, repair stages through handover, and periodic maintenance.
+- **[Open decisions]** Entitlement, prices, taxes, statutory invoices,
+  retention, production routing and operating assignments are tracked in the
+  [owner checklist](OWNER_DECISIONS.md).
 
 ## Warranty taxonomy
 
@@ -57,9 +54,14 @@ Catalog seeds these names in an independent taxonomy at
 and decisions about eligibility remain Q6/Q16.
 
 **[Design assumption]** Staff can capture a customer's inquiry under an active
-warranty category, correct its text and archive it for history. Permissions
-are `warranty.read` and `warranty.manage`. The open policy decisions govern
-entitlements, actual claims and their outcomes.
+warranty category, correct its text and archive it for history. Claims are
+separate records with an optional link to an inquiry for the same customer
+and category. `warranty.manage` submits claims. `warranty.review` starts
+review and approves or rejects with a reason. The claim records each actor
+and time. Its row lock serializes competing decisions and a same-result
+retry returns the recorded outcome. `warranty.read` governs reads.
+Authorized staff may review their own submissions under the V1 default.
+The approved workflow represents a manual determination of eligibility.
 
 ## Customers and repairs
 
@@ -74,13 +76,17 @@ entitlements, actual claims and their outcomes.
   that applies to it. An open order can keep or remove previous selections
   after the related catalog records change. The audit event records selected
   service IDs when a selection is supplied.
-  The order owns the received → in progress → completed transition. Received
-  and in-progress orders can be cancelled. Completion and cancellation close
-  the order, with row locking to serialize concurrent edits.
+  The order owns intake → diagnosis → approval → repair → quality control →
+  readiness for handover → handover. Quality control can send work back for
+  rework. Diagnosis and rework require a note. Staff may cancel open work.
+  Handover and cancellation close the order. The order and its attributed
+  stage history are written under the order lock. Legacy completed orders
+  retain their status. Legacy in-progress work can proceed to quality
+  control. History dates from release and carries no synthetic entries.
   Permissions are `repairs.read` and `repairs.manage`.
-- **[Open decisions]** Pricing, approvals, formal handover, and service policy
-  outside the named list remain Q7/Q8. Contact-specific fields, retention and
-  customer matching policies can be refined with Q15.
+- **[Open decisions]** Pricing, approval assignments, handover evidence and
+  additional service policy remain Q7/Q8. Contact-specific fields, retention
+  and matching policies can be refined with Q15.
 
 ## Workshop operations
 
@@ -89,14 +95,45 @@ change in one context does not create transactions in another.
 
 | Context | Use cases and invariants | Deferred policy |
 |---|---|---|
-| Maintenance | Give each equipment asset an immutable code and type. Append completed tasks of the matching type to active equipment. The entry records the submitting staff user, UTC performance time, and optional notes. Retiring the asset keeps its history. | Scheduling, mandatory intervals, outcomes and correction workflow (Q11) |
-| Inventory | Register one balance per selected catalog supply or product, in one fixed unit. Append signed decimal movements with a per-item replay UUID. Lock the item row and update the balance, ledger and audit atomically. Require finite quantities and nonnegative balances. | Warehouses, unit conversion, costing and default stocking (Q13/Q14) |
-| Purchasing | Record a supply request with distinct supplies, quantities and units. A request can be cancelled before ordering. Each request can generate one order for its original lines. Record the supplier, optional external reference, and ordered → received or cancelled progress. Inventory changes are separately entered. | Approvals, purchasing ownership, prices, partial receipts and automatic posting (Q9/Q10/Q14) |
-| Production | Read the active product code from Catalog and apply manufacturing scope owned by Production. Start work, report cumulative completed quantity, and close as completed or cancelled. Completion requires the full planned quantity. Inventory is independent. | Routing, bills of material, make-to-stock vs order, additional families or variants (Q1–Q4) |
-| Sales | Record a customer's order with distinct products and positive integer quantities. Advance from open to fulfilled or cancelled. Stock movements are entered in Inventory. | Pricing, taxes, invoicing, payments, reservations and returns (Q9/Q14) |
+| Maintenance | Give each equipment asset an immutable code and type. Append completed tasks of the matching type to active equipment. The entry records the submitting staff user, UTC performance time, and optional notes. One schedule per asset/task has a 1–3,650 day interval and explicit first due time. Completions later than the previous service recalculate the due time, including on paused schedules. A late-entered older service adds history without moving the due time. The asset lock serializes schedule and service writes. Interval changes apply to future service unless staff also edit the due time. The due queue includes active assets and active schedules. | Default intervals, outcome fields, reminders and history correction (Q11) |
+| Inventory | Register one balance per selected catalog supply or product in the central warehouse, in one fixed unit. Append signed decimal movements with a per-item replay UUID. Lock the item row and update the balance, ledger and audit atomically. Require finite quantities and nonnegative balances. | Unit conversion, costing and default stocking (Q13/Q14) |
+| Purchasing | Record a request for distinct supplies or parts/accessories, with quantities and units. Product lines are checked against the parts taxonomy when requested and ordered. A request can be cancelled before ordering. Each request can generate one order for its original lines. Record the supplier, optional external reference, and ordered → received or cancelled progress. Inventory changes are separately entered. | Approvals, purchasing ownership, prices, partial receipts and automatic posting (Q9/Q10/Q14) |
+| Production | Read the active product classification from Catalog and apply manufacturing scope owned by Production. Parts and accessories qualify via catalog ancestry. Start work, report cumulative completed quantity, and close as completed or cancelled. Completion requires the full planned quantity. Inventory is independent. | Routing, bills of material, make-to-stock vs order, additional families or variants (Q1–Q4) |
+| Sales | Record a customer's order with distinct products and positive integer quantities. Advance from open to fulfilled or cancelled. Stock movements are entered in Inventory. | Pricing policy, tax, invoice automation, reservations and returns (Q9/Q14) |
 
-Each context uses separate `.read` and `.manage` permissions. No default
-staff roles are seeded.
+## Finance
+
+**[Design assumptions]** An invoice requires an active customer and at least
+one line. Expense and income records use a direct amount. A record carries
+one explicitly supplied three-letter currency code. Amounts are positive
+PostgreSQL decimals with up to four fractional places. The API returns
+decimal strings. Currency conversion, computed taxes and statutory invoice
+numbering require policy.
+
+Records start as editable drafts. Opening freezes the details and enables
+payments. Voiding requires a zero net paid amount and retains all entries.
+Payments can be partial and use the document currency. Each request UUID is
+scoped to the record and bound to the operation and its data. A correction
+appends one full reasoned reversal per payment. The document lock serializes
+payments, reversals, edits and status changes. Document totals, payment
+history and audit commit together. Invoice and income payments are incoming.
+Expense payments are outgoing. Financial records are manually entered.
+Sales, repair, purchasing and stock actions do not create finance records.
+
+## Staff roles and visibility
+
+**[Owner C10/C11]** Code-defined grants apply workshop-wide. Staff
+administration can edit existing roles or create custom ones. Department and
+team membership describe the organisation.
+
+**[Design assumption]** `python -m app.modules.users.cli seed-roles` creates
+absent `workshop-manager`, `technician`, `sales` and `accounting` roles.
+The manager template covers workshop operations and claim decisions, the
+technician template covers repair, maintenance and production, Sales covers
+customer and sales records plus claim submission, and Accounting covers
+finance and customer reads. Staff require a separate administrator assignment.
+Templates omit account administration, role administration, and audit access.
+The seed is audited, preserves existing roles by code, and assigns no users.
 
 ## Management reporting
 

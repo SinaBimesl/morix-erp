@@ -10,9 +10,10 @@ from app.core.db import SessionDep
 from app.core.errors import conflict, unprocessable
 from app.core.openapi import error_response, unprocessable_response
 from app.core.pagination import Page, PageParams, page_params, paginate
-from app.modules.catalog.lookups import active_product_code
+from app.modules.catalog.lookups import active_product_classification
 from app.modules.production.models import (
     MANUFACTURED_PRODUCT_CODES,
+    REPAIR_ONLY_GUITAR_CODES,
     ProductionOrder,
     ProductionStatus,
 )
@@ -68,7 +69,8 @@ def create_order(
     body: ProductionCreate, auth: Manager, request: Request, session: SessionDep
 ) -> ProductionRead:
     """Plan a quantity of one catalog product in the confirmed manufacturing scope."""
-    if active_product_code(session, body.product_id) not in MANUFACTURED_PRODUCT_CODES:
+    code, is_part = active_product_classification(session, body.product_id)
+    if code in REPAIR_ONLY_GUITAR_CODES or (code not in MANUFACTURED_PRODUCT_CODES and not is_part):
         raise unprocessable("product is outside the confirmed manufacturing scope")
     row = ProductionOrder(**body.model_dump())
     session.add(row)

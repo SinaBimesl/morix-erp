@@ -12,9 +12,16 @@ Unit = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max
 
 
 class LineCreate(WriteModel):
-    supply_id: uuid.UUID
+    supply_id: uuid.UUID | None = None
+    product_id: uuid.UUID | None = None
     quantity: Annotated[Decimal, Field(gt=0, max_digits=18, decimal_places=3, allow_inf_nan=False)]
     unit: Unit
+
+    @model_validator(mode="after")
+    def one_reference(self) -> Self:
+        if (self.supply_id is None) == (self.product_id is None):
+            raise ValueError("provide exactly one supply_id or product_id")
+        return self
 
 
 class RequestCreate(WriteModel):
@@ -22,14 +29,15 @@ class RequestCreate(WriteModel):
     lines: Annotated[list[LineCreate], Field(min_length=1, max_length=100)]
 
     @model_validator(mode="after")
-    def unique_supply_ids(self) -> Self:
-        if len({line.supply_id for line in self.lines}) != len(self.lines):
-            raise ValueError("each supply can appear once per request")
+    def unique_references(self) -> Self:
+        if len({(line.supply_id, line.product_id) for line in self.lines}) != len(self.lines):
+            raise ValueError("each catalog reference can appear once per request")
         return self
 
 
 class LineRead(ReadModel):
-    supply_id: uuid.UUID
+    supply_id: uuid.UUID | None
+    product_id: uuid.UUID | None
     quantity: Decimal
     unit: str
 

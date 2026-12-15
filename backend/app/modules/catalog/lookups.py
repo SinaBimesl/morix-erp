@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import unprocessable
+from app.core.locks import transaction_lock
 from app.modules.catalog.models import (
     ContactChannel,
     EquipmentType,
@@ -81,6 +82,15 @@ def require_maintenance_task(
         raise unprocessable("task must be active and match the equipment type")
 
 
-def active_product_code(session: Session, product_id: uuid.UUID) -> str:
-    """Return a live catalog code so the caller can apply its own policy."""
-    return _active(session, CatalogKind.PRODUCT, product_id).code
+def active_product_classification(session: Session, product_id: uuid.UUID) -> tuple[str, bool]:
+    """Return the active product code and whether it belongs to parts and accessories."""
+    transaction_lock(session, "tree:product_categories", shared=True)
+    product = _active(session, CatalogKind.PRODUCT, product_id)
+    current = product
+    seen: set[uuid.UUID] = set()
+    while current is not None and current.id not in seen:
+        if current.code == "guitar-parts-accessories":
+            return product.code, True
+        seen.add(current.id)
+        current = session.get(ProductCategory, current.parent_id) if current.parent_id else None
+    return product.code, False

@@ -1,79 +1,44 @@
 # Owner decisions for backend rollout
 
-The recommended defaults below are proposals for owner approval. The source
-questions and confirmed scope remain in [Business requirements](BUSINESS_REQUIREMENTS.md#6-open-questions).
-The [backend design](BACKEND_DESIGN.md) records the assumptions already used
-by the implementation.
+The owner approved V1 scope on 2026-12-15. It covers lightweight finance,
+manual warranty decisions, editable default and custom roles, workshop-wide
+permission visibility, internal and external parts sourcing, one warehouse,
+the complete repair workflow, and periodic maintenance and service history.
+The scope and source questions are recorded in [Business requirements](BUSINESS_REQUIREMENTS.md#v1-owner-decisions-2026-12-15).
+Engineering defaults for those decisions are recorded in the
+[backend design](BACKEND_DESIGN.md).
 
-## 1. Before production access
+## 1. Decisions for production use
 
-- [ ] **Staff roles and record visibility (Q17, P4.2/P4.3).** Confirm who can
-  read or change customer/contact data, audit events, stock, and each order
-  type. Confirm which records staff may see across departments and whether
-  approvals must be separate from data entry. **Recommended default:** start
-  with a small internal pilot using manually assigned grants. Give technicians
-  repair or maintenance grants by assignment, sales staff customer and sales
-  grants, and reporting users aggregate access. Grant audit access separately
-  and reserve superuser access for emergency administration. Keep pilot access
-  limited to staff approved to see the full scope of their grants until
-  department visibility rules are confirmed.
-- [ ] **Deployment and support (P1.7/P6.5/P6.6).** Identify the release host,
-  registry access or approved image cache, TLS termination, trusted proxies,
-  and support owner. Confirm the networks that may access the app. **Recommended
-  default:** keep the backend loopback-bound behind one TLS-terminating edge
-  reachable only by staff. Verify trusted hops and shared-IP login limits on
-  that host, then complete Compose rehearsal and image scans before sign-off.
-- [ ] **Recovery and retention (Q15/Q18, P5.3–P5.5).** Approve who can restore
-  data, the acceptable data-loss window and recovery time, and the retention
-  and deletion rules for backups, audits and customer contacts. **Recommended
-  default:** take nightly encrypted backups off the database host with a
-  scheduled restore rehearsal. Leave automated audit pruning disabled until
-  the owner approves a retention period. Capture only the display name and the
-  optional contact details needed for workshop follow-up during the pilot.
+| Priority | Decision | Recommended default and rationale | Alternatives and implementation impact |
+|---|---|---|---|
+| P0 | Name account, access, and operational owners (Q17). Approve actual grants and who may record repair approval, decide claims, post stock, and handle finance. | Assign reviewed templates to named staff during an internal pilot. Keep audit access separate. This starts with explicit grants and a traceable assignment. | Use narrower custom roles. If distinct repair approval or finance posting duties are required, add an operation-level grant and migration or assignment plan. A grant applies workshop-wide. |
+| P0 | Set audit, backup and customer-data retention, restore authority, and recovery targets (Q15/Q18). | Leave scheduled audit pruning disabled, minimize new contact data and rehearse encrypted off-host backups. These are reversible during the pilot. Approve an actual schedule and retention period before release. | More frequent backups or point-in-time recovery require storage, operations and restore testing. Contact deletion or anonymization requires decisions about record retention and a dedicated workflow. |
+| P1 | Approve warranty policy and reviewer assignments (Q6/Q16). | Have designated staff apply the workshop's existing policy manually and record reasons. Keep warranty taxonomy independent. | A versioned entitlement policy, automatic checks, production category mapping or dual approval requires approved terms, extra data and workflow tests. The manual claim API is ready for staff-controlled decisions. |
+| P1 | Confirm operating currency, tax and statutory invoicing rules, exports, and financial responsibilities (Q7/Q9/Q14). | Use native records as an internal register with an explicit currency on each record. Have Accounting review how to reconcile those records before operational use. | Statutory invoice numbering, tax calculation, payment provider integration or accounting exports require separate requirements and reconciliation evidence. Workshop pricing, repair quotes and tax rules need owner input. |
 
-## 2. Before warranty and finance go live
+## 2. Decisions for workflow expansion
 
-- [ ] **Warranty eligibility and claims (Q6/Q16, P3.7).** Confirm which sold
-  products, manufactured products, or repair work qualify, the start event
-  and duration, the evidence required, claim authority, and category mapping.
-  **Recommended default:** keep inquiry intake and independent warranty
-  category names. Leave entitlement and claim decisions to authorized staff
-  until the owner approves a versioned policy.
-- [ ] **Financial policy and system of record (Q7/Q9/Q14, P3.8/P3.9).**
-  Confirm currency, tax, invoice and credit rules, payment ownership, repair
-  quote and pricing rules, and the accounting system and integration boundary.
-  **Recommended default:** keep financial records in the owner's chosen
-  accounting system and use MorixERP for operational progress. Introduce
-  financial fields or synchronization after the owner confirms the source of
-  truth and reconciliation process.
+| Decision | Recommended default and rationale | Alternatives and implementation impact |
+|---|---|---|
+| Production routing and variants (Q2–Q4/Q9) | Use approved families and parts taxonomy with staff-entered progress while the workshop observes actual handoffs. | Routing, bills of material and make-to-order or make-to-stock rules need approved process, consumption and planning models. |
+| Repair evidence and service catalog (Q7/Q8) | Use stage history with diagnosis and rework notes and assign catalog services that apply. | Quote approvals, signatures, equipment-specific checklists and additional services need confirmed fields and permissions. |
+| Purchasing, stock, and fulfillment (Q9/Q10/Q13) | Use explicit stock entries and fixed units, with purchasing and fulfillment staff recording progress in their own context. | Partial receipts, reservations, returns, unit conversion or cross-context automatic stock posting require additional workflows and reconciliation. |
+| Maintenance practice (Q11) | Let the workshop configure each task's interval and first due date. This avoids assigning a uniform frequency to dissimilar equipment. | Equipment-type defaults, notifications, approved outcomes and history correction need owner-defined rules and additional use cases. |
+| Channel terminology and reporting (Q9/Q12) | Keep the generic channel and permissioned workload counts while terminology and targets are clarified. | Specific third-party relationships, financial KPIs and distribution need source definitions and access rules. |
 
-## 3. Before expanding operational workflows
+## 3. Deployment and sign-off gates
 
-- [ ] **Production scope and routing (Q1–Q4/Q9, P3.6).** Confirm
-  parts/accessories manufacturing, additional amplifier or preamp variants,
-  Carpentry/CNC/Paint handoffs and their order, and whether work is made to
-  order or to stock. **Recommended default:** keep current manufacturing
-  families and staff-recorded quantity progress. Add classifications and
-  routing when staff verify the corresponding workflow.
-- [ ] **Repair services and handover (Q7/Q8, P3.2).** Confirm diagnosis and
-  approval steps, handover evidence, and which services apply to amplifiers and
-  effects units. **Recommended default:** keep intake and progress tracking and
-  assign only applicable catalog services. Add service and approval rules when
-  confirmed.
-- [ ] **Purchasing, stock and fulfillment (Q9/Q10/Q13, P3.4/P3.5/P3.8).**
-  Confirm who requests and approves purchases, which items and locations are
-  tracked, standard units, partial receipts and returns, and who posts stock
-  for workshop and customer orders. **Recommended default:** keep manual
-  request conversion, a single stock balance per registered item, fixed units,
-  and explicit stock movements. Agree on a correction workflow before enabling
-  automatic posting.
-- [ ] **Maintenance practice (Q11, P3.3).** Confirm required intervals,
-  expected outcomes, and the authority to correct history. **Recommended
-  default:** continue staff-entered records of completed tasks and add
-  scheduling after the workshop approves intervals by equipment type.
-- [ ] **Channel terminology and management reporting (Q9/Q12, P2.7/P3.10).**
-  Confirm which parties the third-party channel represents, who needs
-  summaries, and which operational targets need tracking. **Recommended
-  default:** retain the generic contact-channel label and separately
-  permissioned aggregate workload counts. Add channel details and KPI
-  definitions when their owners confirm them.
+- [ ] Name the release host, support owner and access network. Confirm the
+  registry or approved image source, TLS termination, trusted proxies, and
+  expected shared-IP login behavior. Default topology is a loopback-bound
+  backend behind a staff-only TLS edge.
+- [ ] Rehearse on the intended release host with approved images, secrets,
+  access controls and off-host backup storage. Confirm health, backup and
+  restore, migration, edge behavior and current image findings. The
+  [roadmap](../BACKEND_ROADMAP.md) records local evidence and technical blockers.
+- [ ] Provision the restricted database login for the API, separate from the
+  migration credentials, and approve treatment of residual upstream image
+  findings. The [security review](SECURITY_REVIEW.md#v1-image-and-lock-audit-2026-12-15)
+  records package findings, including the unresolved PostgreSQL libxml2 match.
+- [ ] Approve V1 backend sign-off and authorize frontend work.

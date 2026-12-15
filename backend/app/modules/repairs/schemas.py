@@ -26,6 +26,19 @@ class RepairUpdate(WriteModel):
     reported_issue: Issue | None = None
     service_ids: Services | None = None
     status: RepairStatus | None = None
+    transition_note: Issue | None = Field(
+        default=None, description="Required when recording diagnosis or returning for rework."
+    )
+
+
+class RepairStageRead(ReadModel):
+    id: uuid.UUID
+    order_id: uuid.UUID
+    actor_id: uuid.UUID
+    previous_status: RepairStatus | None
+    status: RepairStatus
+    note: str | None
+    recorded_at: datetime
 
 
 class RepairRead(ReadModel):

@@ -1,5 +1,8 @@
 import uuid
 from datetime import datetime
+from typing import Annotated
+
+from pydantic import Field
 
 from app.core.schemas import Code, Description, Name, ReadModel, UtcTimestamp, WriteModel
 
@@ -39,3 +42,30 @@ class EntryRead(ReadModel):
     performed_at: datetime
     recorded_at: datetime
     notes: str | None
+
+
+Interval = Annotated[int, Field(ge=1, le=3650, strict=True)]
+
+
+class ScheduleCreate(WriteModel):
+    task_id: uuid.UUID
+    interval_days: Interval
+    next_due_at: UtcTimestamp
+
+
+class ScheduleUpdate(WriteModel):
+    interval_days: Interval | None = None
+    next_due_at: UtcTimestamp | None = None
+    is_active: bool | None = None
+
+
+class ScheduleRead(ReadModel):
+    id: uuid.UUID
+    equipment_id: uuid.UUID
+    task_id: uuid.UUID
+    interval_days: int
+    next_due_at: datetime
+    last_performed_at: datetime | None
+    is_active: bool
+    created_at: datetime
+    updated_at: datetime

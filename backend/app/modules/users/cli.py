@@ -29,6 +29,7 @@ from app.core.locks import transaction_lock
 from app.core.schemas import Name
 from app.modules.users.models import AuthSession, User
 from app.modules.users.org_seed import seed_org
+from app.modules.users.role_seed import seed_roles
 from app.modules.users.schemas import Password, Username
 from app.modules.users.security import hash_password
 
@@ -122,6 +123,7 @@ def main(argv: list[str] | None = None) -> int:
     prune = commands.add_parser("prune-sessions", help="delete old expired or revoked sessions")
     prune.add_argument("--older-than-days", type=int, default=30)
     commands.add_parser("seed-org", help="create the confirmed departments that do not exist yet")
+    commands.add_parser("seed-roles", help="create absent editable staff role templates")
     prune_events = commands.add_parser("prune-audit", help="delete audit events older than N days")
     prune_events.add_argument("--older-than-days", type=int, required=True)
     args = parser.parse_args(argv)
@@ -137,6 +139,15 @@ def main(argv: list[str] | None = None) -> int:
             created = seed_org(session)
         listed = f": {', '.join(created)}" if created else ""
         print(f"Created {len(created)} departments{listed}")
+        return 0
+
+    if args.command == "seed-roles":
+        import app.main  # noqa: F401  # Register all application permissions.
+
+        with db.get_sessionmaker()() as session, session.begin():
+            created = seed_roles(session)
+        listed = f": {', '.join(created)}" if created else ""
+        print(f"Created {len(created)} roles{listed}")
         return 0
 
     if args.command == "prune-sessions":

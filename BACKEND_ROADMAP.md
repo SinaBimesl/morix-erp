@@ -33,38 +33,25 @@ and reviewed.
 
 | Phase | Content | Status |
 |---|---|---|
-| 0 | Foundation: Core and User Manager | Implemented, PostgreSQL 17 verified. Container tooling tracked in P1.7 |
-| 1 | Platform hardening and real-database verification | Done except P1.7 (Docker, blocked) |
+| 0 | Foundation: Core and User Manager | Complete and verified on PostgreSQL 17 |
+| 1 | Platform hardening and real-database verification | Complete locally on native and container PostgreSQL 17 |
 | 2 | Organisation and master data from the PDF and current scope | Done for reference data |
-| 3 | Business modules | Operational slices implemented. Warranty policy and accounting blocked |
-| 4 | Access control refinements | Audience confirmed; role policy and department scoping blocked |
-| 5 | Operational readiness | Local rehearsals complete. Production edge, schedule and container checks tracked separately |
-| 6 | Backend completion and sign-off | Documentation and baseline verification complete; deployment/sign-off open |
+| 3 | Business modules | Approved V1 implemented and verified on PostgreSQL 17 |
+| 4 | Access control refinements | Editable templates, custom roles and workshop-wide grants verified |
+| 5 | Operational readiness | Backup, restore and edge rehearsed locally. Production settings and retention open |
+| 6 | Backend completion and sign-off | V1 integration and local release rehearsal passed. Production verification and owner sign-off open |
 
 ## Current audit and next work (2026-12-15)
 
-- The implemented backend has 114 operations and 32 tables at revision
-  `0012`. The readiness review hardened catalog writes, input validation,
-  repair history and numeric constraints. Compose verification remains
-  P1.7/P6.5. See the [owner checklist](docs/OWNER_DECISIONS.md) for prioritized
-  decisions and proposed defaults.
-- P2.2 tree ordering and P5.1 unhandled-error request IDs are complete.
-  P6.1 is complete for Core, User Manager and catalog: **328 passed, 0 skipped**
-  on PostgreSQL 15.20; migrations/drift and lint passed. Scope and executable
-  evidence are in [the integration matrix](docs/INTEGRATION_TEST_MATRIX.md).
-  P6.2 is complete for those modules: **353 passed, 0 skipped**
-  on PostgreSQL 15.20; migration/drift, lint and dependency checks passed.
-  Findings and remaining risks are in [the security review](docs/SECURITY_REVIEW.md).
-  P6.3 is complete for the same scope. The OpenAPI review covered all 69
-  operations and the full suite passed on PostgreSQL 18.6.
-  P6.4 reconciled the documentation and separated catalog persistence and
-  seed code from router and authentication imports. New contexts and
-  interfaces are recorded in [BACKEND_DESIGN.md](docs/BACKEND_DESIGN.md).
-- Current scope comes from `AGENTS.md`: managers, technicians, accounting and
-  sales staff; manufactured electric/bass guitars, amplifiers (including
-  RG10) and preamps. Parts/accessories manufacturing, role permissions,
-  prices, warranty terms and workflows remain unresolved. Historical C6/C7
-  wording must not narrow this scope.
+- Owner-approved [C8–C15](docs/BUSINESS_REQUIREMENTS.md#v1-owner-decisions-2026-12-15)
+  are implemented through Alembic `0017`. The full suite passed 461 tests
+  on native PostgreSQL 17.12 and in the isolated PostgreSQL 17.12 Compose stack.
+- The [backend design](docs/BACKEND_DESIGN.md) records manual workflow defaults.
+  The [owner checklist](docs/OWNER_DECISIONS.md) tracks staff assignments,
+  entitlement and financial policy, retention, recovery and release topology.
+- Image updates, rescans and the Docker release rehearsal are complete locally.
+  Production requires the actual host, approved residual security disposition,
+  named runtime credentials and rollout policy. See P6.5 and P6.6.
 
 ---
 
@@ -100,9 +87,10 @@ lockfile matched. Current verification is in the session log.
   rules, departments tree, teams, CLI (`create-superuser`, `prune-sessions`).
   Status: Done locally, including `SELECT ... FOR UPDATE` concurrency and
   JSONB verification on PostgreSQL 15 (P1.3, P1.5).
-- [ ] **P0.8 Tooling.** `uv`, Ruff (E/F/UP/B/I, line length 100), pytest,
+- [x] **P0.8 Tooling.** `uv`, Ruff (E/F/UP/B/I, line length 100), pytest,
   Dockerfile (runtime and test stages, non-root), Compose.
-  Status: Partial: images and Compose never built or run (P1.7).
+  Status: Dockerfile builds, isolated Compose and migration tooling were
+  exercised on the updated images. Ruff and the uv lockfile check passed.
 
 ---
 
@@ -225,7 +213,7 @@ No business input needed.
     - Historical PostgreSQL run: 208 passed in 4 min (was 12–15 min).
       Current results are in the session log.
 
-- [ ] **P1.7 Docker image and Compose verification.**
+- [x] **P1.7 Docker image and Compose verification.**
   Depends on: none.
   - Scope:
     - build both images;
@@ -237,19 +225,14 @@ No business input needed.
     - backend bound to `127.0.0.1` by default.
   - Acceptance: every item in "Current limitations" in `CLAUDE.md` that
     concerns Docker is verified and removed from that list.
-  - Status: **Partial, blocked on registry access**. Isolated rootless Docker
-    29.8.1 and Compose 5.5.1
-    validated both Compose configurations, passed the Buildx Dockerfile check,
-    and ran an OCI smoke container.
-    A probe using the test stack's service and network definitions verified
-    the health dependency, fresh tmpfs, no published database port, cleanup,
-    and propagation of exit codes 0 and 1 with disposable fixture images.
-    Two official `postgres:17` pulls ended with
-    `unauthorized: authentication required` during layer downloads. The
-    runtime and migration build reached base-image downloads after the
-    OCI runtime was repaired. It was stopped when the PostgreSQL retry
-    failed. Rehearse with reliable registry access or the required images
-    supplied to the release host.
+  - Status: **Done locally.** Rootless Docker 29.8.1 and Compose 5.5.1 ran
+    the full 461-test suite on both the official PostgreSQL 17.12 image and
+    the Debian-updated build. The separate failure probe propagated exit
+    code 1. Verified tmpfs, no database host port, loopback-only backend
+    binding, healthy startup, migration profile, non-root app and teardown.
+    Registry access recovered. The local updated build used the signed
+    2026-12-14 Debian snapshot because the live mirror served metadata dated
+    ahead of the verification host's clock. APT signature checks stayed enabled.
 
 ---
 
@@ -430,46 +413,37 @@ each module:
   channel as a reversible starting point (Q15).
   Verified on PostgreSQL 18.6 in 23 directory, permission, audit and
   migration tests. Revision `0004`.
-- [x] **P3.2 Repair orders.** Repair jobs against repair item types and
-  services.
-  Depends on P3.1. Acceptance: record a customer's item and issue, select
-  applicable catalog services, and track work progress. Q7 and Q8 still
-  govern pricing, approval/handover rules and unlisted services.
-  Verified on PostgreSQL 18.6 in 32 tests. Revision `0005`.
-- [x] **P3.3 Paint equipment register and maintenance log.** Individual
-  equipment and completed maintenance tasks.
-  Acceptance: register individual equipment, record matching completed tasks
-  with timestamps, and read history. Q11 governs intervals and scheduling.
-  Verified on PostgreSQL 18.6 in 27 tests, including UTC in writes and reads.
-  Revision `0006`.
-- [x] **P3.4 Inventory.** Stock of supply items and products.
-  Acceptance: register a stocked catalog reference with a unit, maintain an
-  auditable quantity ledger and prevent concurrent overdraw. Q13 governs
-  warehouse layout and which references should be stocked by default.
-  Verified on PostgreSQL 18.6 in 29 tests, including concurrent overdraw
-  and idempotent posting. Revision `0007`.
-- [x] **P3.5 Purchasing.** Requests and orders for supplies.
-  Acceptance: record supply requests and linked purchase orders, including
-  quantities and progress. Q9/Q10 govern department ownership and approvals.
-  Verified on PostgreSQL 17.12 in 31 tests. Revision `0008`.
-- [x] **P3.6 Production orders.** Building electric/bass guitars, amplifiers
-  (including RG10) and preamps (`AGENTS.md`).
-  Acceptance: track quantities and progress against confirmed manufacturing
-  families. Q1–Q4 govern parts/accessories, routing and further variants.
-  Verified on PostgreSQL 17.12 in 33 tests. Revision `0009`.
-- [ ] **P3.7 Warranty.** Warranty records and claims.
-  Depends on P2.8 and P3.1. Independent slice: record staff-entered inquiries
-  by customer and warranty category. Eligibility, claims decisions, and
-  linking warranty coverage to production remain blocked on Q6/Q16.
-  Status: **Partial**. Inquiry intake and archiving verified on PostgreSQL
-  17.12 in 37 tests. Revision `0011`.
+- [x] **P3.2 Repair orders (C14).** Depends on P3.1 and P2.4.
+  Acceptance: intake, diagnosis, approval, repair, quality control with rework,
+  handover, and attributed stage history. PostgreSQL verified the full chain,
+  rollback and a populated predecessor upgrade with historical work. Revision `0014`.
+- [x] **P3.3 Equipment and maintenance (C15).** Depends on P2.5.
+  Acceptance: configurable periodic schedules per equipment/task, due dates,
+  recorded service, and immutable history. PostgreSQL verified concurrency
+  and rollback while recording scheduled work. Revision `0016`.
+- [x] **P3.4 Inventory (C13).** One central warehouse with one balance per
+  registered reference, a fixed unit, and explicit stock movements. Existing
+  inventory ledger and concurrency checks implement this model.
+- [x] **P3.5 Purchasing (C12).** Depends on P2.3 and P2.6.
+  Acceptance: procure supplies and catalog parts/accessories through the
+  existing request and order lifecycle. PostgreSQL verified supply-row
+  preservation and explicit warehouse posting. Revision `0013`.
+- [x] **P3.6 Production orders (C12).** Depends on P2.3.
+  Acceptance: count production progress for confirmed families and catalog
+  parts/accessories. PostgreSQL verified both eligible work and rejection of
+  classical and acoustic guitars. Uses the same catalog lookup as P3.5.
+- [x] **P3.7 Warranty claims (C9).** Depends on P2.8 and P3.1.
+  Acceptance: authorized staff submit, review, approve or reject manual claims.
+  Preserve inquiries. PostgreSQL verified valid transitions, a concurrent
+  decision conflict and rollback. Revision `0015`.
 - [x] **P3.8 Sales.** Depends on P3.1.
-  Acceptance: record internal customer orders, product quantities and
-  fulfillment progress. Q9/Q14 govern pricing, invoicing and payments.
-  Verified on PostgreSQL 17.12 in 35 tests. Revision `0010`.
-- [ ] **P3.9 Accounting.**
-  Status: **Blocked**: Q9, Q14 (currency, tax, invoicing, accounting
-  software).
+  Operational orders and fulfillment; the native invoice use cases belong to
+  Finance (P3.9).
+- [x] **P3.9 Lightweight finance (C8).** Depends on P3.1.
+  Acceptance: native invoices, expenses, income and payments; exact amounts,
+  attributable changes, repeat-safe settlement and migration verification.
+  PostgreSQL verified partial payments, competing overpayment rejection,
+  replay, reversal, rollback, migration drift and downgrade refusal with data. Revision `0017`.
 - [x] **P3.10 Management reporting.**
   Depends on the implemented operational modules. Acceptance: a separately
   permissioned aggregate of current workload counts. Q9 governs operational
@@ -485,13 +459,14 @@ each module:
   accounting and sales staff; customers have no accounts. Internal customer
   records are permitted.
   Status: Done at audience level, per `AGENTS.md`; User Manager already
-  supports staff accounts. Exact role permissions remain P4.2 (Q17).
-- [ ] **P4.2 Default roles.** Seed standard roles (for example a workshop
-  manager role) with permission sets.
-  Status: **Blocked**: Q17 (which roles exist and what each may do).
-- [ ] **P4.3 Department-scoped permissions.** Limit data visibility by
-  department.
-  Status: **Blocked**: Q17; no business rule says data is scoped today.
+  supports staff accounts. Actual assignments remain Q17.
+- [x] **P4.2 Editable default and custom roles (C10).**
+  `seed-roles` creates four editable templates by code without user assignments.
+  PostgreSQL tests verify audit events, repeat safety, retained edits, grant
+  isolation and existing escalation rules.
+- [x] **P4.3 Workshop-wide permission visibility (C11).**
+  Existing permissions apply workshop-wide. Department affiliation remains
+  organisational data without record filters.
 
 ---
 
@@ -571,7 +546,7 @@ each module:
     - A real API server on the restored database logged in and read
       everything back.
     - Restore steps written in `docs/OPERATIONS.md` (`README.md` has backup
-      but no restore). The Docker form still requires verification in P6.5.
+      but no restore). The Docker form was exercised in the V1 P6.5 rehearsal.
 
 - [x] **P5.5 Scheduled maintenance jobs documented.**
   Depends on: P5.3.
@@ -643,8 +618,9 @@ them as new business modules land; only final completion needs the full scope.
     rules, validation and domain errors, and pagination and ordering.
   - The runtime route inventory and independent permission matrix verify
     OpenAPI coverage. Schema tests cover both 422 payloads and page metadata.
-  - Extended to all 114 operations after Phase 3. OpenAPI and the independent
-    permission matrix agree with the runtime route inventory.
+  - V1 covers 131 operations and 30 grants. All 114 previous HTTP operations
+    retain their auth declaration and success status. Runtime discovery and
+    the independent matrix agree with OpenAPI.
 - [x] **P6.4 Documentation.** `CLAUDE.md`, `docs/`, and `README.md` (only
   commands and workflows) match the code.
   - Acceptance: verify documented commands and workflows against current code,
@@ -654,25 +630,51 @@ them as new business modules land; only final completion needs the full scope.
     entry points. Updated the working guide, integration/security references
     and context contracts. Catalog persistence and seeds load independently of
     routing. 132 catalog and PostgreSQL migration tests passed on 18.6.
-- [ ] **P6.5 Deployment readiness.** P1.7 completed on a Docker host with
-  PostgreSQL 17; production order from `README.md` rehearsed (backup →
-  build → review SQL → migrate → start).
-  - Local PostgreSQL 17.12 rehearsal covered backup at `0002`, offline SQL
-    review, live upgrade to `0012`, restore, schema drift and real API
-    startup and sign-in on restored data.
-  - Official Compose tests, the container release rehearsal, and image/OS
-    scans remain open behind P1.7. Both official PostgreSQL container image
-    pulls returned `unauthorized: authentication required`. Production proxy and TLS verification
-    require details of the intended host and network topology.
-- [ ] **P6.6 Final verification and sign-off.** All non-blocked tasks done;
-  remaining blocked items listed with their questions; full test suite on
-  PostgreSQL 17; lint clean. No alternate database engine is permitted.
-  - Local readiness verification passed **437 tests, 0 skipped** on
-    PostgreSQL 17.12. Deployment verification and owner sign-off remain open.
+- [ ] **P6.5 Deployment readiness.** Rehearse the documented backup, fresh
+  build, SQL review, upgrade, startup and restore in Compose. Recheck base
+  image security and test actual deployment topology.
+  - Native PostgreSQL 17.12 rehearsal covered backup at `0002`, offline SQL
+    review, live upgrade to `0017`, restore, drift and real API startup and
+    sign-in. Loopback Nginx verified rate limiting and trusted IP handling.
+  - The disposable Compose release rehearsed a PostgreSQL 17.12 backup at
+    `0012`, offline SQL review, upgrade to `0017`, drift check, backup
+    restore and another upgrade. It verified readiness, authenticated
+    finance, warranty, maintenance and role access, and a separate
+    non-owner runtime database principal with audit insert privileges.
+  - The image scan cleared all matches with Debian fixes available in the
+    verified feed. Debian 13 still lists an unfixed PostgreSQL libxml2
+    issue (CVE-2026-6653). The production host, trusted edge and TLS, backups,
+    database grants and residual risk disposition require release review.
+    See [SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md#v1-image-and-lock-audit-2026-12-15).
+- [ ] **P6.6 Final verification and sign-off.** Full V1 PostgreSQL 17.12
+  verification passed **461 tests, 0 skipped**. Ruff and lockfile checks
+  passed. Owner sign-off requires production review under P6.5, named staff
+  assignments and approved recovery and retention. Frontend work requires
+  separate owner approval.
 
 ---
 
 ## Session log
+
+- **2026-12-15. Owner-approved V1 implementation and release rehearsal.**
+  - Recorded C8–C15. Delivered repair history and handover, configurable
+    maintenance and history, dual parts sourcing through the central
+    warehouse, manual warranty decisions, native finance and editable staff
+    role templates. Kept stock and finance posting explicit across modules.
+  - Added revisions `0013`–`0017`. Verified empty upgrades, predecessor
+    round trips, legacy rows, guarded populated downgrades and schema drift.
+  - **461 passed, 0 skipped** on PostgreSQL 17.12 natively and in Compose
+    with Debian updates. One existing Starlette/httpx warning. Authorization
+    checks cover 124 protected operations and 30 grants. Audit checks cover
+    73 HTTP mutations. The integration suite tests real PostgreSQL locking,
+    concurrent decisions, overpayment, retries, and rollback.
+  - Ruff lint/format, uv lock check, signed image updates, controlled failure
+    exit propagation and the disposable Compose release rehearsal passed.
+    Grype reported zero matches for the 44 locked Python packages. Direct
+    pip-audit could not reach its feeds successfully.
+  - **Next:** actual release host verification and owner approval. Staff
+    assignments, retention and recovery targets, and residual image risk
+    are listed in the [owner checklist](docs/OWNER_DECISIONS.md).
 
 - **2026-12-15. Backend readiness review.**
   - Reviewed Phase 3 routes, ownership, permissions, transaction handling,
@@ -936,7 +938,7 @@ Technical decisions made for this roadmap; none is a business rule.
 | D-ARCH-4 | Seed commands never remove existing rows. API deletion is refused while referenced (409); deactivate in-use rows instead. | Existing catalog and department behaviour; users are only deactivated. |
 | D-TEST-1 | All database-backed tests require explicit disposable PostgreSQL via `TEST_DATABASE_URL`; no fallback or database-related skips. | `AGENTS.md`; real locks, JSONB, constraints and transaction semantics must be tested. Supersedes the original opt-in policy on 2026-12-06. |
 | D-TEST-2 | Test URLs use `postgresql+psycopg` and a database name ending in `_test`. | Reject common accidental application targets before connecting/resetting; callers still provision an isolated disposable database. |
-| D-TEST-3 | Standalone `compose.test.yaml` uses a separate project/network and tmpfs PostgreSQL, without application credentials or volumes. | Keep test cleanup independent of development/production data. Actual Docker execution remains P1.7. |
+| D-TEST-3 | Standalone `compose.test.yaml` uses a separate project/network and tmpfs PostgreSQL, without application credentials or volumes. | Keep test cleanup independent of development/production data. Verified using Docker Compose. |
 | D-OPS-1 | Reverse proxy choice and TLS are a deployment decision for the owner. | Not specified anywhere. |
 
 ## New business questions raised by this roadmap
@@ -946,5 +948,5 @@ Added to [BUSINESS_REQUIREMENTS.md §6](docs/BUSINESS_REQUIREMENTS.md#6-open-que
 - Q15: What customer data is recorded (name, phone, other)?
 - Q16: Are the four warranty categories the same as the Production
   categories?
-- Q17: Which staff roles exist, and what may each do?
+- Q17: Which approved grants should each staff member receive?
 - Q18: How long must audit events be kept?

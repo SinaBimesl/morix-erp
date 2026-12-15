@@ -145,3 +145,25 @@ def test_cli_prune_audit_deletes_only_older_events_and_records_itself(
     assert set(events) == {"recent", "audit.pruned"}
     assert events["audit.pruned"].details["deleted"] == 1
     assert events["audit.pruned"].details["older_than_days"] == 90
+
+
+def test_seed_roles_are_audited_editable_and_idempotent(admin: Account) -> None:
+    assert cli.main(["seed-roles"]) == 0
+    client = admin.client
+    roles = {role["code"]: role for role in client.get("/api/v1/roles").json()}
+    assert {"workshop-manager", "technician", "sales", "accounting"} <= roles.keys()
+    assert "warranty.review" in roles["workshop-manager"]["permissions"]
+    assert "finance.manage" in roles["accounting"]["permissions"]
+    assert "roles.manage" not in roles["workshop-manager"]["permissions"]
+    sales = f"/api/v1/roles/{roles['sales']['id']}"
+    edited = client.patch(sales, json={"name": "Sales staff", "permissions": ["sales.read"]})
+    assert edited.status_code == 200, edited.text
+    assert cli.main(["seed-roles"]) == 0
+    assert client.get(sales).json() == edited.json()
+    events = client.get(AUDIT, params={"action": "role.created"}).json()["items"]
+    assert {event["details"]["code"] for event in events} == {
+        "workshop-manager",
+        "technician",
+        "sales",
+        "accounting",
+    }

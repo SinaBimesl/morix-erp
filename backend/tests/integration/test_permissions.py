@@ -60,7 +60,13 @@ _routes("customers.read", "GET", "/customers", "/customers/{customer_id}")
 _routes("customers.manage", "POST", "/customers")
 _routes("customers.manage", "PATCH", "/customers/{customer_id}")
 
-_routes("repairs.read", "GET", "/repair-orders", "/repair-orders/{order_id}")
+_routes(
+    "repairs.read",
+    "GET",
+    "/repair-orders",
+    "/repair-orders/{order_id}",
+    "/repair-orders/{order_id}/history",
+)
 _routes("repairs.manage", "POST", "/repair-orders")
 _routes("repairs.manage", "PATCH", "/repair-orders/{order_id}")
 
@@ -70,9 +76,22 @@ _routes(
     "/equipment",
     "/equipment/{equipment_id}",
     "/equipment/{equipment_id}/maintenance",
+    "/equipment/{equipment_id}/maintenance-schedules",
+    "/equipment/maintenance-due",
 )
-_routes("maintenance.manage", "POST", "/equipment", "/equipment/{equipment_id}/maintenance")
-_routes("maintenance.manage", "PATCH", "/equipment/{equipment_id}")
+_routes(
+    "maintenance.manage",
+    "POST",
+    "/equipment",
+    "/equipment/{equipment_id}/maintenance",
+    "/equipment/{equipment_id}/maintenance-schedules",
+)
+_routes(
+    "maintenance.manage",
+    "PATCH",
+    "/equipment/{equipment_id}",
+    "/equipment/{equipment_id}/maintenance-schedules/{schedule_id}",
+)
 
 _routes(
     "inventory.read",
@@ -111,6 +130,27 @@ _routes("sales.manage", "PATCH", "/sales-orders/{order_id}")
 _routes("warranty.read", "GET", "/warranty-inquiries", "/warranty-inquiries/{inquiry_id}")
 _routes("warranty.manage", "POST", "/warranty-inquiries")
 _routes("warranty.manage", "PATCH", "/warranty-inquiries/{inquiry_id}")
+_routes("warranty.read", "GET", "/warranty-claims", "/warranty-claims/{claim_id}")
+_routes("warranty.manage", "POST", "/warranty-claims")
+_routes("warranty.review", "PATCH", "/warranty-claims/{claim_id}")
+
+_routes(
+    "finance.read",
+    "GET",
+    "/finance/records",
+    "/finance/records/{record_id}",
+    "/finance/records/{record_id}/payments",
+)
+_routes(
+    "finance.manage",
+    "POST",
+    "/finance/records",
+    "/finance/records/{record_id}/payments",
+    "/finance/records/{record_id}/payments/{payment_id}/reversals",
+)
+_routes(
+    "finance.manage", "PATCH", "/finance/records/{record_id}", "/finance/records/{record_id}/status"
+)
 
 _routes("reports.read", "GET", "/reports/workload")
 

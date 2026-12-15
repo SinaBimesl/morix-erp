@@ -24,6 +24,21 @@ and locked Python dependencies. The Phase 3 review extends that baseline.
 - Strict pip-audit 2.10.1 refreshes for Linux and all 44 locked external
   packages reported no known vulnerabilities.
 
+## V1 extension, 2026-12-15
+
+- OpenAPI and runtime discovery cover 131 application operations, 124
+  permission-protected operations, 30 grants and 73 audited mutations.
+- `warranty.review` controls claim outcomes. Finance uses `finance.read` and
+  `finance.manage`. Editable starter roles require explicit assignment and
+  carry no role administration or audit access by default.
+- Repair and warranty rows serialize stage changes. The equipment row
+  serializes schedule changes and service entries. The financial record row
+  serializes payment balance updates, request replay and reversals. These
+  writes share the request transaction with audit.
+- Claim details, reasons, stage notes and payment references stay out of
+  audit details. Financial amounts are audited and the audit log requires
+  a dedicated grant.
+
 ## Findings and fixes
 
 Severity below is a project assessment, except the dependency advisory's
@@ -93,7 +108,7 @@ final database state, rather than relying on a sleep to make a race likely.
 
 ## Authentication, authorization and input review
 
-The runtime inventory contains 77 HTTP operations: 69 application operations
+The baseline runtime inventory contained 77 HTTP operations: 69 application operations
 and eight methods on four generated documentation routes. Health, login and
 the explicit root docs/OpenAPI allowlist are public by design. All other
 66 reject anonymous requests; 62 require a code-defined permission and four
@@ -139,7 +154,7 @@ the runtime mutation set; a new mutation cannot silently escape this check.
 
 Additional security events are `auth.login_failed` and `auth.account_locked`.
 Failed login is the intentional returned-401 transaction that persists its
-failure state/event. CLI bootstrap, organisation/catalog seeds, session pruning
+failure state/event. CLI bootstrap, organisation/catalog/role seeds, session pruning
 and audit pruning are recorded with their CLI/seed origin and no authenticated
 actor. A known target's ID on a failed-login event is a claimed account, not
 proof that the caller authenticated as it; entity/action/reason/IP provide
@@ -188,10 +203,42 @@ so Windows-only packages were queried as well.
   The loopback reference checks per-IP limits and trusted forwarded headers.
   Production rate limits, large request handling and TLS depend on the
   deployment topology. The backend binds to loopback by default.
-- **Owner decisions:** default roles and department visibility (Q17), audit
-  retention (Q18), backup policy and future business workflows remain open.
-  Existing permissions are global. No role policy, MFA requirement, customer
-  access, password composition rule or business workflow was inferred.
+- **Owner decisions:** approve actual staff grants (Q17), audit retention
+  (Q18), recovery policy and future business workflows. Workshop-wide
+  permission visibility and editable role templates are owner-confirmed.
+
+## V1 image and lock audit, 2026-12-15
+
+Grype 0.122.1 scanned the release backend and PostgreSQL images, the test
+image, and an SBOM of all 44 external packages pinned in `uv.lock`. The
+locked-package SBOM reported zero matches. The direct `pip-audit` refresh
+could not finish. PyPI presented a certificate with a future validity start
+relative to this host, and the OSV query returned HTTP 403.
+
+The images apply Debian upgrades during the build. OpenSSL is at
+`3.5.10-1~deb13u1` and glibc is at `2.41-12+deb13u6`. The rebuilt images
+have no remaining scanner matches with an available Debian fix. uv
+0.13.15 runs in build steps and is absent from the final image filesystems.
+The [OpenSSL update](https://security-tracker.debian.org/tracker/DSA-6682-1)
+and [glibc update](https://security-tracker.debian.org/tracker/DSA-6693-1)
+are tracked in the Debian security advisories.
+
+| Image | Package/advisory matches after updates | Critical | High |
+|---|---:|---:|---:|
+| Backend | 186 | 0 | 58 |
+| Test | 186 | 0 | 58 |
+| PostgreSQL | 337 | 1 | 90 |
+
+Grype rated PostgreSQL's `libxml2` CVE-2026-6653 critical. Debian rates it
+minor and has no Trixie fix. The API accepts JSON and uses typed,
+parameterized queries without SQL/XML. The database port is unpublished;
+production still requires an approved risk disposition and restricted
+database access. [Debian CVE status](https://security-tracker.debian.org/tracker/CVE-2026-6653)
+
+The backend and test scans also report CPython fixes in later feature
+branches. The tested images use Python 3.13.18, the latest published
+3.13 release at verification. A change to the approved Python series
+requires owner approval. [Python release versions](https://www.python.org/doc/versions/#release-versions)
 - **Audit trust:** trusted DB operators can alter/delete events; no tamper-proof
   external archive or cryptographic signing is implemented. Restrict DB access
   and operator log access; retention scheduling requires the owner's period.

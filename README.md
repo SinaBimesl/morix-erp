@@ -94,18 +94,24 @@ never migrates on startup; migrations run only through the `migrate` service.
 
 ### Production deploy
 
-1. **Back up** the database:
+1. **Stop writes and back up** the database. Stop the backend with
+   `docker compose stop backend`, then run:
    `docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > backup.dump`
-2. **Build** the new image: `docker compose --profile migrate build backend migrate`
+2. **Build** with refreshed base images and Debian packages:
+   `docker compose --profile migrate build --pull --no-cache db backend migrate`.
 3. **Review** the SQL that will run:
-   `docker compose --profile migrate run --rm migrate alembic upgrade head --sql`
-4. **Migrate**: `docker compose --profile migrate run --rm migrate`.
+   `docker compose --profile migrate run --rm --no-deps migrate alembic upgrade FROM_REVISION:head --sql`.
+   Replace `FROM_REVISION` with the deployed revision, as reported by
+   `alembic current`.
+4. **Start the updated database** with `docker compose up -d --wait db`, then
+   migrate with `docker compose --profile migrate run --rm migrate`.
    The whole upgrade runs in one transaction; on failure nothing is applied.
-5. **Deploy** the app only after step 4 succeeds: `docker compose up -d backend`
+5. **Deploy** after reviewing the
+   [runtime database grants](docs/OPERATIONS.md#database-runtime-credentials):
+   `docker compose up -d backend`
 
-The old app keeps running during step 4, so each migration must be compatible
-with both versions: add columns/tables first, and remove old ones in a later
-release (expand, then contract).
+Keep the backend stopped through the migration. V1 updates the purchase
+line schema and the repair workflow together with the application.
 
 If a migration fails with `lock timeout`, a long transaction held the table;
 it rolled back cleanly, so retry later (`MIGRATION_LOCK_TIMEOUT_MS`, default

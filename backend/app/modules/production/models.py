@@ -6,8 +6,10 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base, TimestampMixin
 
+REPAIR_ONLY_GUITAR_CODES = {"classical-guitar", "acoustic-guitar"}
+
 # Confirmed families and named variants from Production in the source.
-# The shared guitar heading and parts/accessories have no production orders.
+# Parts and accessories are additionally eligible by catalog ancestry.
 MANUFACTURED_PRODUCT_CODES = {
     "electric-guitar",
     "bass-guitar",

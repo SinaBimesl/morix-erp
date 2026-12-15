@@ -9,12 +9,24 @@ def test_production_scope_and_progress(admin: Account) -> None:
     assert main(["seed"]) == 0
     client = admin.client
     products = {row["code"]: row["id"] for row in client.get(PRODUCTS).json()}
-    for code in ("guitar", "guitar-parts-accessories"):
+    assert (
+        client.post(ORDERS, json={"product_id": products["guitar"], "quantity": 2}).status_code
+        == 422
+    )
+    for code in ("classical-guitar", "acoustic-guitar"):
+        invalid = client.post(
+            PRODUCTS,
+            json={"code": code, "name": code, "parent_id": products["guitar-parts-accessories"]},
+        )
+        assert invalid.status_code == 201, invalid.text
         assert (
-            client.post(ORDERS, json={"product_id": products[code], "quantity": 2}).status_code
+            client.post(
+                ORDERS, json={"product_id": invalid.json()["id"], "quantity": 1}
+            ).status_code
             == 422
         )
     for code in (
+        "guitar-parts-accessories",
         "electric-guitar-8-string",
         "bass-guitar-5-string",
         "amplifier-rg10",

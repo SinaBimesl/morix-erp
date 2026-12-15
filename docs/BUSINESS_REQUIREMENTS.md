@@ -197,7 +197,7 @@ English in the PDF.
 **[Owner]** C6 excludes classical and acoustic guitars from manufacturing.
 Its historical wording about limiting Production is clarified by the current
 project instruction in §2: electric/bass guitars, amplifiers and preamps are
-manufactured. Parts/accessories manufacturing remains open (§6, question 1).
+manufactured. The owner later approved manufacturing and purchasing parts and accessories (C12).
 
 ### 1.5 Warranty (گارانتی)
 
@@ -237,17 +237,33 @@ left open; they do not change what the PDF shows.
 
 - The ERP is for managers, technicians, accounting and sales staff. Customers
   do not log in; internal customer records are permitted. Specific role
-  permissions and department visibility remain open (Q17).
+  permissions still need workshop-specific assignments. Workshop-wide visibility is confirmed in C11.
 - Manufactured guitars are electric and bass guitars, excluding classical
   and acoustic guitars. Amplifiers (including RG10) and guitar preamps are
-  also manufactured. Whether Guitar Parts and Accessories are manufactured
-  remains unconfirmed (Q1).
+  also manufactured. The later C12 decision covers parts and accessories.
 - Repair scope is separate from manufacturing. These instructions add no
   warranty terms, pricing or workflow rules.
 
 C1–C7 above preserve the dated owner record. This section records the source
 of the newer scope without attributing new statements to the PDF or inventing
 additional owner-confirmation IDs.
+
+### V1 owner decisions (2026-12-15)
+
+These decisions are **[Owner]** confirmations for V1 and supplement the
+historical PDF clarifications. Reversible implementation defaults are recorded
+separately in [BACKEND_DESIGN.md](BACKEND_DESIGN.md).
+
+| ID | Owner-confirmed V1 scope | Roadmap |
+|---|---|---|
+| C8 | Native lightweight finance covers invoices, expenses, income and payments. Full double-entry accounting is outside V1. | P3.9 |
+| C9 | Authorized staff manually submit, review, approve or reject warranty claims. Entitlement terms remain open. | P3.7 |
+| C10 | Staff can edit default roles and create custom roles. | P4.2 |
+| C11 | Permissions control workshop-wide record access. V1 uses no department-level record filtering. | P4.3 |
+| C12 | Guitar parts and accessories may be manufactured internally or purchased externally. | P3.5, P3.6 |
+| C13 | Inventory uses one central warehouse. | P3.4 |
+| C14 | Repair runs through intake, diagnosis, approval, repair, quality control and handover. | P3.2 |
+| C15 | Maintenance supports configurable periodic schedules and service history. | P3.3 |
 
 ---
 
@@ -318,13 +334,9 @@ Note: the existing User Manager already supports a department tree
 
 ## 6. Open questions
 
-Unresolved questions below retain their numbers for roadmap references. Current
-project instructions narrow Q1 and resolve Q5 at the audience level.
+Question numbers stay stable for roadmap references. Resolved portions link to the V1 decisions above.
 
-1. **Parts/accessories manufacturing.** Are Guitar Parts and Accessories
-   manufactured, or listed under Production for another reason? Manufacturing
-   of electric/bass guitars, amplifiers (including RG10) and preamps is already
-   established by `AGENTS.md` (§2).
+1. **Resolved (C12).** Parts and accessories may be made internally or purchased externally.
 2. **Production process.** How do Carpentry, CNC, and Paint relate to
    Production? Which steps, in which order? Built to order, to stock, or both?
 3. **Production catalogue.** What items are in Guitar Parts and Accessories?
@@ -333,30 +345,33 @@ project instructions narrow Q1 and resolve Q5 at the audience level.
    electric-guitar preamps active, as drawn? Are there preamp types besides
    Bartolini?
 5. **System users — resolved at audience level.** `AGENTS.md` includes managers,
-   technicians, accounting and sales staff. Exact role permissions and
-   department visibility remain Q17. Number retained to avoid breaking older
-   roadmap references; it no longer blocks the staff audience.
-6. **Warranty.** Terms, durations, what is covered, and who handles claims.
+   technicians, accounting and sales staff. C11 confirms workshop-wide
+   visibility. Actual staff assignments remain Q17.
+6. **Warranty.** C9 confirms manual claims. Terms, durations, covered items,
+   and the authorized reviewer assignments remain to be decided.
    Does it cover only products the workshop produced, or sold, or also
    repairs?
-7. **Repair process.** Intake, diagnosis, quote, approval, work, handover.
-   Pricing for the six services.
+7. **Repair process.** C14 confirms the stages. Quote rules, pricing and
+   staff assignments for approvals remain open.
 8. **Services for non-guitar items.** The services connect only to guitars.
    What services exist for amplifiers and effects units?
 9. **Placeholder areas.** What do Management, Accounting, Sales, CNC,
    Purchasing, Carpentry, and Paint Management do?
 10. **Purchasing vs Resource supply.** Does the Paint Department buy its own
     supplies, or request them from Purchasing?
-11. **Maintenance.** Intervals per task; whether results are recorded today.
+11. **Maintenance.** C15 confirms configurable schedules and history. Actual
+    intervals and task-specific outcome fields are set by the workshop.
 12. **Third party channel.** Who is the third party: a reseller, an agent, a
     courier?
-13. **Inventory.** Is there a warehouse? Which items are stocked?
-14. **Money.** Currency, tax rules, invoicing, and accounting software.
+13. **Inventory.** C13 confirms one warehouse. Which references should be stocked by default?
+14. **Money.** C8 confirms native lightweight finance. Preferred currency,
+    tax treatment, statutory invoicing rules and any exports remain open.
 15. **Customer data.** What is recorded about a customer (name, phone,
     other)? Customers have no accounts (C7).
 16. **Warranty categories.** Are the four warranty categories the same
     records as the four Production categories?
-17. **Roles.** Which staff roles exist, and what may each do?
+17. **Roles.** C10 and C11 confirm editable defaults, custom roles and
+    workshop-wide permission checks. Confirm the grants assigned to actual staff.
 18. **Audit retention.** How long must audit events be kept?
 
 ## 7. Ambiguities in the source

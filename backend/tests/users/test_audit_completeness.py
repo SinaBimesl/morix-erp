@@ -246,7 +246,7 @@ def test_every_mutating_operation_records_a_safe_audit_event(
         "repair_order.updated",
         "repair_order",
         path=f"{prefix}/repair-orders/{repair['id']}",
-        body={"status": "in_progress"},
+        body={"status": "diagnosed", "transition_note": "Fret wear"},
     )
     product = client.post(
         f"{prefix}/catalog/product-categories", json={"code": "part", "name": "Part"}
@@ -294,13 +294,26 @@ def test_every_mutating_operation_records_a_safe_audit_event(
         path=f"{prefix}/warranty-inquiries/{inquiry['id']}",
         body={"is_archived": True},
     )
+    claim = call(
+        "POST",
+        f"{prefix}/warranty-claims",
+        "warranty_claim.submitted",
+        "warranty_claim",
+        body={
+            "customer_id": customer["id"],
+            "category_id": category["id"],
+            "inquiry_id": inquiry["id"],
+            "summary": "Private claim",
+        },
+        status=201,
+    )
     call(
         "PATCH",
-        f"{prefix}/customers/{{customer_id}}",
-        "customer.updated",
-        "customer",
-        path=f"{prefix}/customers/{customer['id']}",
-        body={"is_active": False},
+        f"{prefix}/warranty-claims/{{claim_id}}",
+        "warranty_claim.advanced",
+        "warranty_claim",
+        path=f"{prefix}/warranty-claims/{claim['id']}",
+        body={"status": "in_review"},
     )
 
     equipment_type = client.post(
@@ -338,6 +351,79 @@ def test_every_mutating_operation_records_a_safe_audit_event(
         path=f"{prefix}/equipment/{equipment['id']}/maintenance",
         status=201,
         body={"task_id": task["id"], "notes": "Private maintenance notes"},
+    )
+    schedule_url = f"{prefix}/equipment/{equipment['id']}/maintenance-schedules"
+    schedule_template = f"{prefix}/equipment/{{equipment_id}}/maintenance-schedules"
+    schedule = call(
+        "POST",
+        schedule_template,
+        "maintenance_schedule.created",
+        "maintenance_schedule",
+        path=schedule_url,
+        status=201,
+        body={"task_id": task["id"], "next_due_at": "2026-01-01T00:00:00Z", "interval_days": 30},
+    )
+    call(
+        "PATCH",
+        f"{schedule_template}/{{schedule_id}}",
+        "maintenance_schedule.updated",
+        "maintenance_schedule",
+        path=f"{schedule_url}/{schedule['id']}",
+        body={"is_active": False},
+    )
+    call(
+        "PATCH",
+        f"{prefix}/customers/{{customer_id}}",
+        "customer.updated",
+        "customer",
+        path=f"{prefix}/customers/{customer['id']}",
+        body={"is_active": False},
+    )
+
+    finance_url = f"{prefix}/finance/records"
+    finance = call(
+        "POST",
+        finance_url,
+        "financial_record.created",
+        "financial_record",
+        body={"kind": "income", "currency": "IRR", "description": "Manual entry", "amount": "42"},
+        status=201,
+    )
+    finance_path = f"{finance_url}/{finance['id']}"
+    record_template = f"{finance_url}/{{record_id}}"
+    call(
+        "PATCH",
+        record_template,
+        "financial_record.updated",
+        "financial_record",
+        path=finance_path,
+        body={"reference": "Private invoice reference"},
+    )
+    call(
+        "PATCH",
+        f"{record_template}/status",
+        "financial_record.status_changed",
+        "financial_record",
+        path=f"{finance_path}/status",
+        body={"status": "open"},
+    )
+    payment = call(
+        "POST",
+        f"{record_template}/payments",
+        "payment.recorded",
+        "payment",
+        path=f"{finance_path}/payments",
+        body={"request_id": str(uuid.uuid4()), "currency": "IRR", "amount": "42"},
+        status=201,
+    )
+    call(
+        "POST",
+        f"{record_template}/payments/{{payment_id}}/reversals",
+        "payment.reversed",
+        "payment",
+        path=f"{finance_path}/payments/{payment['id']}/reversals",
+        body={"request_id": str(uuid.uuid4()), "reason": "Private reason"},
+        status=201,
     )
 
     supply = client.post(
@@ -471,6 +557,9 @@ def test_every_mutating_operation_records_a_safe_audit_event(
         "Private production notes",
         "Private sales notes",
         "Private warranty question",
+        "Private claim",
+        "Private invoice reference",
+        "Private reason",
         "+989123456789",
         "private-customer@example.com",
         admin.token,

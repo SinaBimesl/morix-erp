@@ -9,7 +9,7 @@
 ## Product scope
 MorixERP is an internal workshop ERP for managers, technicians, accounting and sales staff. Customers do not log in; internal customer records are permitted. No frontend until backend completion and owner approval.
 - Manufactured instruments: electric and bass guitars, not classical or acoustic guitars. Amplifiers (including RG10) and guitar preamps are also manufactured.
-- Guitar parts and accessories form one category; whether they are manufactured remains unconfirmed.
+- Guitar parts and accessories form one category and can be manufactured or purchased. See the owner-confirmed V1 scope in `docs/BUSINESS_REQUIREMENTS.md`.
 - Repair scope is distinct from production. Do not infer warranty terms, pricing, roles or other unresolved business policies.
 - Use `morix-erp.pdf` as the business source, not the superseded PDF. Keep PDF facts, owner confirmations, interpretations and assumptions distinct.
 

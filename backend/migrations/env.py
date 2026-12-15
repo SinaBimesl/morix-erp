@@ -7,6 +7,7 @@ from sqlalchemy import Connection, create_engine, pool
 import app.core.audit  # noqa: F401
 import app.modules.catalog.models  # noqa: F401
 import app.modules.customers.models  # noqa: F401
+import app.modules.finance.models  # noqa: F401
 import app.modules.inventory.models  # noqa: F401
 import app.modules.maintenance.models  # noqa: F401
 import app.modules.production.models  # noqa: F401

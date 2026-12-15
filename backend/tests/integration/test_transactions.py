@@ -44,13 +44,17 @@ CASES = (
     "user-reset",
     "repair-replace",
     "repair-intake",
+    "repair-stage",
     "stock-movement",
     "purchase-issue",
     "sale-order",
     "customer-deactivate",
     "equipment-maintenance",
+    "scheduled-service",
     "production-progress",
     "warranty-inquiry",
+    "warranty-decision",
+    "finance-payment",
     "auth-login-failed",
     "auth-change-password",
 )
@@ -135,7 +139,7 @@ def mutation(request: pytest.FixtureRequest, admin: Account, staff: Staff) -> Mu
         assert client.put(path, json={"item_type_ids": [items[0]["id"]]}).status_code == 200
         method, body = "PUT", {"item_type_ids": [items[1]["id"]]}
         action, tables = "repair_service.item_types_set", {"repair_service_item_types"}
-    elif case == "repair-intake":
+    elif case in {"repair-intake", "repair-stage"}:
         customer = post(client, f"{API}/customers", display_name="Repair contact")
         item = post(client, f"{CATALOG}/repair-item-types", code="repair-item", name="Repair item")
         service = post(client, f"{CATALOG}/repair-services", code="atomic", name="Atomic service")
@@ -149,7 +153,15 @@ def mutation(request: pytest.FixtureRequest, admin: Account, staff: Staff) -> Mu
             "item_description": "Guitar",
             "reported_issue": "Setup",
         }
-        action, tables = "repair_order.created", {"repair_orders", "repair_order_services"}
+        tables = {"repair_orders", "repair_stage_events"}
+        action = "repair_order.created"
+        if case == "repair-stage":
+            repair = post(client, path, **body)
+            path, method, status = f"{path}/{repair['id']}", "PATCH", 200
+            body = {"status": "diagnosed", "transition_note": "Diagnosis"}
+            action = "repair_order.updated"
+        else:
+            tables.add("repair_order_services")
     elif case == "stock-movement":
         supply = post(client, f"{CATALOG}/supplies", code="paint", name="Paint")
         item = post(client, f"{API}/inventory/items", supply_id=supply["id"], unit="litre")
@@ -179,7 +191,7 @@ def mutation(request: pytest.FixtureRequest, admin: Account, staff: Staff) -> Mu
         customer = post(client, f"{API}/customers", display_name="Repair contact")
         method, path, body = "PATCH", f"{API}/customers/{customer['id']}", {"is_active": False}
         action, tables = "customer.updated", {"customers"}
-    elif case == "equipment-maintenance":
+    elif case in {"equipment-maintenance", "scheduled-service"}:
         kind = post(client, f"{CATALOG}/equipment-types", code="compressor", name="Compressor")
         task = post(
             client,
@@ -194,6 +206,15 @@ def mutation(request: pytest.FixtureRequest, admin: Account, staff: Staff) -> Mu
         path, status = f"{API}/equipment/{equipment['id']}/maintenance", 201
         body = {"task_id": task["id"]}
         action, tables = "maintenance_entry.created", {"maintenance_entries"}
+        if case == "scheduled-service":
+            post(
+                client,
+                f"{path}-schedules",
+                task_id=task["id"],
+                interval_days=12,
+                next_due_at="2026-01-01T00:00:00Z",
+            )
+            tables.add("maintenance_schedules")
     elif case == "production-progress":
         product = post(client, f"{CATALOG}/product-categories", code="amplifier", name="Amplifier")
         order = post(client, f"{API}/production-orders", product_id=product["id"], quantity=2)
@@ -210,6 +231,34 @@ def mutation(request: pytest.FixtureRequest, admin: Account, staff: Staff) -> Mu
             "summary": "Inquiry",
         }
         action, tables = "warranty_inquiry.created", {"warranty_inquiries"}
+    elif case == "warranty-decision":
+        customer = post(client, f"{API}/customers", display_name="Warranty contact")
+        category = post(client, f"{CATALOG}/warranty-categories", code="guitar", name="Guitar")
+        claim = post(
+            client,
+            f"{API}/warranty-claims",
+            customer_id=customer["id"],
+            category_id=category["id"],
+            summary="Claim",
+        )
+        path, method = f"{API}/warranty-claims/{claim['id']}", "PATCH"
+        assert client.patch(path, json={"status": "in_review"}).status_code == 200
+        body = {"status": "approved", "decision_reason": "Manual review"}
+        action, tables = "warranty_claim.advanced", {"warranty_claims"}
+    elif case == "finance-payment":
+        record = post(
+            client,
+            f"{API}/finance/records",
+            kind="income",
+            description="Manual",
+            currency="IRR",
+            amount="100.00",
+        )
+        parent = f"{API}/finance/records/{record['id']}"
+        assert client.patch(f"{parent}/status", json={"status": "open"}).status_code == 200
+        path, status = f"{parent}/payments", 201
+        body = {"request_id": str(uuid.uuid4()), "amount": "10", "currency": "IRR"}
+        action, tables = "payment.recorded", {"financial_records", "finance_payments"}
     elif case == "auth-login-failed":
         path, status, actor = f"{API}/auth/login", 401, staff.user_id
         body = {"username": "catalog.staff", "password": "wrong password"}

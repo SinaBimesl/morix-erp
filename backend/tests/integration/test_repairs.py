@@ -1,4 +1,10 @@
+import uuid
+
+from sqlalchemy.orm import Session, sessionmaker
+
+from app.modules.repairs.models import RepairOrder
 from tests.conftest import Account
+from tests.database import run_alembic
 
 REPAIRS = "/api/v1/repair-orders"
 CATALOG = "/api/v1/catalog"
@@ -33,11 +39,30 @@ def test_repair_lifecycle_and_catalog_reference_history(admin: Account) -> None:
 
     assert client.patch(path, json={"status": "completed"}).status_code == 409
     assert client.patch(path, json={"service_ids": None}).status_code == 422
-    assert client.patch(path, json={"status": "in_progress"}).status_code == 200
-    assert client.patch(path, json={"status": "completed"}).status_code == 200
-    assert client.patch(path, json={"status": "completed"}).status_code == 200
+    assert client.patch(path, json={"status": "in_progress"}).status_code == 409
+    assert client.patch(path, json={"status": "diagnosed"}).status_code == 422
+    stages = [
+        ("diagnosed", "Check fret height"),
+        ("approved", None),
+        ("in_progress", None),
+        ("quality_control", None),
+        ("in_progress", "Repeat the setup"),
+        ("quality_control", None),
+        ("ready_for_handover", None),
+        ("handed_over", None),
+    ]
+    for status, note in stages:
+        response = client.patch(path, json={"status": status, "transition_note": note})
+        assert response.status_code == 200, response.text
+    assert client.patch(path, json={"status": "handed_over"}).status_code == 200
     assert client.patch(path, json={"status": "received"}).status_code == 409
-    assert client.get(REPAIRS, params={"status": "completed"}).json()["total"] == 1
+    assert client.get(REPAIRS, params={"status": "handed_over"}).json()["total"] == 1
+    history = client.get(f"{path}/history").json()["items"]
+    assert [(entry["status"], entry["note"]) for entry in history] == [
+        ("received", None),
+        *stages,
+    ]
+    assert all(entry["actor_id"] == history[0]["actor_id"] for entry in history)
 
     assert client.put(applies, json={"item_type_ids": []}).status_code == 200
     assert client.get(path).json()["service_ids"] == [service["id"]]
@@ -92,4 +117,41 @@ def test_repair_keeps_prior_services_when_catalog_availability_changes(admin: Ac
     assert response.json()["service_ids"] == [setup]
     assert client.patch(url, json={"service_ids": [setup, clean]}).status_code == 422
     assert client.get(url).json()["service_ids"] == [setup]
-    assert client.patch(url, json={"status": "in_progress"}).status_code == 200
+    assert (
+        client.patch(url, json={"status": "diagnosed", "transition_note": "Fret wear"}).status_code
+        == 200
+    )
+
+
+def test_legacy_repair_lifecycle_survives_upgrade(
+    admin: Account, sm: sessionmaker[Session]
+) -> None:
+    client = admin.client
+    customer = client.post("/api/v1/customers", json={"display_name": "Ada"}).json()
+    item_type = client.post(
+        f"{CATALOG}/repair-item-types", json={"code": "guitar", "name": "Guitar"}
+    ).json()
+    engine = sm.kw["bind"]
+    run_alembic(engine, "downgrade", "0013")
+    ids = {}
+    with sm() as session, session.begin():
+        for status in ("completed", "in_progress"):
+            repair = RepairOrder(
+                customer_id=uuid.UUID(customer["id"]),
+                item_type_id=uuid.UUID(item_type["id"]),
+                item_description="Historical guitar",
+                reported_issue="Setup",
+                status=status,
+            )
+            session.add(repair)
+            session.flush()
+            ids[status] = repair.id
+    run_alembic(engine, "upgrade", "head")
+    completed = f"{REPAIRS}/{ids['completed']}"
+    assert client.get(completed).json()["status"] == "completed"
+    assert client.get(f"{completed}/history").json()["total"] == 0
+    assert client.patch(completed, json={"status": "quality_control"}).status_code == 409
+    in_progress = f"{REPAIRS}/{ids['in_progress']}"
+    assert client.patch(in_progress, json={"status": "quality_control"}).status_code == 200
+    [stage] = client.get(f"{in_progress}/history").json()["items"]
+    assert stage["previous_status"] == "in_progress"

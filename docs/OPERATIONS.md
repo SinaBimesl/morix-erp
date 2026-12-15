@@ -29,8 +29,8 @@ Reverified on PostgreSQL 17.12 on 2026-12-14. A backup at revision `0002`
 was restored in a disposable database and upgraded to `0011`. Alembic
 reported no drift. A real uvicorn process read database readiness, signed
 in the restored superuser, and served customer and reporting operations.
-The 2026-12-15 readiness rehearsal repeated these checks through revision
-`0012`, including offline upgrade SQL and the loopback Nginx check.
+The 2026-12-15 V1 native rehearsal repeated these checks through revision
+`0017`, including offline upgrade SQL and the loopback Nginx check.
 
 ## Revision 0012 preflight
 
@@ -51,6 +51,50 @@ revision if a check fails. PostgreSQL's comparison rules allow NaN to pass a
 positive or nonnegative comparison, so the migration tests cover this case.
 [PostgreSQL numeric types](https://www.postgresql.org/docs/17/datatype-numeric.html)
 
+## V1 release and image preflight
+
+Stop the backend before taking the release backup. Keep it stopped through
+the upgrade to `0017`. The updated purchase line schema and repair workflow
+take effect together with the application. Downgrades that would discard
+purchase part lines, repair history, warranty claims, maintenance schedules
+or financial records abort. Rehearse a restore or a forward fix with a
+disposable copy of the database.
+
+The database image layers Debian updates over PostgreSQL 17 on Debian
+Trixie. Both Compose configurations use that target. The Python images
+apply Debian updates as well and use uv during builds. A fresh release
+build must refresh the base images and the APT layer. The routine build uses
+the distribution's current repositories. If the build's environment needs
+an earlier official Debian snapshot, set `--build-arg DEBIAN_SNAPSHOT=YYYYMMDDTHHMMSSZ`
+on the build command. APT still validates signatures, freshness and package
+hashes. Scan and approve the images selected for the actual release.
+
+### Database runtime credentials
+
+Set `POSTGRES_RUNTIME_USER` and `POSTGRES_RUNTIME_PASSWORD` together in the
+release environment. Compose uses them for the running API and retains
+`POSTGRES_USER` and `POSTGRES_PASSWORD` for the database and migration service.
+For local development the API can fall back to the database credentials.
+
+Provision a non-owner login role with a dedicated secret. Run the following in
+the application database as its migration owner. Set the password using
+`\password morix_runtime` in an interactive `psql` session.
+
+```sql
+CREATE ROLE morix_runtime LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;
+GRANT USAGE ON SCHEMA public TO morix_runtime;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO morix_runtime;
+REVOKE INSERT, UPDATE, DELETE ON TABLE public.alembic_version FROM morix_runtime;
+REVOKE UPDATE, DELETE ON TABLE public.audit_events FROM morix_runtime;
+```
+
+Create the role once per PostgreSQL cluster. Review and reapply grants after
+upgrading the schema or restoring an older backup. Verify that the runtime
+role cannot create objects in the application schema. Pre-create the runtime
+role when restoring a backup containing its grants into another cluster.
+Use the migration profile for administrative tasks such as audit pruning.
+[PostgreSQL object privileges](https://www.postgresql.org/docs/17/sql-grant.html)
+
 ## Restore
 
 Restoring replaces the database. Stop the backend first so nothing writes
@@ -69,9 +113,10 @@ docker compose up -d backend
 If `alembic current` shows an older revision, the backup predates the current
 release. Run the `migrate` service before starting the backend.
 
-Verified locally: the `pg_restore --no-owner --exit-on-error` step, reading the
-dump from a file. Not yet verified: the Docker form, including reading the
-dump from standard input through `docker compose exec -T`.
+The restore was verified both from a local dump file and from standard
+input through `docker compose exec -T`. The updated PostgreSQL 17.12
+Compose rehearsal restored a `0012` backup, migrated to `0017`, checked
+model drift and verified authenticated API access.
 
 ## Scheduled maintenance
 
@@ -81,7 +126,8 @@ directory. Each starts a one-off container and exits.
 | Job | Command | Frequency |
 |---|---|---|
 | Delete old login sessions | `docker compose run --rm backend python -m app.modules.users.cli prune-sessions` | Daily. Removes sessions that expired or were revoked more than 30 days ago (`--older-than-days` to change). |
-| Delete old audit events | `docker compose run --rm backend python -m app.modules.users.cli prune-audit --older-than-days N` | Not scheduled until the owner sets the retention period (Q18 in `docs/BUSINESS_REQUIREMENTS.md`). There is no default. |
+| Delete old audit events | `docker compose --profile migrate run --rm migrate python -m app.modules.users.cli prune-audit --older-than-days N` | Not scheduled until the owner sets the retention period (Q18 in `docs/BUSINESS_REQUIREMENTS.md`). There is no default. |
+| Create editable staff roles | `docker compose run --rm backend python -m app.modules.users.cli seed-roles` | Bootstrap. Preserves existing role definitions. Assign staff separately after review. |
 | Backup | See [Backup](#backup) | Owner's decision. |
 
 Example crontab line (adjust the path):

@@ -134,13 +134,13 @@ managers, technicians, accounting and sales staff.
 
 - Customers are not system users. There are no customer accounts, customer
   portals, or public interfaces.
-- Internal customer records are permitted. Role permissions and department
-  visibility remain open (Q17); the staff audience itself is established.
+- Internal customer records are permitted. Roles are editable and permissions
+  apply workshop-wide (C10/C11). Staff assignments remain Q17.
 
 **[Project instruction]** Manufacturing includes electric/bass guitars,
 amplifiers (including RG10) and preamps. Classical/acoustic guitars are not
-manufactured. Parts/accessories manufacturing remains Q1. Repair scope is
-distinct; no workflow or warranty policy follows from these categories.
+manufactured. **[Owner C12]** Parts and accessories may be manufactured or
+purchased. Repair and warranty workflow scope is confirmed in C9 and C14.
 
 ## 5. Fit with what is already implemented
 
@@ -148,8 +148,8 @@ These are facts about the existing code, not about the business:
 
 - User Manager has a department tree (`parent_id`) and teams. It can hold the
   eleven areas and the Paint sub-units as data.
-- User Manager has roles and permissions; department-scoped permissions are
-  not implemented.
+- User Manager has editable defaults and custom roles. Its grants apply
+  workshop-wide.
 - User Manager accounts are staff accounts. That matches C7, which rules out
   customer accounts.
 - AuditEvent is available to every module.

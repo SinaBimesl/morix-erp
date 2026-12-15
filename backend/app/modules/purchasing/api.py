@@ -8,10 +8,10 @@ from sqlalchemy import select
 from app.core import audit
 from app.core.crud import client_ip, flush_or_conflict, get_or_404
 from app.core.db import SessionDep, utcnow
-from app.core.errors import conflict
+from app.core.errors import conflict, unprocessable
 from app.core.openapi import error_response, unprocessable_response
 from app.core.pagination import Page, PageParams, page_params, paginate
-from app.modules.catalog.lookups import CatalogKind, require_active
+from app.modules.catalog.lookups import CatalogKind, active_product_classification, require_active
 from app.modules.purchasing.models import (
     PurchaseLine,
     PurchaseOrder,
@@ -35,9 +35,20 @@ REQUEST_MISSING = error_response("Purchase request not found.")
 ORDER_MISSING = error_response("Purchase order not found.")
 
 
+def _require_purchasable(
+    session: SessionDep, supply_id: uuid.UUID | None, product_id: uuid.UUID | None
+) -> None:
+    if supply_id is not None:
+        require_active(session, CatalogKind.SUPPLY, supply_id)
+    elif product_id is not None:
+        _, is_part = active_product_classification(session, product_id)
+        if not is_part:
+            raise unprocessable("only parts and accessories can be purchased as products")
+
+
 @router.get(
     "/purchase-requests",
-    summary="List supply requests",
+    summary="List purchase requests",
     responses=permission_responses(PURCHASING_READ),
 )
 def list_requests(
@@ -45,7 +56,7 @@ def list_requests(
     session: SessionDep,
     page: Annotated[PageParams, Depends(page_params)],
 ) -> Page[RequestRead]:
-    """List current and historical supply requests, newest first."""
+    """List current and historical purchase requests for supplies or parts, newest first."""
     return paginate(
         session,
         select(PurchaseRequest).order_by(PurchaseRequest.created_at.desc(), PurchaseRequest.id),
@@ -56,11 +67,11 @@ def list_requests(
 
 @router.get(
     "/purchase-requests/{request_id}",
-    summary="Get a supply request",
+    summary="Get a purchase request",
     responses={**permission_responses(PURCHASING_READ), 404: REQUEST_MISSING},
 )
 def get_request(request_id: uuid.UUID, auth: Reader, session: SessionDep) -> RequestRead:
-    """Get the requested supplies, their quantities, and the linked purchase order ID."""
+    """Get the requested supplies or parts, their quantities, and the linked purchase order ID."""
     return RequestRead.model_validate(
         get_or_404(session, PurchaseRequest, request_id, "purchase request")
     )
@@ -69,30 +80,35 @@ def get_request(request_id: uuid.UUID, auth: Reader, session: SessionDep) -> Req
 @router.post(
     "/purchase-requests",
     status_code=201,
-    summary="Record a supply request",
+    summary="Record a purchase request",
     responses={
         **permission_responses(PURCHASING_MANAGE),
-        409: error_response("A referenced supply changed concurrently."),
-        422: unprocessable_response("a selected supply is unavailable"),
+        409: error_response("A referenced record changed concurrently."),
+        422: unprocessable_response(
+            "a selected reference is unavailable or the product is outside parts and accessories"
+        ),
     },
 )
 def create_request(
     body: RequestCreate, auth: Manager, request: Request, session: SessionDep
 ) -> RequestRead:
-    """Record requested catalog supplies and quantities. A request can feed one purchase order."""
+    """Request supplies or catalog parts in specified quantities for one purchase order."""
     lines = []
-    for line in sorted(body.lines, key=lambda row: row.supply_id):
-        require_active(session, CatalogKind.SUPPLY, line.supply_id)
+    for line in sorted(
+        body.lines, key=lambda row: (row.supply_id is None, row.supply_id or row.product_id)
+    ):
+        _require_purchasable(session, line.supply_id, line.product_id)
         lines.append(
             PurchaseLine(
                 supply_id=line.supply_id,
+                product_id=line.product_id,
                 unit=line.unit,
                 quantity=line.quantity.quantize(Decimal("0.001")),
             )
         )
     row = PurchaseRequest(requested_by_id=auth.user.id, notes=body.notes, lines=lines)
     session.add(row)
-    flush_or_conflict(session, "supply changed concurrently")
+    flush_or_conflict(session, "purchase reference changed concurrently")
     audit.record(
         session,
         "purchase_request.created",
@@ -107,7 +123,7 @@ def create_request(
 
 @router.post(
     "/purchase-requests/{request_id}/cancel",
-    summary="Cancel a supply request",
+    summary="Cancel a purchase request",
     responses={
         **permission_responses(PURCHASING_MANAGE),
         404: REQUEST_MISSING,
@@ -144,7 +160,9 @@ def cancel_request(
         **permission_responses(PURCHASING_MANAGE),
         404: REQUEST_MISSING,
         409: error_response("This request is cancelled or already has an order."),
-        422: unprocessable_response("a requested supply is unavailable"),
+        422: unprocessable_response(
+            "a requested reference is unavailable or outside purchasing scope"
+        ),
     },
 )
 def create_order(
@@ -155,7 +173,7 @@ def create_order(
     if source.is_cancelled or source.order is not None:
         raise conflict("request is cancelled or already has an order")
     for line in source.lines:
-        require_active(session, CatalogKind.SUPPLY, line.supply_id)
+        _require_purchasable(session, line.supply_id, line.product_id)
     row = PurchaseOrder(request=source, **body.model_dump())
     source.updated_at = utcnow()
     session.add(row)
