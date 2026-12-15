@@ -158,6 +158,15 @@ def seeded(sm: sessionmaker[Session], capsys: pytest.CaptureFixture[str]) -> str
         ("/equipment-types", EQUIPMENT_TYPES),
         ("/supplies", SUPPLIES),
         ("/contact-channels", CONTACT_CHANNELS),
+        (
+            "/warranty-categories",
+            [
+                leaf("Guitar Parts and Accessories", "قطعات گیتار / لوازم جانبی"),
+                leaf("Guitar", "گیتار"),
+                leaf("Amplifier", "آمپلی فایر"),
+                leaf("Guitar preamp", "پری آمپ گیتار"),
+            ],
+        ),
     ],
 )
 @pytest.mark.usefixtures("seeded")

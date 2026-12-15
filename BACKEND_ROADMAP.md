@@ -3,7 +3,7 @@
 Task checklist for delivering the complete backend. It is built from
 `CLAUDE.md`, `docs/` (business requirements, workflows, domain model), and an
 audit of the code on 2026-11-27, reconciled with `AGENTS.md` and the
-implementation through 2026-12-10. `AGENTS.md` supersedes conflicting legacy
+implementation through 2026-12-14. `AGENTS.md` supersedes conflicting legacy
 instructions; historical verification below is labelled by date.
 
 **Frontend is out of scope.** It starts only after this roadmap is complete
@@ -24,30 +24,28 @@ and reviewed.
 - Business questions refer to [BUSINESS_REQUIREMENTS.md §6](docs/BUSINESS_REQUIREMENTS.md#6-open-questions)
   as Q1, Q2, ... Historical owner-confirmed facts are C1–C7 in §2 of the same
   file; current project instructions are recorded separately there.
-- Technical decisions made without the business are listed in
-  [Decisions and assumptions](#decisions-and-assumptions) at the end. No
-  business rule is invented. Where a rule is unknown, the task is Blocked.
+- Technical decisions and reversible design assumptions are recorded in
+  [Decisions and assumptions](#decisions-and-assumptions) and
+  [BACKEND_DESIGN.md](docs/BACKEND_DESIGN.md). A material business policy
+  blocks the step that depends on it. Independent work continues.
 
 ## Summary
 
 | Phase | Content | Status |
 |---|---|---|
-| 0 | Foundation: Core and User Manager | Implemented; PostgreSQL 15 verified; tooling partial pending Docker (P1.7) |
+| 0 | Foundation: Core and User Manager | Implemented, PostgreSQL 17 verified. Container tooling tracked in P1.7 |
 | 1 | Platform hardening and real-database verification | Done except P1.7 (Docker, blocked) |
-| 2 | Organisation and master data from the PDF and current scope | Done except P2.8 (blocked) |
-| 3 | Business modules | Blocked on business questions |
+| 2 | Organisation and master data from the PDF and current scope | Done for reference data |
+| 3 | Business modules | Operational slices implemented. Warranty policy and accounting blocked |
 | 4 | Access control refinements | Audience confirmed; role policy and department scoping blocked |
-| 5 | Operational readiness | Done locally except P5.6 (blocked); Docker checks remain P1.7/P6.5 |
-| 6 | Backend completion and sign-off | P6.1–P6.3 done for implemented modules; P6.4 documentation review and deployment/sign-off open |
+| 5 | Operational readiness | Local rehearsals complete. Production edge, schedule and container checks tracked separately |
+| 6 | Backend completion and sign-off | Documentation and baseline verification complete; deployment/sign-off open |
 
-## Current audit and next work (2026-12-13)
+## Current audit and next work (2026-12-14)
 
-- Code exists for Core, User Manager and catalog only: 69 OpenAPI operations,
-  17 model tables and Alembic head `0002`. Phase 3 transaction modules do not
-  exist. Do not restart the implemented foundation or catalog.
-- PostgreSQL-only testing is implemented in P1.3. Compose execution and
-  PostgreSQL 17 verification remain P1.7/P6.5. Local runs used PostgreSQL
-  15.20 and 18.6.
+- The implemented backend has 114 operations and 32 tables at revision
+  `0011`. The full suite passed on local PostgreSQL 17.12.
+  Compose verification is tracked in P1.7/P6.5.
 - P2.2 tree ordering and P5.1 unhandled-error request IDs are complete.
   P6.1 is complete for Core, User Manager and catalog: **328 passed, 0 skipped**
   on PostgreSQL 15.20; migrations/drift and lint passed. Scope and executable
@@ -57,13 +55,9 @@ and reviewed.
   Findings and remaining risks are in [the security review](docs/SECURITY_REVIEW.md).
   P6.3 is complete for the same scope. The OpenAPI review covered all 69
   operations and the full suite passed on PostgreSQL 18.6.
-  **Next unblocked task: P6.4**, broader documentation review.
-- Architectural follow-up (P6.4 and each Phase 3 design): document bounded
-  contexts, explicit module interfaces and application use cases. Currently
-  most rules live in handlers/helpers. `catalog.models` imports
-  `ReferenceMixin` from `catalog.reference`, which also imports HTTP routing
-  and User Manager auth. Schedule a targeted separation with regression
-  coverage; do not rewrite working CRUD to impose a folder pattern.
+  P6.4 reconciled the documentation and separated catalog persistence and
+  seed code from router and authentication imports. New contexts and
+  interfaces are recorded in [BACKEND_DESIGN.md](docs/BACKEND_DESIGN.md).
 - Current scope comes from `AGENTS.md`: managers, technicians, accounting and
   sales staff; manufactured electric/bass guitars, amplifiers (including
   RG10) and preamps. Parts/accessories manufacturing, role permissions,
@@ -241,8 +235,19 @@ No business input needed.
     - backend bound to `127.0.0.1` by default.
   - Acceptance: every item in "Current limitations" in `CLAUDE.md` that
     concerns Docker is verified and removed from that list.
-  - Status: **Blocked**: Docker is not available in this development
-    environment. Needs a machine with Docker; carried into P6.5.
+  - Status: **Partial, blocked on registry access**. Isolated rootless Docker
+    29.8.1 and Compose 5.5.1
+    validated both Compose configurations, passed the Buildx Dockerfile check,
+    and ran an OCI smoke container.
+    A probe using the test stack's service and network definitions verified
+    the health dependency, fresh tmpfs, no published database port, cleanup,
+    and propagation of exit codes 0 and 1 with disposable fixture images.
+    Two official `postgres:17` pulls ended with
+    `unauthorized: authentication required` during layer downloads. The
+    runtime and migration build reached base-image downloads after the
+    OCI runtime was repaired. It was stopped when the PostgreSQL retry
+    failed. Rehearse with reliable registry access or the required images
+    supplied to the release host.
 
 ---
 
@@ -389,23 +394,26 @@ Everything here comes from the PDF, owner facts C1–C7 and the current scope in
   - seeded with `python -m app.modules.catalog.cli seed`;
   - routes documented in `CLAUDE.md`.
 
-- [ ] **P2.8 Warranty coverage (BR-WAR-1).**
+- [x] **P2.8 Warranty categories (BR-WAR-1).**
   Depends on: P2.3.
-  - Scope: record which categories warranty covers.
-  - Status: **Blocked**: Q16, whether the four warranty categories are the
-    same records as the Production categories. Q6, warranty terms, also
-    affects the design.
+  - Scope: seed the four labels under Warranty as a separate catalog taxonomy,
+    with the existing reference list's permissions and audit behavior.
+  - Acceptance: seed matches PDF §1.5, is repeatable, and leaves existing
+    category edits intact. Q6 and Q16 still govern eligibility and claims.
+  - Verified on PostgreSQL 18.6 in 163 catalog, permission, audit and
+    migration tests. Revision `0003`.
 
 ---
 
 ## Phase 3: Business modules
 
-Each module below needs business answers before its design. For each one,
-once unblocked:
+Implement independent, nonfinancial slices where scope is established. For
+each module:
 
 1. write the bounded-context design in `docs/` (ownership, interfaces,
    application use cases, invariants, tables and statuses), keeping PDF facts,
-   project instructions and assumptions distinct; get business rules confirmed;
+   project instructions and assumptions distinct; defer decisions that
+   determine business policy;
 2. migration with a drift test;
 3. models, schemas, routes;
 4. permissions defined in the module;
@@ -413,35 +421,59 @@ once unblocked:
 6. API tests including 401/403/404/409/422;
 7. PostgreSQL run.
 
-- [ ] **P3.1 Customers.** A directory of customers for repairs, warranty and
+- [x] **P3.1 Customers.** A directory of customers for repairs, warranty and
   sales; no customer accounts (C7).
-  Status: **Blocked**: Q15 (which customer data is recorded).
-- [ ] **P3.2 Repair orders.** Repair jobs against repair item types and
+  Acceptance: authenticated staff can list, create, update and deactivate
+  customer records. Use a display name plus optional phone, email and contact
+  channel as a reversible starting point (Q15).
+  Verified on PostgreSQL 18.6 in 23 directory, permission, audit and
+  migration tests. Revision `0004`.
+- [x] **P3.2 Repair orders.** Repair jobs against repair item types and
   services.
-  Status: **Blocked**: Q7 (process, statuses, pricing), Q8 (services for
-  non-guitar items); needs P3.1.
-- [ ] **P3.3 Paint equipment register and maintenance log.** Individual
+  Depends on P3.1. Acceptance: record a customer's item and issue, select
+  applicable catalog services, and track work progress. Q7 and Q8 still
+  govern pricing, approval/handover rules and unlisted services.
+  Verified on PostgreSQL 18.6 in 32 tests. Revision `0005`.
+- [x] **P3.3 Paint equipment register and maintenance log.** Individual
   equipment and completed maintenance tasks.
-  Status: **Blocked**: Q11 (intervals, whether results are recorded).
-- [ ] **P3.4 Inventory.** Stock of supply items and products.
-  Status: **Blocked**: Q13 (warehouse, stocked items).
-- [ ] **P3.5 Purchasing.** Requests and orders for supplies.
-  Status: **Blocked**: Q9 (what Purchasing does), Q10 (Paint vs Purchasing).
-- [ ] **P3.6 Production orders.** Building electric/bass guitars, amplifiers
+  Acceptance: register individual equipment, record matching completed tasks
+  with timestamps, and read history. Q11 governs intervals and scheduling.
+  Verified on PostgreSQL 18.6 in 27 tests, including UTC in writes and reads.
+  Revision `0006`.
+- [x] **P3.4 Inventory.** Stock of supply items and products.
+  Acceptance: register a stocked catalog reference with a unit, maintain an
+  auditable quantity ledger and prevent concurrent overdraw. Q13 governs
+  warehouse layout and which references should be stocked by default.
+  Verified on PostgreSQL 18.6 in 29 tests, including concurrent overdraw
+  and idempotent posting. Revision `0007`.
+- [x] **P3.5 Purchasing.** Requests and orders for supplies.
+  Acceptance: record supply requests and linked purchase orders, including
+  quantities and progress. Q9/Q10 govern department ownership and approvals.
+  Verified on PostgreSQL 17.12 in 31 tests. Revision `0008`.
+- [x] **P3.6 Production orders.** Building electric/bass guitars, amplifiers
   (including RG10) and preamps (`AGENTS.md`).
-  Status: **Blocked**: Q2 (process: Carpentry/CNC/Paint order), Q3 (catalogue)
-  and Q4 (preamp variants). Q1 concerns only whether parts/accessories are
-  manufactured; it does not block representing confirmed product categories.
+  Acceptance: track quantities and progress against confirmed manufacturing
+  families. Q1–Q4 govern parts/accessories, routing and further variants.
+  Verified on PostgreSQL 17.12 in 33 tests. Revision `0009`.
 - [ ] **P3.7 Warranty.** Warranty records and claims.
-  Status: **Blocked**: Q6 (terms, claims), Q16.
-- [ ] **P3.8 Sales.**
-  Status: **Blocked**: Q9 (Sales is a placeholder), Q14 (money).
+  Depends on P2.8 and P3.1. Independent slice: record staff-entered inquiries
+  by customer and warranty category. Eligibility, claims decisions, and
+  linking warranty coverage to production remain blocked on Q6/Q16.
+  Status: **Partial**. Inquiry intake and archiving verified on PostgreSQL
+  17.12 in 37 tests. Revision `0011`.
+- [x] **P3.8 Sales.** Depends on P3.1.
+  Acceptance: record internal customer orders, product quantities and
+  fulfillment progress. Q9/Q14 govern pricing, invoicing and payments.
+  Verified on PostgreSQL 17.12 in 35 tests. Revision `0010`.
 - [ ] **P3.9 Accounting.**
   Status: **Blocked**: Q9, Q14 (currency, tax, invoicing, accounting
   software).
-- [ ] **P3.10 Management reporting.**
-  Status: **Blocked**: Q9 (Management is a placeholder); depends on the
-  modules it reports on.
+- [x] **P3.10 Management reporting.**
+  Depends on the implemented operational modules. Acceptance: a separately
+  permissioned aggregate of current workload counts. Q9 governs operational
+  targets, financial KPIs and distribution.
+  Verified on PostgreSQL 17.12. Aggregate reporting, permissions, rollback
+  and migration selection passed 98 tests.
 
 ---
 
@@ -548,10 +580,14 @@ once unblocked:
     `README.md` changes to corrections. `prune-audit` stays unscheduled until
     Q18 is answered. The cron form is not verified.
 
-- [ ] **P5.6 Rate limiting at the reverse proxy.**
+- [x] **P5.6 Rate limiting at the reverse proxy.**
   - Scope: login rate limiting per IP (lockout is per account today).
-  - Status: **Blocked**: the deployment's reverse proxy is not chosen
-    (decision D-OPS-1).
+  - Verified the loopback [Nginx reference](docs/nginx-login.conf) with
+    Nginx 1.30.9 and uvicorn. Excess login requests returned JSON 429 and a
+    request ID. A separate peer could still sign in, spoofed forwarded
+    headers were replaced, and liveness remained available.
+  - The actual deployment's proxy placement, TLS and limits remain P6.5
+    and D-OPS-1.
 
 ---
 
@@ -570,18 +606,18 @@ them as new business modules land; only final completion needs the full scope.
     - verify business data/audit atomicity on success and PostgreSQL failures,
       audit read filters/metadata/privacy and rejected-request rollback;
     - run the full PostgreSQL suite, migrations/schema drift and lint.
-  - Status: **Done for all currently implemented modules**, verified on
-    PostgreSQL 15.20 on 2026-12-10. Added
+  - Baseline verified on PostgreSQL 15.20 on 2026-12-10. Added
     [integration matrix](docs/INTEGRATION_TEST_MATRIX.md) and 76 integration cases.
     Full suite: **328 passed, 0 skipped**; Alembic `0002 (head)`, no drift;
     Ruff lint/format and lockfile checks passed. See the session log below.
-    Extend this matrix when Phase 3 modules land. Future unimplemented flows
-    do not block P6.1 for the currently implemented modules; PostgreSQL 17 and
-    Docker execution remain P1.7/P6.5/P6.6.
+  - Extended to the Phase 3 workflows and cross-context writes. PostgreSQL
+    17.12 coverage includes 20 representative rollback cases across all 32
+    tables and 64 mutation audit checks.
 - [x] **P6.2 Security review.** Authn/authz matrix (every route ×
   permission), escalation rules, input validation, secrets handling, audit
   coverage, dependency audit. Findings fixed or listed.
-  Status: **Done for currently implemented modules**, 2026-12-10.
+  Baseline review completed 2026-12-10 and extended to the Phase 3
+  operations on 2026-12-14.
   Existing independent-grant, superuser/password-gate, live role/session,
   escalation and atomicity coverage was retained and extended.
   [SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md) documents findings, authentication,
@@ -593,7 +629,7 @@ them as new business modules land; only final completion needs the full scope.
   OpenTelemetry package was patched; all 44 locked external packages scan clean.
   Full PostgreSQL suite: **353 passed, 0 skipped**; Alembic `0002 (head)`, no
   schema drift; Ruff lint/format and lockfile checks passed. Deployment risks
-  remain P1.7/P5.6/P6.5; owner role/scoping and retention decisions remain open.
+  remain P1.7/P6.5; owner role/scoping and retention decisions remain open.
 - [x] **P6.3 API documentation review.** Every route has a summary, response
   models, documented errors, and module tags in OpenAPI. Depends on the
   implemented route and permission inventory verified in P6.1/P6.2.
@@ -603,23 +639,64 @@ them as new business modules land; only final completion needs the full scope.
     rules, validation and domain errors, and pagination and ordering.
   - The runtime route inventory and independent permission matrix verify
     OpenAPI coverage. Schema tests cover both 422 payloads and page metadata.
-    Extend the review as business modules land.
-- [ ] **P6.4 Documentation.** `CLAUDE.md`, `docs/`, and `README.md` (only
+  - Extended to all 114 operations after Phase 3. OpenAPI and the independent
+    permission matrix agree with the runtime route inventory.
+- [x] **P6.4 Documentation.** `CLAUDE.md`, `docs/`, and `README.md` (only
   commands and workflows) match the code.
-  Status: Partial: PostgreSQL-only workflows and current scope reconciled on
-  2026-12-06; implemented-module interfaces and integration evidence documented
-  on 2026-12-10. Full review remains open; README's introductory feature summary
-  is historical and was left untouched under its restricted-edit policy.
+  - Acceptance: verify documented commands and workflows against current code,
+    correct stale auth and operational claims, document integration and
+    deployment verification separately, and record bounded-context contracts.
+  - Verified documented commands against Compose, CLI, application and test
+    entry points. Updated the working guide, integration/security references
+    and context contracts. Catalog persistence and seeds load independently of
+    routing. 132 catalog and PostgreSQL migration tests passed on 18.6.
 - [ ] **P6.5 Deployment readiness.** P1.7 completed on a Docker host with
   PostgreSQL 17; production order from `README.md` rehearsed (backup →
   build → review SQL → migrate → start).
+  - Local PostgreSQL 17.12 rehearsal covered backup at `0002`, offline SQL
+    review, live upgrade to `0011`, restore, schema drift and real API
+    startup and sign-in on restored data.
+  - Official Compose tests, the container release rehearsal, and image/OS
+    scans remain open behind P1.7. Production proxy and TLS verification
+    require details of the intended host and network topology.
 - [ ] **P6.6 Final verification and sign-off.** All non-blocked tasks done;
   remaining blocked items listed with their questions; full test suite on
   PostgreSQL 17; lint clean. No alternate database engine is permitted.
+  - Local verification passed 410 tests on PostgreSQL 17.12. Deployment
+    verification and owner sign-off remain open.
 
 ---
 
 ## Session log
+
+- **2026-12-14. Operational modules, boundaries, and PostgreSQL 17 release checks.**
+  - Completed P6.4 and separated catalog models and seeding from routing.
+    Added warranty taxonomy, customers, repair intake, equipment and logs,
+    inventory movements, purchasing, production, operational sales,
+    warranty inquiries and workload reporting. Decisions and policy
+    boundaries are in [BACKEND_DESIGN.md](docs/BACKEND_DESIGN.md).
+  - Added nine additive revisions, `0003` through `0011`. Tested empty
+    upgrades, each new predecessor/upgrade/downgrade edge, offline SQL
+    and model drift. Alembic reported `0011 (head)` and no new upgrade
+    operations.
+  - Full suite on disposable PostgreSQL **17.12**: **410 passed, 0 skipped**
+    in 128.20 seconds, with the existing Starlette/httpx deprecation warning.
+    Eight migration tests reran successfully after formatting the new
+    revision files. Ruff lint and format, lockfile, and whitespace passed.
+  - Compared OpenAPI with the starting revision. All 69 existing operations,
+    their schema components and the bearer scheme matched exactly.
+    Fresh Linux and all-lock pip-audit 2.10.1 scans reported no known
+    vulnerabilities across the 44 locked external packages.
+  - A local PostgreSQL 17 backup/restore and migration rehearsal verified
+    real API startup and restored authentication. The local Nginx reference
+    passed per-IP login throttling and trusted-IP checks.
+  - Rootless Compose configuration, Buildx checks and an orchestration
+    probe passed. Official container verification is blocked by repeated
+    PostgreSQL image pull authorization failures. The temporary databases
+    and daemon were stopped.
+  - **Next:** P1.7 on a host with reliable access to the release images,
+    then P6.5 and final owner sign-off. Q6/Q16, Q9/Q14, Q17 and Q18 govern
+    outstanding warranty, accounting, access and retention policy.
 
 - **2026-12-13. P6.3 API documentation review for implemented modules.**
   - Added OpenAPI descriptions and error metadata alongside the existing

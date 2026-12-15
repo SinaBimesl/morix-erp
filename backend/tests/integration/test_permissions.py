@@ -48,12 +48,71 @@ for resource in (
     "maintenance-tasks",
     "supplies",
     "contact-channels",
+    "warranty-categories",
 ):
     _routes("catalog.read", "GET", f"/catalog/{resource}", f"/catalog/{resource}/{{row_id}}")
     _routes("catalog.manage", "POST", f"/catalog/{resource}")
     _routes("catalog.manage", "PATCH", f"/catalog/{resource}/{{row_id}}")
     _routes("catalog.manage", "DELETE", f"/catalog/{resource}/{{row_id}}")
 _routes("catalog.manage", "PUT", "/catalog/repair-services/{service_id}/item-types")
+
+_routes("customers.read", "GET", "/customers", "/customers/{customer_id}")
+_routes("customers.manage", "POST", "/customers")
+_routes("customers.manage", "PATCH", "/customers/{customer_id}")
+
+_routes("repairs.read", "GET", "/repair-orders", "/repair-orders/{order_id}")
+_routes("repairs.manage", "POST", "/repair-orders")
+_routes("repairs.manage", "PATCH", "/repair-orders/{order_id}")
+
+_routes(
+    "maintenance.read",
+    "GET",
+    "/equipment",
+    "/equipment/{equipment_id}",
+    "/equipment/{equipment_id}/maintenance",
+)
+_routes("maintenance.manage", "POST", "/equipment", "/equipment/{equipment_id}/maintenance")
+_routes("maintenance.manage", "PATCH", "/equipment/{equipment_id}")
+
+_routes(
+    "inventory.read",
+    "GET",
+    "/inventory/items",
+    "/inventory/items/{item_id}",
+    "/inventory/items/{item_id}/movements",
+)
+_routes("inventory.manage", "POST", "/inventory/items", "/inventory/items/{item_id}/movements")
+
+_routes(
+    "purchasing.read",
+    "GET",
+    "/purchase-requests",
+    "/purchase-requests/{request_id}",
+    "/purchase-orders",
+    "/purchase-orders/{order_id}",
+)
+_routes(
+    "purchasing.manage",
+    "POST",
+    "/purchase-requests",
+    "/purchase-requests/{request_id}/cancel",
+    "/purchase-requests/{request_id}/order",
+)
+_routes("purchasing.manage", "PATCH", "/purchase-orders/{order_id}")
+
+_routes("production.read", "GET", "/production-orders", "/production-orders/{order_id}")
+_routes("production.manage", "POST", "/production-orders")
+_routes("production.manage", "PATCH", "/production-orders/{order_id}")
+
+_routes("sales.read", "GET", "/sales-orders", "/sales-orders/{order_id}")
+_routes("sales.manage", "POST", "/sales-orders")
+_routes("sales.manage", "PATCH", "/sales-orders/{order_id}")
+
+_routes("warranty.read", "GET", "/warranty-inquiries", "/warranty-inquiries/{inquiry_id}")
+_routes("warranty.manage", "POST", "/warranty-inquiries")
+_routes("warranty.manage", "PATCH", "/warranty-inquiries/{inquiry_id}")
+
+_routes("reports.read", "GET", "/reports/workload")
 
 AUTHENTICATED = {
     ("GET", f"{API}/auth/me"),

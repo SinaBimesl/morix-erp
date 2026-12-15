@@ -1,9 +1,28 @@
 # Security review — implemented backend
 
-Reviewed 2026-12-10 for P6.2: Core, User Manager and catalog, including their
-HTTP routes, CLI commands, shared transaction/audit infrastructure and locked
-Python dependencies. This is a review of the current implementation, not a
-production security certification or approval of future business policies.
+The 2026-12-10 P6.2 findings cover Core, User Manager and catalog, including
+their HTTP routes, CLI commands, shared transaction and audit infrastructure,
+and locked Python dependencies. The Phase 3 review extends that baseline.
+
+## Phase 3 extension, 2026-12-14
+
+- Runtime route discovery, the independent permission matrix, and OpenAPI agree
+  on 114 application operations. The 107 permission-protected operations enforce
+  27 individual grants and the pending-password gate.
+- All 64 HTTP mutations have a committed, attributed audit event in the success
+  coverage. Customer contacts and business notes are excluded from audit
+  details. Feature-specific read grants control access to those records.
+- Foreign keys preserve historical references. Shared locks protect active
+  cross-context selections during writes. Order and ledger row locks serialize
+  transitions. Inventory tests cover duplicate retries and concurrent overdraw.
+- The rollback suite now covers repair and sales lines, purchase issuance, and
+  stock balance/ledger changes under real PostgreSQL audit and commit failures.
+  Management reporting exposes grouped counts through a separate read grant.
+- A loopback Nginx rehearsal verified login throttling, isolation between peer
+  IPs, and forwarded-header replacement. Production TLS, proxy topology, and
+  owner-approved visibility and retention remain deployment decisions.
+- Strict pip-audit 2.10.1 refreshes for Linux and all 44 locked external
+  packages reported no known vulnerabilities.
 
 ## Findings and fixes
 
@@ -94,8 +113,8 @@ production debug error responses are disabled by the application factory.
 
 ## Audit completeness
 
-`tests/users/test_audit_completeness.py` executes each of the 42 registered
-mutating HTTP operations and asserts one committed success event with matching
+`tests/users/test_audit_completeness.py` exercised 42 registered
+mutating HTTP operations at the 2026-12-10 baseline. It asserts one committed success event with matching
 actor, entity, entity ID and client IP. Its executed operation set must equal
 the runtime mutation set; a new mutation cannot silently escape this check.
 
@@ -151,14 +170,13 @@ so Windows-only packages were queried as well.
 
 ## Remaining risks and boundaries
 
-- **Deployment blocker:** Docker is unavailable and only PostgreSQL 15.20 is
-  installed locally. PostgreSQL 17, container/base-image/OS vulnerability scans,
-  runtime isolation, release rehearsal and container backup/restore remain
-  P1.7/P6.5/P6.6. Production stack configuration still specifies PostgreSQL 17.
-- **Operational risk:** no per-IP login rate limit or chosen reverse proxy/TLS
-  deployment. Account lockout permits denial of service against known users;
-  large body/connection limits and trusted forwarded-header configuration
-  need deployment review. Backend remains loopback-bound by default.
+- **Deployment checks:** PostgreSQL 17.12 integration and local backup/restore
+  passed. The roadmap tracks Compose, image and OS scans, and production
+  topology under P1.7/P6.5/P6.6.
+- **Operational risk:** account lockout can be triggered against known users.
+  The loopback reference checks per-IP limits and trusted forwarded headers.
+  Production rate limits, large request handling and TLS depend on the
+  deployment topology. The backend binds to loopback by default.
 - **Owner decisions:** default roles and department visibility (Q17), audit
   retention (Q18), backup policy and future business workflows remain open.
   Existing permissions are global. No role policy, MFA requirement, customer
@@ -167,9 +185,7 @@ so Windows-only packages were queried as well.
   external archive or cryptographic signing is implemented. Restrict DB access
   and operator log access; retention scheduling requires the owner's period.
 - **Review scope:** no external penetration test, exhaustive timing proof,
-  external secret-history scan or production load test was performed. The
-  existing catalog persistence/HTTP import coupling remains technical debt;
-  it did not create an additional cross-module write or permission bypass.
+  external secret-history scan or production load test was performed.
 
 ## Verification
 
@@ -182,5 +198,4 @@ was stopped. Ruff lint/format (78 files), lockfile and whitespace checks passed.
 No schema/revision or README change; nothing staged or committed by the agent.
 
 The [roadmap session log](../BACKEND_ROADMAP.md#session-log) records the focused
-checks and before-fix failures too. P6.3 API documentation and P6.5 deployment
-review remain separate tasks; this local completion does not close their gates.
+checks, before-fix failures, and newer API and deployment verification.

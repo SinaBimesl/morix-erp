@@ -6,7 +6,15 @@ from sqlalchemy import Connection, create_engine, pool
 # Import model modules here as they are added so autogenerate can see them.
 import app.core.audit  # noqa: F401
 import app.modules.catalog.models  # noqa: F401
+import app.modules.customers.models  # noqa: F401
+import app.modules.inventory.models  # noqa: F401
+import app.modules.maintenance.models  # noqa: F401
+import app.modules.production.models  # noqa: F401
+import app.modules.purchasing.models  # noqa: F401
+import app.modules.repairs.models  # noqa: F401
+import app.modules.sales.models  # noqa: F401
 import app.modules.users.models  # noqa: F401
+import app.modules.warranty.models  # noqa: F401
 from app.core.config import get_settings
 from app.core.db import Base, UTCDateTime
 

@@ -7,43 +7,25 @@ deactivate them instead.
 """
 
 import uuid
-from collections.abc import Callable, Iterator, Mapping, Sequence
-from dataclasses import dataclass, field
+from collections.abc import Callable, Iterator, Sequence
 from datetime import datetime
 from itertools import chain
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query, Request, status
 from pydantic import Field
-from sqlalchemy import Boolean, ForeignKey, String, exists, select
-from sqlalchemy.orm import InstrumentedAttribute, Mapped, Session, declared_attr, mapped_column
+from sqlalchemy import exists, select
+from sqlalchemy.orm import InstrumentedAttribute, Session
 
 from app.core import audit
 from app.core.crud import changes, check_parent, client_ip, flush_or_conflict, get_or_404
-from app.core.db import SessionDep, TimestampMixin
+from app.core.db import SessionDep
 from app.core.errors import conflict
 from app.core.locks import transaction_lock
 from app.core.openapi import error_response, unprocessable_response
 from app.core.schemas import Code, Name, ReadModel, WriteModel
+from app.modules.catalog.models import ReferenceMixin
 from app.modules.users.deps import Auth, permission_responses, require
-
-
-class ReferenceMixin(TimestampMixin):
-    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
-    code: Mapped[str] = mapped_column(String(50), unique=True)
-    name: Mapped[str] = mapped_column(String(200))
-    # The label in the source document (Persian), kept for display.
-    name_fa: Mapped[str | None] = mapped_column(String(200))
-    sort_order: Mapped[int] = mapped_column(default=0)
-    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
-
-    @declared_attr
-    def parent_id(cls) -> Mapped[uuid.UUID | None]:
-        return mapped_column(
-            ForeignKey(f"{cls.__tablename__}.id", ondelete="RESTRICT"),  # type: ignore[attr-defined]
-            index=True,
-        )
-
 
 SortOrder = Annotated[int, Field(ge=0, le=100_000)]
 
@@ -260,61 +242,3 @@ def reference_router(
         flush_or_conflict(session, f"{label} is in use; deactivate it instead")
 
     return router
-
-
-# --- seeding --------------------------------------------------------------------
-
-
-@dataclass(frozen=True)
-class Seed:
-    """One row to seed, with its children. `extra` sets list-specific columns."""
-
-    code: str
-    name: str
-    name_fa: str | None = None
-    children: tuple["Seed", ...] = ()
-    extra: Mapping[str, Any] = field(default_factory=dict)
-
-
-def seed_tree(
-    session: Session,
-    model: type[ReferenceMixin],
-    entity: str,
-    seeds: Sequence[Seed],
-    common: Mapping[str, Any] | None = None,
-) -> list[str]:
-    """Create the rows whose code does not exist yet; return the codes created.
-
-    Existing rows are never changed, so a re-run cannot undo edits made through
-    the API. Siblings are ordered as listed. `common` sets columns on every row.
-    """
-    existing = {code: row_id for code, row_id in session.execute(select(model.code, model.id))}
-    created: list[str] = []
-
-    def add(seeds: Sequence[Seed], parent_id: uuid.UUID | None) -> None:
-        for position, seed in enumerate(seeds):
-            if seed.code not in existing:
-                row = model(
-                    code=seed.code,
-                    name=seed.name,
-                    name_fa=seed.name_fa,
-                    parent_id=parent_id,
-                    sort_order=position,
-                    **(common or {}),
-                    **seed.extra,
-                )
-                session.add(row)
-                session.flush()
-                existing[seed.code] = row.id
-                created.append(seed.code)
-                audit.record(
-                    session,
-                    f"{entity}.created",
-                    entity_type=entity,
-                    entity_id=row.id,
-                    details={"code": seed.code, "via": "seed"},
-                )
-            add(seed.children, existing[seed.code])
-
-    add(seeds, None)
-    return created

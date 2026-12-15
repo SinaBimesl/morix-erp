@@ -153,6 +153,8 @@ These are facts about the existing code, not about the business:
 - User Manager accounts are staff accounts. That matches C7, which rules out
   customer accounts.
 - AuditEvent is available to every module.
+- [BACKEND_DESIGN.md](BACKEND_DESIGN.md) describes the operational contexts,
+  their interfaces, and the assumptions used for internal records.
 
 ## 6. Modelling constraints
 

@@ -33,6 +33,7 @@ LISTS = [
     CatalogList("/maintenance-tasks", "maintenance_task", _with_equipment_type),
     CatalogList("/supplies", "supply"),
     CatalogList("/contact-channels", "contact_channel"),
+    CatalogList("/warranty-categories", "warranty_category"),
 ]
 by_path = pytest.mark.parametrize("lst", LISTS, ids=[lst.path.strip("/") for lst in LISTS])
 

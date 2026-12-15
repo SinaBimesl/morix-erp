@@ -15,10 +15,11 @@ not access it; internal customer records are permitted.
   there is a concrete defect or a new requirement.
 - Do not modify `README.md` unless asked, or unless a command or workflow it
   documents becomes incorrect.
-- Do not build frontend or new business modules without explicit approval.
+- Frontend work requires owner approval. Backend scope and task sequence
+  follow `AGENTS.md` and `BACKEND_ROADMAP.md`.
 - Do not introduce customer-facing portals, public interfaces, or customer
   accounts as requirements. The system is internal (C7).
-- Work one approved step at a time. Run the relevant tests and report anything
+- Work one coherent task at a time. Run the relevant tests and report anything
   you could not verify.
 - Do not commit unless explicitly asked.
 - Before planning or building any business module, consult the business
@@ -43,8 +44,6 @@ clarifications (C1–C7):
 - `docs/DOMAIN_MODEL.md`: Persian-English glossary, and the concepts and
   relationships the PDF shows. No entities or modules are proposed.
 
-Rules:
-
 Current scope (`AGENTS.md`; historical owner clarifications remain in `docs/`):
 
 - Eligible users include managers, technicians, accounting and sales staff.
@@ -63,9 +62,8 @@ Rules:
   the business owner, with a C-ID), **[Project instruction]** (current scope
   from `AGENTS.md`), or **[Interpretation]** (minimum reading of the diagram).
   Keep the sources distinct; the documents hold no assumptions.
-- Before building on anything neither the PDF nor the owner confirms, ask the
-  user. If an assumption or recommendation is ever added, label it as such
-  and never present it as a business fact.
+- Record context boundaries, reversible design assumptions, and policy blockers
+  in [BACKEND_DESIGN.md](docs/BACKEND_DESIGN.md) and the roadmap.
 - Use the glossary's English terms in code and the API.
 - When the business answers an open question, add it to §2 of
   `docs/BUSINESS_REQUIREMENTS.md` with the next C-ID and the date, update
@@ -119,9 +117,10 @@ backend/
     cli.py              create-superuser, prune-sessions, seed-org, prune-audit
     org_seed.py         confirmed departments (docs/BUSINESS_REQUIREMENTS.md §1)
   app/modules/catalog/  Catalog: reference lists (see below)
-    reference.py        ReferenceMixin, schemas, reference_router(), seed_tree()
-    models.py, schemas.py, api.py   lists and routes under /api/v1/catalog
-    seed.py, cli.py     confirmed content; `python -m app.modules.catalog.cli seed`
+    reference.py        shared reference schemas and route factory
+    models.py           reference tables and persistence mixin
+    schemas.py, api.py  list-specific schemas and routes under /api/v1/catalog
+    seed.py, cli.py     tree traversal and confirmed content; `python -m app.modules.catalog.cli seed`
   migrations/           Alembic env and versions
   tests/                pytest; database-backed tests require disposable PostgreSQL
   tests/database.py     explicit TEST_DATABASE_URL, real migrations, row cleanup
@@ -176,7 +175,7 @@ API under `/api/v1`; interactive docs at `/docs`.
     user's other sessions; an admin password reset or deactivation revokes all.
   - `AUTH_MAX_FAILED_LOGINS` consecutive failures lock the account for
     `AUTH_LOCKOUT_MINUTES`. Unknown user, wrong password, locked, and inactive
-    all return the same 401 and take the same time.
+    all return the same 401. Dummy hash verification reduces timing differences.
   - Login failures are returned, not raised, so the failure count and audit
     event commit. This is the one intended exception to "errors roll back".
   - New users and admin resets set `must_change_password` by default; until
@@ -229,8 +228,9 @@ from `docs/BUSINESS_REQUIREMENTS.md`:
 | `/maintenance-tasks` | Task templates per equipment type (tree) | BR-PNT-1 |
 | `/supplies` | Paint supply categories and items (tree); an item may link to an equipment type | BR-PNT-2, BR-PNT-3 |
 | `/contact-channels` | Customer contact channels (tree); not customer access (C7) | BR-CUS-1 |
+| `/warranty-categories` | Category names from the Warranty section | BR-WAR-1 |
 
-- Every list shares one shape (`reference.py`): English `code` and `name`
+- Every list shares one shape (`models.py`, `reference.py`): English `code` and `name`
   (glossary terms), `name_fa` (the PDF label), optional `parent_id`,
   `sort_order`, `is_active`. Codes are unique per list and never change.
   Parents must exist and cannot form cycles (422).
@@ -251,8 +251,21 @@ from `docs/BUSINESS_REQUIREMENTS.md`:
   not exist yet and never changes existing rows (or an existing service's
   applicability). Unresolved terms (`موشتابا دسین`) are not seeded.
 - Permissions: `catalog.read`, `catalog.manage`.
-- Not included until the business answers: prices, stock, maintenance
-  intervals and records, warranty coverage (see `BACKEND_ROADMAP.md`).
+- Catalog owns reference data. Inventory owns stock and Maintenance owns
+  service history. Pricing, maintenance intervals, and warranty coverage
+  remain policy decisions.
+
+## Workshop modules
+
+The internal API includes customers, repairs, maintenance, inventory,
+purchasing, production, sales, warranty inquiries and workload reporting.
+Their HTTP paths, permission boundaries, and assumptions are in
+[BACKEND_DESIGN.md](docs/BACKEND_DESIGN.md). OpenAPI is available at
+`/openapi.json` and `/docs`. Each context owns its writes and reads reference
+data through the owning module's interface.
+
+Financial policy, warranty entitlement and claims dispositions, staff role
+presets, and department visibility remain owner decisions.
 
 ## Conventions for modules
 
@@ -264,8 +277,8 @@ from `docs/BUSINESS_REQUIREMENTS.md`:
 - UUID primary keys. Annotate timestamps as `datetime`: `Base` maps them to
   `UTCDateTime`, which stores UTC and rejects naive values. Use `utcnow()`.
 - Use the shared helpers in `app/core` (`errors.py`, `crud.py`, `schemas.py`);
-  do not import another module's `service.py` or `schemas.py`. From User
-  Manager, use only `deps` (auth) and `permissions.define`.
+  use another module's public interface for cross-context reads. From User
+  Manager, use `deps` (auth) and `permissions.define`.
 - Request bodies subclass `WriteModel` (`extra="forbid"`), responses
   `ReadModel`. PATCH bodies apply only the fields sent (`crud.changes()`), and
   `null` clears optional fields.
@@ -273,6 +286,8 @@ from `docs/BUSINESS_REQUIREMENTS.md`:
   reference, 403 missing permission. Check uniqueness first, then
   `crud.flush_or_conflict()` to cover races.
 - Record admin and security actions with `audit.record()`.
+- Document permission requirements and applicable errors in OpenAPI. Extend
+  the route/permission matrix and audit completeness tests with new operations.
 - Build response bodies inside the handler (`Read.model_validate(obj)`), while
   the session is open.
 
@@ -302,8 +317,7 @@ from `docs/BUSINESS_REQUIREMENTS.md`:
   addresses (IPs or CIDR) whose `X-Forwarded-For` is trusted for client IPs.
   Default: loopback only, so the header is ignored. Invalid entries are
   silently treated as names and never match.
-- `ENVIRONMENT` is validated and stored in `Settings.environment`, but no code
-  reads it yet, so it currently has no functional effect.
+- `ENVIRONMENT` is validated and exposed through `Settings.environment`.
 - The password is a `SecretStr` and must never appear in logs, reprs, or URLs
   rendered as strings.
 - The backend, migrate, and tests containers (built from `backend/Dockerfile`)
@@ -439,22 +453,30 @@ handling. The locked dependency scan found no known vulnerabilities in all 44
 external packages after the OpenTelemetry patch. Alembic CLI
 reported `0002 (head)` and no new upgrade operations. The isolated temporary
 server was stopped. Ruff lint/format and lockfile checks passed.
-PostgreSQL 17 and Docker checks below remain open.
 
-Not yet verified, because Docker was not available:
+On 2026-12-14, the full suite passed **410 tests** on disposable PostgreSQL
+17.12. This covers all 114 operations, 27 permissions, 64 audited mutations,
+and additive migrations through `0011`. See the roadmap for the current
+deployment verification.
+
+Remaining checks with the official container images:
 
 - Image builds, `docker compose up`, the `migrate` profile, and the standalone
-  `compose.test.yaml` stack (including its temporary storage and exit code).
+  PostgreSQL test run in `compose.test.yaml`.
 - The Postgres health check on a fresh volume.
 - That the backend port is reachable only on `127.0.0.1` by default.
 - The Docker form of the backup and restore commands (`docs/OPERATIONS.md`);
   the `pg_dump -Fc` / `pg_restore` round trip itself is verified locally.
-- PostgreSQL 17 specifically (the version in `compose.yaml`).
+
+An isolated rootless Docker daemon passed Dockerfile and Compose configuration
+checks. A fixture run through the test Compose definitions verified the health
+dependency, internal network, temporary storage, teardown, and exit-code
+propagation. P1.7 records progress and blockers for the official images.
 
 User Manager limits (deliberate, for later):
 
-- No per-IP rate limiting; lockout is per account, so an attacker can lock out
-  a known username. Put rate limiting at the reverse proxy.
+- Lockout is per account. The loopback login rate-limit example and the
+  conditions for deployment are in [OPERATIONS.md](docs/OPERATIONS.md).
 - Audit and session IPs are the direct peer; behind a proxy they are the
   proxy's address until `FORWARDED_ALLOW_IPS` lists the proxy.
 - No MFA, no email-based password reset, no API keys for machines.

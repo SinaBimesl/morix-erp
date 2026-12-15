@@ -1,6 +1,7 @@
 """Every registered HTTP mutation has a persisted, correctly attributed event."""
 
 import json
+import uuid
 from typing import Any
 
 from fastapi.testclient import TestClient
@@ -146,6 +147,7 @@ def test_every_mutating_operation_records_a_safe_audit_event(
         ("maintenance-tasks", "maintenance_task"),
         ("supplies", "supply"),
         ("contact-channels", "contact_channel"),
+        ("warranty-categories", "warranty_category"),
     )
     rows = {}
     for resource, entity in catalog:
@@ -188,6 +190,7 @@ def test_every_mutating_operation_records_a_safe_audit_event(
         "repair-item-types",
         "product-categories",
         "contact-channels",
+        "warranty-categories",
     ):
         entity = dict(catalog)[resource]
         call(
@@ -207,6 +210,215 @@ def test_every_mutating_operation_records_a_safe_audit_event(
         path=f"{prefix}/roles/{role['id']}",
         status=204,
         entity_id=role["id"],
+    )
+
+    customer = call(
+        "POST",
+        f"{prefix}/customers",
+        "customer.created",
+        "customer",
+        status=201,
+        body={
+            "display_name": "Private customer name",
+            "phone": "+989123456789",
+            "email": "private-customer@example.com",
+        },
+    )
+    item_type = client.post(
+        f"{prefix}/catalog/repair-item-types", json={"code": "repair-item", "name": "Repair item"}
+    ).json()
+    repair = call(
+        "POST",
+        f"{prefix}/repair-orders",
+        "repair_order.created",
+        "repair_order",
+        status=201,
+        body={
+            "customer_id": customer["id"],
+            "item_type_id": item_type["id"],
+            "item_description": "Guitar",
+            "reported_issue": "Private repair notes",
+        },
+    )
+    call(
+        "PATCH",
+        f"{prefix}/repair-orders/{{order_id}}",
+        "repair_order.updated",
+        "repair_order",
+        path=f"{prefix}/repair-orders/{repair['id']}",
+        body={"status": "in_progress"},
+    )
+    product = client.post(
+        f"{prefix}/catalog/product-categories", json={"code": "part", "name": "Part"}
+    ).json()
+    sale = call(
+        "POST",
+        f"{prefix}/sales-orders",
+        "sales_order.created",
+        "sales_order",
+        body={
+            "customer_id": customer["id"],
+            "notes": "Private sales notes",
+            "lines": [{"product_id": product["id"], "quantity": 2}],
+        },
+        status=201,
+    )
+    call(
+        "PATCH",
+        f"{prefix}/sales-orders/{{order_id}}",
+        "sales_order.status_changed",
+        "sales_order",
+        path=f"{prefix}/sales-orders/{sale['id']}",
+        body={"status": "fulfilled"},
+    )
+    category = client.post(
+        f"{prefix}/catalog/warranty-categories", json={"code": "guitar", "name": "Guitar"}
+    ).json()
+    inquiry = call(
+        "POST",
+        f"{prefix}/warranty-inquiries",
+        "warranty_inquiry.created",
+        "warranty_inquiry",
+        body={
+            "customer_id": customer["id"],
+            "category_id": category["id"],
+            "summary": "Private warranty question",
+        },
+        status=201,
+    )
+    call(
+        "PATCH",
+        f"{prefix}/warranty-inquiries/{{inquiry_id}}",
+        "warranty_inquiry.updated",
+        "warranty_inquiry",
+        path=f"{prefix}/warranty-inquiries/{inquiry['id']}",
+        body={"is_archived": True},
+    )
+    call(
+        "PATCH",
+        f"{prefix}/customers/{{customer_id}}",
+        "customer.updated",
+        "customer",
+        path=f"{prefix}/customers/{customer['id']}",
+        body={"is_active": False},
+    )
+
+    equipment_type = client.post(
+        f"{prefix}/catalog/equipment-types", json={"code": "compressor", "name": "Compressor"}
+    ).json()
+    task = client.post(
+        f"{prefix}/catalog/maintenance-tasks",
+        json={"code": "oil-check", "name": "Oil check", "equipment_type_id": equipment_type["id"]},
+    ).json()
+    equipment = call(
+        "POST",
+        f"{prefix}/equipment",
+        "equipment.created",
+        "equipment",
+        status=201,
+        body={
+            "code": "compressor-a",
+            "name": "Compressor A",
+            "equipment_type_id": equipment_type["id"],
+        },
+    )
+    call(
+        "PATCH",
+        f"{prefix}/equipment/{{equipment_id}}",
+        "equipment.updated",
+        "equipment",
+        path=f"{prefix}/equipment/{equipment['id']}",
+        body={"name": "Compressor B"},
+    )
+    call(
+        "POST",
+        f"{prefix}/equipment/{{equipment_id}}/maintenance",
+        "maintenance_entry.created",
+        "maintenance_entry",
+        path=f"{prefix}/equipment/{equipment['id']}/maintenance",
+        status=201,
+        body={"task_id": task["id"], "notes": "Private maintenance notes"},
+    )
+
+    supply = client.post(
+        f"{prefix}/catalog/supplies", json={"code": "clear-coat", "name": "Clear coat"}
+    ).json()
+    stock = call(
+        "POST",
+        f"{prefix}/inventory/items",
+        "stock_item.created",
+        "stock_item",
+        status=201,
+        body={"supply_id": supply["id"], "unit": "litre"},
+    )
+    call(
+        "POST",
+        f"{prefix}/inventory/items/{{item_id}}/movements",
+        "stock_movement.posted",
+        "stock_movement",
+        path=f"{prefix}/inventory/items/{stock['id']}/movements",
+        body={"request_id": str(uuid.uuid4()), "delta": "2.5", "reason": "Private stock notes"},
+        status=201,
+    )
+
+    requested = call(
+        "POST",
+        f"{prefix}/purchase-requests",
+        "purchase_request.created",
+        "purchase_request",
+        body={
+            "notes": "Private purchasing notes",
+            "lines": [{"supply_id": supply["id"], "quantity": "3", "unit": "litre"}],
+        },
+        status=201,
+    )
+    purchase = call(
+        "POST",
+        f"{prefix}/purchase-requests/{{request_id}}/order",
+        "purchase_order.created",
+        "purchase_order",
+        path=f"{prefix}/purchase-requests/{requested['id']}/order",
+        body={"supplier_name": "Supplier"},
+        status=201,
+    )
+    call(
+        "PATCH",
+        f"{prefix}/purchase-orders/{{order_id}}",
+        "purchase_order.status_changed",
+        "purchase_order",
+        path=f"{prefix}/purchase-orders/{purchase['id']}",
+        body={"status": "received"},
+    )
+    pending = client.post(
+        f"{prefix}/purchase-requests",
+        json={"lines": [{"supply_id": supply["id"], "quantity": "1", "unit": "litre"}]},
+    ).json()
+    call(
+        "POST",
+        f"{prefix}/purchase-requests/{{request_id}}/cancel",
+        "purchase_request.cancelled",
+        "purchase_request",
+        path=f"{prefix}/purchase-requests/{pending['id']}/cancel",
+    )
+
+    amplifier = client.post(
+        f"{prefix}/catalog/product-categories", json={"code": "amplifier", "name": "Amplifier"}
+    ).json()
+    production = call(
+        "POST",
+        f"{prefix}/production-orders",
+        "production_order.created",
+        "production_order",
+        body={"product_id": amplifier["id"], "quantity": 3, "notes": "Private production notes"},
+        status=201,
+    )
+    call(
+        "PATCH",
+        f"{prefix}/production-orders/{{order_id}}",
+        "production_order.progress_recorded",
+        "production_order",
+        path=f"{prefix}/production-orders/{production['id']}",
+        body={"status": "in_progress", "completed_quantity": 1},
     )
 
     actor = user["id"]
@@ -251,6 +463,16 @@ def test_every_mutating_operation_records_a_safe_audit_event(
         "replacement password",
         "changed password",
         login["access_token"],
+        "Private customer name",
+        "Private repair notes",
+        "Private maintenance notes",
+        "Private stock notes",
+        "Private purchasing notes",
+        "Private production notes",
+        "Private sales notes",
+        "Private warranty question",
+        "+989123456789",
+        "private-customer@example.com",
         admin.token,
     ):
         assert secret not in details

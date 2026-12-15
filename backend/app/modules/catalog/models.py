@@ -2,11 +2,27 @@
 
 import uuid
 
-from sqlalchemy import ForeignKey
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy import Boolean, ForeignKey, String
+from sqlalchemy.orm import Mapped, declared_attr, mapped_column, relationship
 
-from app.core.db import Base
-from app.modules.catalog.reference import ReferenceMixin
+from app.core.db import Base, TimestampMixin
+
+
+class ReferenceMixin(TimestampMixin):
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    code: Mapped[str] = mapped_column(String(50), unique=True)
+    name: Mapped[str] = mapped_column(String(200))
+    # The label in the source document (Persian), kept for display.
+    name_fa: Mapped[str | None] = mapped_column(String(200))
+    sort_order: Mapped[int] = mapped_column(default=0)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+    @declared_attr
+    def parent_id(cls) -> Mapped[uuid.UUID | None]:
+        return mapped_column(
+            ForeignKey(f"{cls.__tablename__}.id", ondelete="RESTRICT"),  # type: ignore[attr-defined]
+            index=True,
+        )
 
 
 class ProductCategory(ReferenceMixin, Base):
@@ -87,3 +103,9 @@ class ContactChannel(ReferenceMixin, Base):
     the system (C7)."""
 
     __tablename__ = "contact_channels"
+
+
+class WarrantyCategory(ReferenceMixin, Base):
+    """Category named in the Warranty section (BR-WAR-1)."""
+
+    __tablename__ = "warranty_categories"

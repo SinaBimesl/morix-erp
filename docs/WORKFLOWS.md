@@ -9,6 +9,9 @@ and the clarifications are listed in
 [§2 there](BUSINESS_REQUIREMENTS.md#2-owner-confirmed-clarifications).
 Concepts are in [DOMAIN_MODEL.md](DOMAIN_MODEL.md).
 
+Implemented workflows and their design assumptions are recorded separately in
+[BACKEND_DESIGN.md](BACKEND_DESIGN.md).
+
 ## Summary
 
 **[PDF]** The PDF is a set of hierarchies. It contains **no process flows**:

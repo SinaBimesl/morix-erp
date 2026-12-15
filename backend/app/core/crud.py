@@ -6,17 +6,19 @@ from typing import Any
 
 from fastapi import Request
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import Select, func, literal, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import InstrumentedAttribute, Session
 
 from app.core.db import Base
 from app.core.errors import conflict, not_found, unprocessable
 from app.core.locks import transaction_lock
 
 
-def get_or_404[M: Base](session: Session, model: type[M], obj_id: uuid.UUID, what: str) -> M:
-    obj = session.get(model, obj_id)
+def get_or_404[M: Base](
+    session: Session, model: type[M], obj_id: uuid.UUID, what: str, *, for_update: bool = False
+) -> M:
+    obj = session.get(model, obj_id, with_for_update=True if for_update else None)
     if obj is None:
         raise not_found(what)
     return obj
@@ -45,6 +47,12 @@ def changes(data: BaseModel, required: Iterable[str] = ()) -> dict[str, Any]:
 def count(session: Session, stmt: Any) -> int:
     """Total rows a select would return, ignoring its ordering and paging."""
     return session.scalar(select(func.count()).select_from(stmt.order_by(None).subquery())) or 0
+
+
+def grouped_status_counts(
+    source: str, column: InstrumentedAttribute[str]
+) -> Select[tuple[str, str, int]]:
+    return select(literal(source), column, func.count()).group_by(column)
 
 
 def client_ip(request: Request) -> str | None:

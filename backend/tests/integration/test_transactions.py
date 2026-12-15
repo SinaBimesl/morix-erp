@@ -1,5 +1,6 @@
 """Atomicity across real handlers, auth, business tables and the shared audit log."""
 
+import uuid
 from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any
@@ -42,6 +43,10 @@ CASES = (
     "user-roles",
     "user-reset",
     "repair-replace",
+    "repair-intake",
+    "stock-movement",
+    "purchase-issue",
+    "sale-order",
     "auth-login-failed",
     "auth-change-password",
 )
@@ -126,6 +131,46 @@ def mutation(request: pytest.FixtureRequest, admin: Account, staff: Staff) -> Mu
         assert client.put(path, json={"item_type_ids": [items[0]["id"]]}).status_code == 200
         method, body = "PUT", {"item_type_ids": [items[1]["id"]]}
         action, tables = "repair_service.item_types_set", {"repair_service_item_types"}
+    elif case == "repair-intake":
+        customer = post(client, f"{API}/customers", display_name="Repair contact")
+        item = post(client, f"{CATALOG}/repair-item-types", code="repair-item", name="Repair item")
+        service = post(client, f"{CATALOG}/repair-services", code="atomic", name="Atomic service")
+        applies = f"{CATALOG}/repair-services/{service['id']}/item-types"
+        assert client.put(applies, json={"item_type_ids": [item["id"]]}).status_code == 200
+        path, status = f"{API}/repair-orders", 201
+        body = {
+            "customer_id": customer["id"],
+            "item_type_id": item["id"],
+            "service_ids": [service["id"]],
+            "item_description": "Guitar",
+            "reported_issue": "Setup",
+        }
+        action, tables = "repair_order.created", {"repair_orders", "repair_order_services"}
+    elif case == "stock-movement":
+        supply = post(client, f"{CATALOG}/supplies", code="paint", name="Paint")
+        item = post(client, f"{API}/inventory/items", supply_id=supply["id"], unit="litre")
+        path, status = f"{API}/inventory/items/{item['id']}/movements", 201
+        body = {"request_id": str(uuid.uuid4()), "delta": "2.5", "reason": "Delivery"}
+        action, tables = "stock_movement.posted", {"stock_items", "stock_movements"}
+    elif case == "purchase-issue":
+        supply = post(client, f"{CATALOG}/supplies", code="paint", name="Paint")
+        requested = post(
+            client,
+            f"{API}/purchase-requests",
+            lines=[{"supply_id": supply["id"], "quantity": "10", "unit": "litre"}],
+        )
+        path, status = f"{API}/purchase-requests/{requested['id']}/order", 201
+        body = {"supplier_name": "A supplier"}
+        action, tables = "purchase_order.created", {"purchase_requests", "purchase_orders"}
+    elif case == "sale-order":
+        customer = post(client, f"{API}/customers", display_name="Sales contact")
+        product = post(client, f"{CATALOG}/product-categories", code="amp", name="Amplifier")
+        path, status = f"{API}/sales-orders", 201
+        body = {
+            "customer_id": customer["id"],
+            "lines": [{"product_id": product["id"], "quantity": 3}],
+        }
+        action, tables = "sales_order.created", {"sales_orders", "sales_order_lines"}
     elif case == "auth-login-failed":
         path, status, actor = f"{API}/auth/login", 401, staff.user_id
         body = {"username": "catalog.staff", "password": "wrong password"}

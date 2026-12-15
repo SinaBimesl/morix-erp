@@ -2,6 +2,10 @@ from typing import Annotated
 
 from fastapi import Query
 from pydantic import BaseModel, Field
+from sqlalchemy import Select
+from sqlalchemy.orm import Session
+
+from app.core.crud import count
 
 
 class PageParams(BaseModel):
@@ -21,3 +25,15 @@ class Page[T](BaseModel):
     total: int = Field(description="Number of rows matching the filters before pagination.")
     limit: int = Field(description="Requested maximum page size, including the default.")
     offset: int = Field(description="Requested number of matching rows to skip.")
+
+
+def paginate[T: BaseModel](
+    session: Session, stmt: Select, page: PageParams, schema: type[T]
+) -> Page[T]:
+    rows = session.scalars(stmt.limit(page.limit).offset(page.offset))
+    return Page(
+        items=[schema.model_validate(row) for row in rows],
+        total=count(session, stmt),
+        limit=page.limit,
+        offset=page.offset,
+    )

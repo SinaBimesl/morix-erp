@@ -4,9 +4,9 @@ Running MorixERP after deployment: backups, restore, and scheduled
 maintenance. Installation and the release procedure (back up → build →
 review SQL → migrate → start) are in `README.md`.
 
-Each section says what has been verified. "Verified locally" means run on
-PostgreSQL 15 with the same client tools and flags, without Docker. The Docker
-form of each command has not been run yet (`BACKEND_ROADMAP.md` P1.7, P6.5).
+Each section says what has been verified. Local PostgreSQL rehearsals have
+used PostgreSQL 15 and 17 with the same client flags. Consult P1.7/P6.5 for
+Compose verification.
 
 ## Backup
 
@@ -24,6 +24,11 @@ restored into an empty database. After the restore:
 - `alembic current` reported the head revision;
 - the API, running against the restored database, logged the superuser in;
 - the API served all departments, catalog rows and audit events.
+
+Reverified on PostgreSQL 17.12 on 2026-12-14. A backup at revision `0002`
+was restored in a disposable database and upgraded to `0011`. Alembic
+reported no drift. A real uvicorn process read database readiness, signed
+in the restored superuser, and served customer and reporting operations.
 
 ## Restore
 
@@ -89,3 +94,26 @@ still needs deployment controls; see [SECURITY_REVIEW.md](SECURITY_REVIEW.md).
 Set `FORWARDED_ALLOW_IPS` in `.env` to the proxy's address as the backend
 container sees it (see `.env.example`). Otherwise audit and session records
 show the proxy's address instead of the client's.
+
+## Login rate limit
+
+[The Nginx example](nginx-login.conf) is a loopback-only reference configuration
+for an Nginx instance directly receiving client connections. Include the file
+in Nginx's `http` block, then run `nginx -t`. It proxies to the backend at
+`127.0.0.1:8000` and listens on `127.0.0.1:8080`. It starts with ten login
+requests per minute per peer IP and a burst of five excess requests. A rejected
+request receives HTTP 429 with a JSON detail and an edge-generated
+`X-Request-ID`. The backend still applies its account lockout.
+See the [Nginx request limit module](https://nginx.org/en/docs/http/ngx_http_limit_req_module.html).
+
+Verified with Nginx 1.30.9 and uvicorn on loopback. A burst produced 429 with
+the expected JSON and request ID. A second peer could still log in, client
+headers could not rotate the first peer's bucket, and liveness stayed
+available. The second peer's IP was recorded in the login audit event.
+
+The sample overwrites the forwarded IP header with the connection peer. Match
+`FORWARDED_ALLOW_IPS` to the actual edge addresses seen by the backend. Before
+production activation, verify trusted hops, TLS termination and burst settings
+for shared workshop IPs. Keep the upstream accessible only through the intended
+edge and trusted local operators. A proxy-generated 429 does not reach the
+application and has no application audit event.

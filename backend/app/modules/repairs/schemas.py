@@ -1,0 +1,38 @@
+import uuid
+from datetime import datetime
+from typing import Annotated
+
+from pydantic import Field, StringConstraints
+
+from app.core.schemas import Name, ReadModel, WriteModel
+from app.modules.repairs.models import RepairStatus
+
+Issue = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
+Services = Annotated[list[uuid.UUID], Field(max_length=100)]
+
+
+class RepairCreate(WriteModel):
+    customer_id: uuid.UUID
+    item_type_id: uuid.UUID
+    item_description: Name
+    reported_issue: Issue
+    service_ids: Services = Field(default_factory=list)
+
+
+class RepairUpdate(WriteModel):
+    item_description: Name | None = None
+    reported_issue: Issue | None = None
+    service_ids: Services | None = None
+    status: RepairStatus | None = None
+
+
+class RepairRead(ReadModel):
+    id: uuid.UUID
+    customer_id: uuid.UUID
+    item_type_id: uuid.UUID
+    item_description: str
+    reported_issue: str
+    service_ids: list[uuid.UUID]
+    status: RepairStatus
+    created_at: datetime
+    updated_at: datetime

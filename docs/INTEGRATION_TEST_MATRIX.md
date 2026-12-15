@@ -1,9 +1,8 @@
 # Implemented backend integration coverage
 
-P6.1 covers the implemented Core, User Manager and catalog. Phase 3 business
-modules do not exist yet; their workflows must extend this matrix when their
-business rules are confirmed. No new role policy or department visibility rule
-is assumed here. The permissions in test roles are technical test fixtures.
+P6.1 covers Core, User Manager, catalog, and the operational modules recorded
+in [BACKEND_DESIGN.md](BACKEND_DESIGN.md). The permissions in test roles are
+technical fixtures. Role presets and department visibility remain owner policy.
 
 ## Boundaries and use cases
 
@@ -15,11 +14,8 @@ is assumed here. The permissions in test roles are technical test fixtures.
 | Core + User Manager | `/api/v1/audit-events` | Core owns persistence; User Manager exposes the permission-protected read API for events from every module. |
 | Catalog | `/api/v1/catalog/*`, catalog seed CLI | Own reference trees, repair applicability, equipment/task/supply links; use shared auth, transactions and audit. All catalog foreign keys currently stay within catalog. |
 
-These are the existing interfaces, rather than a new module design. The known
-`catalog.models` → `catalog.reference` dependency still mixes persistence with
-HTTP/auth imports. Separating that dependency remains a targeted architectural
-follow-up; tests here do not certify import boundaries. No new cross-module
-writes or production interfaces are introduced.
+The [backend design](BACKEND_DESIGN.md) records the current module boundaries.
+Catalog ORM models and seeding can load independently of the router.
 
 ## Matrix
 
@@ -35,20 +31,28 @@ live in `tests/integration/`; existing rule coverage is retained.
 | Core request logging → authenticated requests | One ID/log entry, authenticated user, secret/query exclusion, unhandled/default/debug/custom/middleware/stream errors | `tests/test_request_log.py` |
 | PostgreSQL timeouts and auth locks | Actual statement/lock cancellation, concurrent login failure counts and one lock event | `tests/test_postgres.py`; connection settings in `tests/test_timeouts.py` |
 | User Manager auth and administration | Login, lockout, password policy, profile/user validation, escalation, last-superuser sequential protection, session revocation | `tests/users/test_auth.py`, `test_users.py`, `test_roles.py` |
-| User Manager → every protected route | All 62 permission-protected operations tested with no grants, each of 10 permissions independently, and superuser. All 62 also reject a pending password change. Exact matrix accounts for all 69 OpenAPI operations (62 permission + 4 authenticated auth + 3 public). | `tests/integration/test_permissions.py`; anonymous 401 guard in `tests/test_route_protection.py` |
+| User Manager → every protected route | All 107 permission-protected operations tested with no grants, each of 27 permissions independently, and superuser. All 107 reject a pending password change. The independent matrix matches all 114 OpenAPI operations and the runtime inventory. | `tests/integration/test_permissions.py`; anonymous 401 guard in `tests/test_route_protection.py` |
 | User Manager provisioning → organisation → catalog → audit | API-created department, team, role and staff; temporary-password gate; same session continues after password change; catalog write succeeds; unrelated users/org/audit reads denied; administrator reads catalog actor's event | `tests/integration/test_workflows.py::test_staff_onboarding_password_gate_organisation_and_catalog` |
 | Role changes → live catalog access | Editing, unassigning or deleting a role removes access on the next request without logging in again; read-only regrant permits reads, then manage regrant permits writes | `tests/integration/test_workflows.py::test_catalog_access_tracks_role_changes_without_relogin` |
 | Auth revocation → catalog | Logout, deactivation, password reset/change and expiry reject old-token reads and writes with 401; password-changing session remains usable | `tests/integration/test_workflows.py::test_session_revocation_reaches_catalog_reads_and_writes` |
 | Administration escalation → catalog | An admin without catalog grants cannot grant them, assign a stronger role, reset/deactivate a stronger user, strip or delete the stronger role; denied requests create no success audit events | `tests/integration/test_workflows.py::test_catalog_permissions_cannot_be_gained_through_user_administration` |
 | Organisation links and invariants | Department cycles/in-use deletion, user/department and team/member links, team name uniqueness and filters | `tests/users/test_org.py`; onboarding and transaction tests |
-| Every catalog list → shared auth/audit/validation | CRUD and create/update/delete audit actions for product categories, repair item types/services, equipment types, maintenance tasks, supplies and contact channels; 403/404/409/422 cases, immutable codes, subtree ordering/inactive filtering | `tests/catalog/test_reference_api.py`; all-list permission probes in `tests/integration/test_permissions.py` |
+| Every catalog list → shared auth/audit/validation | CRUD and create/update/delete audit actions for product categories, repair item types/services, equipment types, maintenance tasks, supplies, contact channels and warranty categories; 403/404/409/422 cases, immutable codes, subtree ordering/inactive filtering | `tests/catalog/test_reference_api.py`; all-list permission probes in `tests/integration/test_permissions.py` |
 | Catalog relationships | Repair applicability replacement/deduplication, deletion restrictions, equipment/task/supply links, task-parent equipment consistency | `tests/catalog/test_lists.py`; applicability replacement atomicity below |
 | CLI seed → migrated DB → API | Confirmed organisation/catalog content, idempotency, preserves edits/deactivation/applicability and unresolved terms; session/audit retention commands | `tests/users/test_org_seed.py`, `test_audit_and_cli.py`, `tests/catalog/test_seed.py` |
-| Business data + Core audit atomicity | 16 representative mutations across catalog CRUD, roles/permissions, departments, teams/members, user creation/roles/deactivation/password reset, repair applicability, password change and failed login. Each tested for success, a real PostgreSQL audit constraint failure, and a failure after flushing business data and valid audit rows during commit. Independent snapshots of all 17 tables prove complete rollback, including join rows and revoked sessions. | `tests/integration/test_transactions.py::test_business_changes_and_audit_are_atomic` |
-| Rejected catalog requests → Core transaction/audit | 403 permission denial, 404 missing entity, 409 duplicate/in-use entity, 422 cycle/unknown link/immutable field: all 17 tables unchanged, no partial supply edit or false success event | `tests/integration/test_rejections.py::test_rejected_catalog_mutations_preserve_all_data_and_audit` |
+| Business data + Core audit atomicity | 20 representative mutations, including stock balance and ledger posting, repair and sales order lines, purchase issuance, catalog and staff administration, password change and failed login. Each tested for success, a real PostgreSQL audit constraint failure, and a failure after flushing business data and valid audit rows during commit. Independent snapshots of all 32 tables prove complete rollback, including join rows and revoked sessions. | `tests/integration/test_transactions.py::test_business_changes_and_audit_are_atomic` |
+| Rejected catalog requests → Core transaction/audit | 403 permission denial, 404 missing entity, 409 duplicate/in-use entity, 422 cycle/unknown link/immutable field: all 32 tables unchanged, no partial supply edit or false success event | `tests/integration/test_rejections.py::test_rejected_catalog_mutations_preserve_all_data_and_audit` |
 | Catalog → persisted Core audit → read API | Actor/entity/IP/UTC/details, events survive entity deletion, actor/entity/action/time filters, pagination with total, inclusive lower/exclusive upper time bounds, audit permission isolation | `tests/integration/test_audit.py::test_catalog_audit_survives_deletion_and_filters_and_paginates` |
 | Returned auth 401 → committed security evidence | Failed login commits its count and safe audit event; genuine database/audit failures still roll it back; passwords, hashes and bearer tokens absent from audit | `tests/integration/test_audit.py::test_returned_login_failure_commits_only_failure_state_and_safe_audit`; failed-login transaction cases and existing auth tests |
 | Proxy trust → session and audit IP | Real login through uvicorn's proxy-header middleware, trusted/untrusted/client-prepended headers | `tests/test_proxy_headers.py` |
+| Customers → catalog | Required display name, optional contact fields, paging, deactivation and historical channel references | `tests/integration/test_customers.py` |
+| Repairs → customer/catalog | Intake, exact service applicability, service history after catalog edits, closed-order rules | `tests/integration/test_repairs.py` |
+| Maintenance → catalog | Asset registration, type-matched tasks, UTC on create and read, historical references | `tests/integration/test_maintenance.py` |
+| Inventory → catalog | Fixed unit, idempotent movements, concurrent withdrawal conflict, ledger and balance rollback | `tests/integration/test_inventory.py`, `test_transactions.py` |
+| Purchasing/Production/Sales/Warranty → reference records | Request conversion and cancellation, manufacturing scope and progress, sales fulfillment, inquiry archive and restricted reference deletion | `tests/integration/test_purchasing.py`, `test_production.py`, `test_sales.py`, `test_warranty.py` |
+| Reporting → order contexts | Committed status counts and independent aggregate permission | `tests/integration/test_reporting.py` |
+| All HTTP mutations → audit | 64 mutation operations exercised, including actor/entity/IP, sensitive-field exclusion, and route inventory parity | `tests/users/test_audit_completeness.py` |
+
 
 The permission probes intentionally use unknown IDs or missing bodies: allowed
 requests must reach validation/lookup (200/404/422), while every unrelated
@@ -65,22 +69,14 @@ translates flush integrity errors to 409, which is preserved; unhandled errors
 return 500. Both paths must leave the entire committed snapshot unchanged.
 Existing request-log tests also check exception propagation and ID/log matching.
 
-## Remaining work outside this completion scope
+## Remaining work outside this integration scope
 
-- PostgreSQL 17 and Compose runtime verification remain P1.7/P6.5/P6.6; local
-  PostgreSQL 15 evidence is recorded separately in the roadmap session log.
-- P6.2's findings and additional security evidence are documented in
-  [SECURITY_REVIEW.md](SECURITY_REVIEW.md): concurrent last-superuser/tree-cycle
-  and auth-revocation regressions, runtime route discovery, dependency audit,
-  secret handling and audit completeness. Deployment risks remain open there.
-- The P6.3 OpenAPI review is tracked in the roadmap. The broader P6.4
-  documentation review remains open.
-- Reverse-proxy/TLS/rate-limit rehearsal, container backup/restore and release
-  procedure checks remain operational work. See `OPERATIONS.md` and P6.5.
-- Future customer, repair-order, production, inventory, purchasing, warranty,
-  sales, accounting and reporting flows need business answers before tests or
-  implementation. Default roles, department scoping and retention periods
-  remain owner decisions (Q17/Q18).
+- Compose and deployment checks are tracked in P1.7/P6.5/P6.6. Local
+  PostgreSQL 17 verification is recorded separately in the roadmap.
+- Entitlement and claims, accounting, financial fields, default roles,
+  department scoping, and retention schedules require owner decisions.
+- Production proxy identity and TLS must be checked in the actual deployment.
+  The loopback reference is described in [OPERATIONS.md](OPERATIONS.md).
 
 Run the integration selection with the same explicit disposable PostgreSQL URL
 as the full suite:

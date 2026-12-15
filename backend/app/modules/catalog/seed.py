@@ -6,6 +6,11 @@ owner clarifications C1–C7). English names are glossary terms
 unresolved text ("موشتابا دسین", §7) is deliberately left out.
 """
 
+import uuid
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from typing import Any
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -15,12 +20,69 @@ from app.modules.catalog.models import (
     EquipmentType,
     MaintenanceTask,
     ProductCategory,
+    ReferenceMixin,
     RepairItemType,
     RepairService,
     RepairServiceItemType,
     Supply,
+    WarrantyCategory,
 )
-from app.modules.catalog.reference import Seed, seed_tree
+
+
+@dataclass(frozen=True)
+class Seed:
+    """One row to seed, with its children. `extra` sets list-specific columns."""
+
+    code: str
+    name: str
+    name_fa: str | None = None
+    children: tuple["Seed", ...] = ()
+    extra: Mapping[str, Any] = field(default_factory=dict)
+
+
+def seed_tree(
+    session: Session,
+    model: type[ReferenceMixin],
+    entity: str,
+    seeds: Sequence[Seed],
+    common: Mapping[str, Any] | None = None,
+) -> list[str]:
+    """Create the rows whose code does not exist yet; return the codes created.
+
+    Existing rows are never changed, so a re-run cannot undo edits made through
+    the API. Siblings are ordered as listed. `common` sets columns on every row.
+    """
+    existing = {code: row_id for code, row_id in session.execute(select(model.code, model.id))}
+    created: list[str] = []
+
+    def add(seeds: Sequence[Seed], parent_id: uuid.UUID | None) -> None:
+        for position, seed in enumerate(seeds):
+            if seed.code not in existing:
+                row = model(
+                    code=seed.code,
+                    name=seed.name,
+                    name_fa=seed.name_fa,
+                    parent_id=parent_id,
+                    sort_order=position,
+                    **(common or {}),
+                    **seed.extra,
+                )
+                session.add(row)
+                session.flush()
+                existing[seed.code] = row.id
+                created.append(seed.code)
+                audit.record(
+                    session,
+                    f"{entity}.created",
+                    entity_type=entity,
+                    entity_id=row.id,
+                    details={"code": seed.code, "via": "seed"},
+                )
+            add(seed.children, existing[seed.code])
+
+    add(seeds, None)
+    return created
+
 
 # §1.4 Production, with C1 (Bass Guitar), C2 (one category), C3 (Bartolini is a
 # preamp type) and C4 (RG10 is an amplifier model).
@@ -210,6 +272,15 @@ CONTACT_CHANNELS = (
 )
 
 
+# §1.5 Warranty. Category identity is independent of Production (Q16).
+WARRANTY_CATEGORIES = (
+    Seed("guitar-parts-accessories", "Guitar Parts and Accessories", "قطعات گیتار / لوازم جانبی"),
+    Seed("guitar", "Guitar", "گیتار"),
+    Seed("amplifier", "Amplifier", "آمپلی فایر"),
+    Seed("guitar-preamp", "Guitar preamp", "پری آمپ گیتار"),
+)
+
+
 def _ids(session: Session, model: type[EquipmentType] | type[RepairItemType]) -> dict[str, object]:
     return {code: row_id for code, row_id in session.execute(select(model.code, model.id))}
 
@@ -263,6 +334,9 @@ def seed_catalog(session: Session) -> dict[str, list[str]]:
     )
     created["contact_channels"] = seed_tree(
         session, ContactChannel, "contact_channel", CONTACT_CHANNELS
+    )
+    created["warranty_categories"] = seed_tree(
+        session, WarrantyCategory, "warranty_category", WARRANTY_CATEGORIES
     )
     session.flush()
     return created

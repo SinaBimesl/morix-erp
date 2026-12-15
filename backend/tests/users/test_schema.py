@@ -1,16 +1,19 @@
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta, timezone
+from itertools import pairwise
 
 import pytest
 from alembic.autogenerate import compare_metadata
+from alembic.config import Config
 from alembic.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from sqlalchemy import Engine, inspect, select, text
 from sqlalchemy.exc import StatementError
 from sqlalchemy.orm import Session
 
 from app.core.audit import AuditEvent
 from app.core.db import Base
-from tests.database import empty_engine, migrated_engine, run_alembic
+from tests.database import ALEMBIC_INI, empty_engine, migrated_engine, run_alembic
 
 
 @pytest.fixture
@@ -85,3 +88,29 @@ def test_timestamps_are_returned_in_utc_whatever_the_server_time_zone(engine: En
         stored = session.scalars(select(AuditEvent.occurred_at)).one()
     assert stored.utcoffset() == timedelta(0)
     assert stored == datetime(2026, 1, 1, 10, tzinfo=UTC)
+
+
+def test_business_revisions_round_trip_from_each_predecessor(engine: Engine) -> None:
+    run_alembic(engine, "downgrade", "0002")
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO audit_events (id, occurred_at, action, details) "
+                "VALUES (gen_random_uuid(), now(), 'migration.sentinel', '{}')"
+            )
+        )
+    config = Config(str(ALEMBIC_INI))
+    revisions = list(reversed(list(ScriptDirectory.from_config(config).walk_revisions("0002"))))
+    assert revisions[0].revision == "0002"
+    assert len(revisions) > 1
+
+    for previous, revision in pairwise(revisions):
+        old_tables = set(inspect(engine).get_table_names())
+        run_alembic(engine, "upgrade", revision.revision)
+        assert old_tables < set(inspect(engine).get_table_names())
+        run_alembic(engine, "downgrade", previous.revision)
+        assert set(inspect(engine).get_table_names()) == old_tables
+        run_alembic(engine, "upgrade", revision.revision)
+        with engine.connect() as conn:
+            assert conn.scalar(text("SELECT version_num FROM alembic_version")) == revision.revision
+            assert conn.scalar(text("SELECT action FROM audit_events")) == "migration.sentinel"

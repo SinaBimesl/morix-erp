@@ -21,6 +21,7 @@ from app.modules.catalog.models import (
     RepairService,
     RepairServiceItemType,
     Supply,
+    WarrantyCategory,
 )
 from app.modules.catalog.permissions import CATALOG_MANAGE, CATALOG_READ
 from app.modules.catalog.reference import (
@@ -157,6 +158,18 @@ router.include_router(
 )
 
 
+router.include_router(
+    reference_router(
+        WarrantyCategory,
+        path="/warranty-categories",
+        entity="warranty_category",
+        label="warranty category",
+        **PLAIN,
+        **PERMISSIONS,
+    )
+)
+
+
 @router.put(
     "/repair-services/{service_id}/item-types",
     summary="Replace a repair service's applicable item types",
@@ -176,7 +189,7 @@ def set_repair_service_item_types(
     """Replace the applicable repair item types. Duplicate IDs are ignored and an empty list clears
     the set.
     """
-    service = get_or_404(session, RepairService, service_id, "repair service")
+    service = get_or_404(session, RepairService, service_id, "repair service", for_update=True)
     wanted = set(body.item_type_ids)
     found = set(session.scalars(select(RepairItemType.id).where(RepairItemType.id.in_(wanted))))
     if found != wanted:
