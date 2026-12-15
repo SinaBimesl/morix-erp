@@ -15,7 +15,9 @@ class PageParams(BaseModel):
 
 def page_params(
     limit: Annotated[int, Query(ge=1, le=200, description="Maximum items to return.")] = 50,
-    offset: Annotated[int, Query(ge=0, description="Number of matching items to skip.")] = 0,
+    offset: Annotated[
+        int, Query(ge=0, le=2**63 - 1, description="Number of matching items to skip.")
+    ] = 0,
 ) -> PageParams:
     return PageParams(limit=limit, offset=offset)
 

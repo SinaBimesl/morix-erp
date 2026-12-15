@@ -16,7 +16,10 @@ class PurchaseStatus(StrEnum):
 
 class PurchaseLine(Base):
     __tablename__ = "purchase_request_lines"
-    __table_args__ = (CheckConstraint("quantity > 0", name="positive_quantity"),)
+    __table_args__ = (
+        CheckConstraint("quantity > 0", name="positive_quantity"),
+        CheckConstraint("quantity <> 'NaN'::numeric", name="finite_quantity"),
+    )
 
     request_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("purchase_requests.id", ondelete="CASCADE"), primary_key=True

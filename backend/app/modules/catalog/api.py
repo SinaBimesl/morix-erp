@@ -191,7 +191,15 @@ def set_repair_service_item_types(
     """
     service = get_or_404(session, RepairService, service_id, "repair service", for_update=True)
     wanted = set(body.item_type_ids)
-    found = set(session.scalars(select(RepairItemType.id).where(RepairItemType.id.in_(wanted))))
+    # Protect the referenced keys until the replacement reaches the foreign keys.
+    found = set(
+        session.scalars(
+            select(RepairItemType.id)
+            .where(RepairItemType.id.in_(wanted))
+            .order_by(RepairItemType.id)
+            .with_for_update(read=True, key_share=True)
+        )
+    )
     if found != wanted:
         raise unprocessable("unknown item type id")
     # Change only what differs: replacing equal rows would insert a duplicate

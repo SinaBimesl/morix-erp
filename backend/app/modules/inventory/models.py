@@ -17,6 +17,7 @@ class StockItem(TimestampMixin, Base):
             "(supply_id IS NULL) <> (product_id IS NULL)", name="one_catalog_reference"
         ),
         CheckConstraint("balance >= 0", name="nonnegative_balance"),
+        CheckConstraint("balance <> 'NaN'::numeric", name="finite_balance"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
@@ -36,6 +37,9 @@ class StockMovement(Base):
         UniqueConstraint("item_id", "request_id"),
         CheckConstraint("delta <> 0", name="nonzero_delta"),
         CheckConstraint("balance_after >= 0", name="nonnegative_balance"),
+        CheckConstraint(
+            "delta <> 'NaN'::numeric AND balance_after <> 'NaN'::numeric", name="finite_quantities"
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)

@@ -1,12 +1,9 @@
 import uuid
 from datetime import datetime
-from typing import Annotated
 
-from pydantic import EmailStr, StringConstraints
+from pydantic import EmailStr
 
-from app.core.schemas import Name, ReadModel, WriteModel
-
-Phone = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]
+from app.core.schemas import Name, Phone, ReadModel, WriteModel
 
 
 class CustomerCreate(WriteModel):

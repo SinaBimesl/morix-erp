@@ -3,7 +3,7 @@
 import threading
 import time
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from typing import Any
 
 import pytest
@@ -13,6 +13,22 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.core import audit
 from app.modules.users.models import User
 from tests.conftest import Account, Login, MakeUser
+
+
+def wait_until_blocked_or_done(sm: sessionmaker[Session], request: Future[Any]) -> None:
+    deadline = time.monotonic() + 10
+    while not request.done():
+        with sm() as session:
+            waiting = session.scalar(
+                text(
+                    "SELECT EXISTS (SELECT 1 FROM pg_stat_activity "
+                    "WHERE datname = current_database() AND cardinality(pg_blocking_pids(pid)) > 0)"
+                )
+            )
+        if waiting:
+            return
+        assert time.monotonic() < deadline, "second request neither finished nor waited"
+        time.sleep(0.02)
 
 
 def overlapping(
@@ -25,7 +41,7 @@ def overlapping(
     """Pause request one after validation; run request two until finished or locked.
 
     Without serialization the second commits against stale invariants. With it,
-    PostgreSQL reports an advisory-lock waiter; release one and let two recheck.
+    PostgreSQL reports a lock waiter; release one and let two recheck.
     """
     paused, release = threading.Event(), threading.Event()
     gate = threading.Lock()
@@ -48,19 +64,7 @@ def overlapping(
         try:
             assert paused.wait(10), "first request never reached audit"
             two = pool.submit(second)
-            deadline = time.monotonic() + 10
-            while not two.done():
-                with sm() as session:
-                    waiting = session.scalar(
-                        text(
-                            "SELECT EXISTS (SELECT 1 FROM pg_stat_activity "
-                            "WHERE datname = current_database() AND wait_event = 'advisory')"
-                        )
-                    )
-                if waiting:
-                    break
-                assert time.monotonic() < deadline, "second request neither finished nor waited"
-                release.wait(0.02)
+            wait_until_blocked_or_done(sm, two)
         finally:
             release.set()
         return one.result(timeout=10), two.result(timeout=10)

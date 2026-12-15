@@ -15,6 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core import audit
+from app.core.locks import transaction_lock
 from app.modules.catalog.models import (
     ContactChannel,
     EquipmentType,
@@ -52,6 +53,7 @@ def seed_tree(
     Existing rows are never changed, so a re-run cannot undo edits made through
     the API. Siblings are ordered as listed. `common` sets columns on every row.
     """
+    transaction_lock(session, f"tree:{model.__tablename__}")
     existing = {code: row_id for code, row_id in session.execute(select(model.code, model.id))}
     created: list[str] = []
 

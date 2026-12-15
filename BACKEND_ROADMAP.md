@@ -3,7 +3,7 @@
 Task checklist for delivering the complete backend. It is built from
 `CLAUDE.md`, `docs/` (business requirements, workflows, domain model), and an
 audit of the code on 2026-11-27, reconciled with `AGENTS.md` and the
-implementation through 2026-12-14. `AGENTS.md` supersedes conflicting legacy
+implementation through 2026-12-15. `AGENTS.md` supersedes conflicting legacy
 instructions; historical verification below is labelled by date.
 
 **Frontend is out of scope.** It starts only after this roadmap is complete
@@ -41,11 +41,13 @@ and reviewed.
 | 5 | Operational readiness | Local rehearsals complete. Production edge, schedule and container checks tracked separately |
 | 6 | Backend completion and sign-off | Documentation and baseline verification complete; deployment/sign-off open |
 
-## Current audit and next work (2026-12-14)
+## Current audit and next work (2026-12-15)
 
 - The implemented backend has 114 operations and 32 tables at revision
-  `0011`. The full suite passed on local PostgreSQL 17.12.
-  Compose verification is tracked in P1.7/P6.5.
+  `0012`. The readiness review hardened catalog writes, input validation,
+  repair history and numeric constraints. Compose verification remains
+  P1.7/P6.5. See the [owner checklist](docs/OWNER_DECISIONS.md) for prioritized
+  decisions and proposed defaults.
 - P2.2 tree ordering and P5.1 unhandled-error request IDs are complete.
   P6.1 is complete for Core, User Manager and catalog: **328 passed, 0 skipped**
   on PostgreSQL 15.20; migrations/drift and lint passed. Scope and executable
@@ -611,8 +613,10 @@ them as new business modules land; only final completion needs the full scope.
     Full suite: **328 passed, 0 skipped**; Alembic `0002 (head)`, no drift;
     Ruff lint/format and lockfile checks passed. See the session log below.
   - Extended to the Phase 3 workflows and cross-context writes. PostgreSQL
-    17.12 coverage includes 20 representative rollback cases across all 32
-    tables and 64 mutation audit checks.
+    coverage includes 24 representative mutations under success, audit
+    failure and commit failure across all 32 tables, plus 64 mutation audit
+    checks. Readiness coverage includes concurrent writes and the linked
+    purchase, inventory, production, sale and reporting workflow.
 - [x] **P6.2 Security review.** Authn/authz matrix (every route ×
   permission), escalation rules, input validation, secrets handling, audit
   coverage, dependency audit. Findings fixed or listed.
@@ -654,20 +658,46 @@ them as new business modules land; only final completion needs the full scope.
   PostgreSQL 17; production order from `README.md` rehearsed (backup →
   build → review SQL → migrate → start).
   - Local PostgreSQL 17.12 rehearsal covered backup at `0002`, offline SQL
-    review, live upgrade to `0011`, restore, schema drift and real API
+    review, live upgrade to `0012`, restore, schema drift and real API
     startup and sign-in on restored data.
   - Official Compose tests, the container release rehearsal, and image/OS
-    scans remain open behind P1.7. Production proxy and TLS verification
+    scans remain open behind P1.7. Both official PostgreSQL container image
+    pulls returned `unauthorized: authentication required`. Production proxy and TLS verification
     require details of the intended host and network topology.
 - [ ] **P6.6 Final verification and sign-off.** All non-blocked tasks done;
   remaining blocked items listed with their questions; full test suite on
   PostgreSQL 17; lint clean. No alternate database engine is permitted.
-  - Local verification passed 410 tests on PostgreSQL 17.12. Deployment
-    verification and owner sign-off remain open.
+  - Local readiness verification passed **437 tests, 0 skipped** on
+    PostgreSQL 17.12. Deployment verification and owner sign-off remain open.
 
 ---
 
 ## Session log
+
+- **2026-12-15. Backend readiness review.**
+  - Reviewed Phase 3 routes, ownership, permissions, transaction handling,
+    concurrency, and migrations. Fixed the repair applicability/delete race
+    and stale applicability in related catalog responses. Catalog and
+    organisation seeds now coordinate with their tree writers.
+  - Repair updates can retain and remove existing service links after catalog
+    changes. New links require active, applicable records. Production now
+    owns manufacturing eligibility and reads active codes from Catalog.
+  - Values outside PostgreSQL or UTC bounds return 422. Revision `0012`
+    rejects NaN stock and purchasing quantities. Verified empty databases,
+    predecessor and downgrade paths, unchanged populated rows, and rollback
+    when the upgrade encounters a legacy NaN. Alembic reported `0012 (head)`
+    with no schema drift.
+  - Extended independent-grant, workflow and rollback coverage. Reviewed all
+    114 OpenAPI operations against the baseline. The offset bound and
+    repair selection description account for the differences.
+  - Final full suite on isolated PostgreSQL **17.12**: **437 passed,
+    0 skipped** in 131.96 seconds, with the existing Starlette/httpx warning.
+    Ruff lint, format, and lockfile checks passed. The native backup, offline
+    SQL, migration, restore and Nginx rehearsals passed through `0012`.
+  - **Next:** finish P1.7/P6.5 once the release images are available, then
+    complete final sign-off. The [owner checklist](docs/OWNER_DECISIONS.md)
+    groups outstanding access, deployment, retention, warranty, financial,
+    and operating decisions by priority.
 
 - **2026-12-14. Operational modules, boundaries, and PostgreSQL 17 release checks.**
   - Completed P6.4 and separated catalog models and seeding from routing.

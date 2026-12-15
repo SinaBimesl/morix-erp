@@ -5,10 +5,10 @@ from typing import Annotated, Self
 
 from pydantic import Field, StringConstraints, model_validator
 
-from app.core.schemas import Description, Name, ReadModel, WriteModel
+from app.core.schemas import Description, Name, NoNul, ReadModel, WriteModel
 from app.modules.purchasing.models import PurchaseStatus
 
-Unit = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32)]
+Unit = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32), NoNul]
 
 
 class LineCreate(WriteModel):

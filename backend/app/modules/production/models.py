@@ -6,6 +6,23 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base, TimestampMixin
 
+# Confirmed families and named variants from Production in the source.
+# The shared guitar heading and parts/accessories have no production orders.
+MANUFACTURED_PRODUCT_CODES = {
+    "electric-guitar",
+    "bass-guitar",
+    *(f"electric-guitar-{n}-string" for n in (6, 7, 8)),
+    *(f"bass-guitar-{n}-string" for n in (4, 5, 6)),
+    "amplifier",
+    "amplifier-rg10",
+    "guitar-preamp",
+    "bass-guitar-preamp",
+    "bass-guitar-preamp-passive",
+    "bass-guitar-preamp-bartolini",
+    "electric-guitar-preamp",
+    "electric-guitar-preamp-active",
+}
+
 
 class ProductionStatus(StrEnum):
     PLANNED = "planned"

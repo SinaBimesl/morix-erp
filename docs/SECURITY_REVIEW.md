@@ -29,6 +29,17 @@ and locked Python dependencies. The Phase 3 review extends that baseline.
 Severity below is a project assessment, except the dependency advisory's
 published severity. Regression tests use disposable PostgreSQL migrations.
 
+The 2026-12-15 readiness review verified the Phase 3 routes, permission
+boundaries and transaction behavior. Text containing a NUL, timestamps
+outside the supported UTC range and offsets outside PostgreSQL's integer
+range now reject at validation. The applicability update locks its
+referenced keys through commit, closing a delete-and-replace race.
+The inventory and purchasing schema rejects direct SQL writes of NaN
+quantities with revision `0012`. Cross-context tests cover live deactivation,
+conflicting purchase decisions, audit rollback and inventory replay.
+The [owner checklist](OWNER_DECISIONS.md) carries the remaining
+least-privilege, retention and deployment decisions.
+
 | ID | Finding and impact | Resolution / evidence |
 |---|---|---|
 | SEC-1 — High | Two concurrent requests could demote both remaining superusers or deactivate each other, leaving zero active superusers. Sequential checks did not protect the invariant. | User/role/security mutations obtain an exclusive transaction lock **before authentication**. Overlapping demotions now yield 200/409; overlapping deactivations yield 200/401, retaining one active superuser. `tests/test_security_concurrency.py::test_last_active_superuser_survives_overlapping_changes`. |

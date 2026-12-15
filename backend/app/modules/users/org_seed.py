@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core import audit
+from app.core.locks import transaction_lock
 from app.modules.users.models import Department
 
 
@@ -45,6 +46,7 @@ def seed_org(session: Session) -> list[str]:
     Departments are matched by code. An existing department is never changed,
     so a re-run cannot undo edits made through the API.
     """
+    transaction_lock(session, "tree:departments")
     existing = {
         code: dept_id for code, dept_id in session.execute(select(Department.code, Department.id))
     }

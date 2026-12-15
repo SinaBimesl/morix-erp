@@ -4,10 +4,12 @@ from typing import Annotated
 
 from pydantic import Field, StringConstraints
 
-from app.core.schemas import Name, ReadModel, WriteModel
+from app.core.schemas import Name, NoNul, ReadModel, WriteModel
 from app.modules.repairs.models import RepairStatus
 
-Issue = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
+Issue = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000), NoNul
+]
 Services = Annotated[list[uuid.UUID], Field(max_length=100)]
 
 

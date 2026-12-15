@@ -40,7 +40,7 @@ live in `tests/integration/`; existing rule coverage is retained.
 | Every catalog list → shared auth/audit/validation | CRUD and create/update/delete audit actions for product categories, repair item types/services, equipment types, maintenance tasks, supplies, contact channels and warranty categories; 403/404/409/422 cases, immutable codes, subtree ordering/inactive filtering | `tests/catalog/test_reference_api.py`; all-list permission probes in `tests/integration/test_permissions.py` |
 | Catalog relationships | Repair applicability replacement/deduplication, deletion restrictions, equipment/task/supply links, task-parent equipment consistency | `tests/catalog/test_lists.py`; applicability replacement atomicity below |
 | CLI seed → migrated DB → API | Confirmed organisation/catalog content, idempotency, preserves edits/deactivation/applicability and unresolved terms; session/audit retention commands | `tests/users/test_org_seed.py`, `test_audit_and_cli.py`, `tests/catalog/test_seed.py` |
-| Business data + Core audit atomicity | 20 representative mutations, including stock balance and ledger posting, repair and sales order lines, purchase issuance, catalog and staff administration, password change and failed login. Each tested for success, a real PostgreSQL audit constraint failure, and a failure after flushing business data and valid audit rows during commit. Independent snapshots of all 32 tables prove complete rollback, including join rows and revoked sessions. | `tests/integration/test_transactions.py::test_business_changes_and_audit_are_atomic` |
+| Business data + Core audit atomicity | 24 representative mutations cover the writable contexts, including customer deactivation, repair and sale lines, maintenance entries, stock and its ledger, purchase issuance, production progress and warranty intake. Each case tests success, an audit constraint failure, and a failure at commit after earlier writes flushed. Independent snapshots of all 32 tables verify rollback. | `tests/integration/test_transactions.py::test_business_changes_and_audit_are_atomic` |
 | Rejected catalog requests → Core transaction/audit | 403 permission denial, 404 missing entity, 409 duplicate/in-use entity, 422 cycle/unknown link/immutable field: all 32 tables unchanged, no partial supply edit or false success event | `tests/integration/test_rejections.py::test_rejected_catalog_mutations_preserve_all_data_and_audit` |
 | Catalog → persisted Core audit → read API | Actor/entity/IP/UTC/details, events survive entity deletion, actor/entity/action/time filters, pagination with total, inclusive lower/exclusive upper time bounds, audit permission isolation | `tests/integration/test_audit.py::test_catalog_audit_survives_deletion_and_filters_and_paginates` |
 | Returned auth 401 → committed security evidence | Failed login commits its count and safe audit event; genuine database/audit failures still roll it back; passwords, hashes and bearer tokens absent from audit | `tests/integration/test_audit.py::test_returned_login_failure_commits_only_failure_state_and_safe_audit`; failed-login transaction cases and existing auth tests |
@@ -52,7 +52,9 @@ live in `tests/integration/`; existing rule coverage is retained.
 | Purchasing/Production/Sales/Warranty → reference records | Request conversion and cancellation, manufacturing scope and progress, sales fulfillment, inquiry archive and restricted reference deletion | `tests/integration/test_purchasing.py`, `test_production.py`, `test_sales.py`, `test_warranty.py` |
 | Reporting → order contexts | Committed status counts and independent aggregate permission | `tests/integration/test_reporting.py` |
 | All HTTP mutations → audit | 64 mutation operations exercised, including actor/entity/IP, sensitive-field exclusion, and route inventory parity | `tests/users/test_audit_completeness.py` |
-
+| Concurrent catalog and business changes | Applicability updates coexist with catalog metadata edits or a conflicting item-type delete. Concurrent reference seeds yield one set of rows. A purchase request cannot be ordered and cancelled together. A sales write rechecks customer deactivation, and concurrent replay of a stock key creates one movement and one audit event. | `tests/integration/test_readiness.py` |
+| Procurement → inventory → manufacturing → sales/reporting | An account with scoped staff grants receives an order, explicitly posts stock, completes production, fulfills a sale, and independently posts the stock changes. It sees aggregate counts without the sales read grant. | `tests/integration/test_readiness.py::test_receiving_producing_and_shipping_require_explicit_stock_transactions` |
+| Input and migration boundaries | NUL text, an out-of-range UTC timestamp and an oversized offset return 422 with a request ID and no data changes. Revision `0012` preserves prior business rows, rejects NaN in four numeric fields and rolls back if legacy non-finite quantities exist. | `tests/integration/test_readiness.py`; quantity API checks in `test_inventory.py` and `test_purchasing.py` |
 
 The permission probes intentionally use unknown IDs or missing bodies: allowed
 requests must reach validation/lookup (200/404/422), while every unrelated
@@ -74,7 +76,8 @@ Existing request-log tests also check exception propagation and ID/log matching.
 - Compose and deployment checks are tracked in P1.7/P6.5/P6.6. Local
   PostgreSQL 17 verification is recorded separately in the roadmap.
 - Entitlement and claims, accounting, financial fields, default roles,
-  department scoping, and retention schedules require owner decisions.
+  department scoping, and retention schedules are in the
+  [owner checklist](OWNER_DECISIONS.md).
 - Production proxy identity and TLS must be checked in the actual deployment.
   The loopback reference is described in [OPERATIONS.md](OPERATIONS.md).
 
@@ -89,8 +92,8 @@ TEST_DATABASE_URL=postgresql+psycopg://postgres@127.0.0.1:55432/merp_test uv run
 Run the full suite and lint at the integration milestone, using the documented
 commands in `CLAUDE.md`. Do not run selections concurrently on one database.
 
-Verified 2026-12-10 on PostgreSQL 15.20: **328 passed, 0 skipped** in the full
-suite, including all 76 new integration cases. Migration/drift, Ruff lint/format
-and lockfile checks passed. Exact results, the existing deprecation warning
-and Docker/PostgreSQL 17 blockers are recorded in the
+Verified 2026-12-15 on PostgreSQL 17.12: **437 passed, 0 skipped** in the full
+suite, including migration/drift, concurrency, and transaction coverage.
+Ruff lint/format and lockfile checks passed. Exact results, the existing
+deprecation warning and the Docker registry blocker are recorded in the
 [roadmap session log](../BACKEND_ROADMAP.md#session-log).

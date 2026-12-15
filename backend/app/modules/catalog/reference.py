@@ -208,7 +208,7 @@ def reference_router(
     ) -> read_schema:  # type: ignore[valid-type]
         """Update supplied fields. The code is immutable. Use null for parent_id to move to root."""
         transaction_lock(session, f"tree:{model.__tablename__}")
-        row = get_or_404(session, model, row_id, label)
+        row = get_or_404(session, model, row_id, label, for_update=True)
         data = changes(body, required=("name", "sort_order", "is_active"))
         if "parent_id" in data:
             check_parent(session, model, row, data["parent_id"], label)

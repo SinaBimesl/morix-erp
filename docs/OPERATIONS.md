@@ -29,6 +29,27 @@ Reverified on PostgreSQL 17.12 on 2026-12-14. A backup at revision `0002`
 was restored in a disposable database and upgraded to `0011`. Alembic
 reported no drift. A real uvicorn process read database readiness, signed
 in the restored superuser, and served customer and reporting operations.
+The 2026-12-15 readiness rehearsal repeated these checks through revision
+`0012`, including offline upgrade SQL and the loopback Nginx check.
+
+## Revision 0012 preflight
+
+The quantity checks validate existing inventory and purchase data during
+upgrade. Run the following read-only checks when reviewing a database that
+has received imports or direct SQL writes:
+
+```sql
+SELECT count(*) FROM stock_items WHERE balance = 'NaN'::numeric;
+SELECT count(*) FROM stock_movements
+WHERE delta = 'NaN'::numeric OR balance_after = 'NaN'::numeric;
+SELECT count(*) FROM purchase_request_lines WHERE quantity = 'NaN'::numeric;
+```
+
+Expect zero in each query. If a count is nonzero, reconcile the affected rows
+with their source records before upgrading. Alembic rolls back the whole
+revision if a check fails. PostgreSQL's comparison rules allow NaN to pass a
+positive or nonnegative comparison, so the migration tests cover this case.
+[PostgreSQL numeric types](https://www.postgresql.org/docs/17/datatype-numeric.html)
 
 ## Restore
 

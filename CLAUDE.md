@@ -454,10 +454,10 @@ external packages after the OpenTelemetry patch. Alembic CLI
 reported `0002 (head)` and no new upgrade operations. The isolated temporary
 server was stopped. Ruff lint/format and lockfile checks passed.
 
-On 2026-12-14, the full suite passed **410 tests** on disposable PostgreSQL
+On 2026-12-15, the full suite passed **437 tests** on disposable PostgreSQL
 17.12. This covers all 114 operations, 27 permissions, 64 audited mutations,
-and additive migrations through `0011`. See the roadmap for the current
-deployment verification.
+and migrations through `0012`. See the roadmap for deployment verification
+and the [owner checklist](docs/OWNER_DECISIONS.md) for rollout decisions.
 
 Remaining checks with the official container images:
 

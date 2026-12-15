@@ -2,13 +2,13 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
-from pydantic import AwareDatetime
 from sqlalchemy import select
 
 from app.core.audit import AuditEvent
 from app.core.crud import count
 from app.core.db import SessionDep
 from app.core.pagination import Page, PageParams, page_params
+from app.core.schemas import DatabaseText, UtcTimestamp
 from app.modules.users.deps import Auth, permission_responses, require
 from app.modules.users.permissions import AUDIT_READ
 from app.modules.users.schemas import AuditEventRead
@@ -22,11 +22,11 @@ def list_audit_events(
     session: SessionDep,
     page: Annotated[PageParams, Depends(page_params)],
     actor_id: uuid.UUID | None = None,
-    action: str | None = None,
-    entity_type: str | None = None,
-    entity_id: str | None = None,
-    since: AwareDatetime | None = None,
-    until: AwareDatetime | None = None,
+    action: DatabaseText | None = None,
+    entity_type: DatabaseText | None = None,
+    entity_id: DatabaseText | None = None,
+    since: UtcTimestamp | None = None,
+    until: UtcTimestamp | None = None,
 ) -> Page[AuditEventRead]:
     """List events newest first, with ties ordered by event ID.
 

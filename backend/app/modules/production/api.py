@@ -7,11 +7,15 @@ from sqlalchemy import select
 from app.core import audit
 from app.core.crud import client_ip, get_or_404
 from app.core.db import SessionDep
-from app.core.errors import conflict
+from app.core.errors import conflict, unprocessable
 from app.core.openapi import error_response, unprocessable_response
 from app.core.pagination import Page, PageParams, page_params, paginate
-from app.modules.catalog.lookups import require_manufacturable
-from app.modules.production.models import ProductionOrder, ProductionStatus
+from app.modules.catalog.lookups import active_product_code
+from app.modules.production.models import (
+    MANUFACTURED_PRODUCT_CODES,
+    ProductionOrder,
+    ProductionStatus,
+)
 from app.modules.production.permissions import PRODUCTION_MANAGE, PRODUCTION_READ
 from app.modules.production.schemas import ProductionCreate, ProductionRead, ProgressUpdate
 from app.modules.users.deps import Auth, permission_responses, require
@@ -64,7 +68,8 @@ def create_order(
     body: ProductionCreate, auth: Manager, request: Request, session: SessionDep
 ) -> ProductionRead:
     """Plan a quantity of one catalog product in the confirmed manufacturing scope."""
-    require_manufacturable(session, body.product_id)
+    if active_product_code(session, body.product_id) not in MANUFACTURED_PRODUCT_CODES:
+        raise unprocessable("product is outside the confirmed manufacturing scope")
     row = ProductionOrder(**body.model_dump())
     session.add(row)
     session.flush()

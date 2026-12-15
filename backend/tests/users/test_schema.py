@@ -107,7 +107,7 @@ def test_business_revisions_round_trip_from_each_predecessor(engine: Engine) -> 
     for previous, revision in pairwise(revisions):
         old_tables = set(inspect(engine).get_table_names())
         run_alembic(engine, "upgrade", revision.revision)
-        assert old_tables < set(inspect(engine).get_table_names())
+        assert old_tables <= set(inspect(engine).get_table_names())
         run_alembic(engine, "downgrade", previous.revision)
         assert set(inspect(engine).get_table_names()) == old_tables
         run_alembic(engine, "upgrade", revision.revision)

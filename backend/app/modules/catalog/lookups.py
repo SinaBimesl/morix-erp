@@ -81,25 +81,6 @@ def require_maintenance_task(
         raise unprocessable("task must be active and match the equipment type")
 
 
-def require_manufacturable(session: Session, product_id: uuid.UUID) -> None:
-    product = _active(session, CatalogKind.PRODUCT, product_id)
-    if product.code not in _MANUFACTURED_CODES:
-        raise unprocessable("product is outside the confirmed manufacturing scope")
-
-
-# Confirmed families and named variants from Production in the source.
-# The shared guitar heading and parts/accessories have no production orders.
-_MANUFACTURED_CODES = {
-    "electric-guitar",
-    "bass-guitar",
-    *(f"electric-guitar-{n}-string" for n in (6, 7, 8)),
-    *(f"bass-guitar-{n}-string" for n in (4, 5, 6)),
-    "amplifier",
-    "amplifier-rg10",
-    "guitar-preamp",
-    "bass-guitar-preamp",
-    "bass-guitar-preamp-passive",
-    "bass-guitar-preamp-bartolini",
-    "electric-guitar-preamp",
-    "electric-guitar-preamp-active",
-}
+def active_product_code(session: Session, product_id: uuid.UUID) -> str:
+    """Return a live catalog code so the caller can apply its own policy."""
+    return _active(session, CatalogKind.PRODUCT, product_id).code

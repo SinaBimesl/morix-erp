@@ -10,6 +10,7 @@ from app.core.db import SessionDep, utcnow
 from app.core.errors import conflict, forbidden, unprocessable
 from app.core.openapi import error_response, unprocessable_response
 from app.core.pagination import Page, PageParams, page_params
+from app.core.schemas import DatabaseText
 from app.modules.users.deps import Auth, permission_responses, require
 from app.modules.users.models import Department, User, UserRole
 from app.modules.users.permissions import USERS_ASSIGN_ROLES, USERS_MANAGE, USERS_READ
@@ -66,7 +67,8 @@ def list_users(
     session: SessionDep,
     page: Annotated[PageParams, Depends(page_params)],
     q: Annotated[
-        str | None, Query(max_length=100, description="Case-insensitive name, username or email.")
+        DatabaseText | None,
+        Query(max_length=100, description="Case-insensitive name, username or email."),
     ] = None,
     is_active: bool | None = None,
     department_id: uuid.UUID | None = None,

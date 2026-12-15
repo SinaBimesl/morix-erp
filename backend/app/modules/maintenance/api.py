@@ -1,5 +1,4 @@
 import uuid
-from datetime import UTC
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request
@@ -169,7 +168,7 @@ def record_maintenance(
         raise conflict("equipment is inactive")
     require_maintenance_task(session, equipment.equipment_type_id, body.task_id)
     now = utcnow()
-    performed_at = (body.performed_at or now).astimezone(UTC)
+    performed_at = body.performed_at or now
     if performed_at > now:
         raise unprocessable("performed_at cannot be in the future")
     row = MaintenanceEntry(

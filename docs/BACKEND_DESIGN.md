@@ -12,7 +12,7 @@ and confirmed business policies.
 |---|---|---|
 | Core | Request transactions, audit storage, logging, operational probes | `SessionDep`, `audit.record`, shared error/paging helpers, `/health` |
 | User Manager | Staff identity, sessions, permissions, organisation | `users.deps.require`, permission registration, staff API under `/api/v1` |
-| Catalog | Reference classifications, repair service applicability, maintenance tasks | `/api/v1/catalog`, idempotent seed CLI, and read operations for business modules |
+| Catalog | Reference classifications, repair service applicability, maintenance tasks | `/api/v1/catalog`, idempotent seed CLI, and read operations such as `catalog.lookups.active_product_code` |
 | Customers | Staff-managed customer directory and active status | `/api/v1/customers`, `customers.lookups.require_active_customer` |
 | Repairs | Repair intake, selected services, and order progress | `/api/v1/repair-orders` |
 | Maintenance | Equipment register and completed maintenance entries | `/api/v1/equipment` |
@@ -45,8 +45,9 @@ contact information or free text.
   policy.
 - **[Open decisions]** Warranty entitlement and claims, prices, taxes,
   accounting integration, retention periods, and production routing or other
-  mandatory cross-department workflows require owner policy. Keep the
-  unresolved questions in the business requirements.
+  mandatory cross-department workflows require owner policy. The
+  [owner checklist](OWNER_DECISIONS.md) groups the source questions with
+  recommended starting points for approval.
 
 ## Warranty taxonomy
 
@@ -69,8 +70,10 @@ entitlements, actual claims and their outcomes.
   `customers.manage`. Audit captures field names without contact values.
 - **[Design assumption]** A repair order records one customer, one item type,
   a short description, the reported issue and zero or more applicable catalog
-  services. A service selection is checked against the active catalog at
-  selection time. Existing orders keep their selections after catalog edits.
+  services. A new selection requires an active item type and an active service
+  that applies to it. An open order can keep or remove previous selections
+  after the related catalog records change. The audit event records selected
+  service IDs when a selection is supplied.
   The order owns the received → in progress → completed transition. Received
   and in-progress orders can be cancelled. Completion and cancellation close
   the order, with row locking to serialize concurrent edits.
@@ -87,9 +90,9 @@ change in one context does not create transactions in another.
 | Context | Use cases and invariants | Deferred policy |
 |---|---|---|
 | Maintenance | Give each equipment asset an immutable code and type. Append completed tasks of the matching type to active equipment. The entry records the submitting staff user, UTC performance time, and optional notes. Retiring the asset keeps its history. | Scheduling, mandatory intervals, outcomes and correction workflow (Q11) |
-| Inventory | Register one balance per selected catalog supply or product, in one fixed unit. Append signed decimal movements with a per-item replay UUID. Lock the item row and update the balance, ledger and audit atomically. Reject negative balances. | Warehouses, unit conversion, costing and default stocking (Q13/Q14) |
+| Inventory | Register one balance per selected catalog supply or product, in one fixed unit. Append signed decimal movements with a per-item replay UUID. Lock the item row and update the balance, ledger and audit atomically. Require finite quantities and nonnegative balances. | Warehouses, unit conversion, costing and default stocking (Q13/Q14) |
 | Purchasing | Record a supply request with distinct supplies, quantities and units. A request can be cancelled before ordering. Each request can generate one order for its original lines. Record the supplier, optional external reference, and ordered → received or cancelled progress. Inventory changes are separately entered. | Approvals, purchasing ownership, prices, partial receipts and automatic posting (Q9/Q10/Q14) |
-| Production | Select an active category with a confirmed manufacturing family or variant code. Start work, report cumulative completed quantity, and close as completed or cancelled. Completion requires the full planned quantity. Inventory is independent. | Routing, bills of material, make-to-stock vs order, additional families or variants (Q1–Q4) |
+| Production | Read the active product code from Catalog and apply manufacturing scope owned by Production. Start work, report cumulative completed quantity, and close as completed or cancelled. Completion requires the full planned quantity. Inventory is independent. | Routing, bills of material, make-to-stock vs order, additional families or variants (Q1–Q4) |
 | Sales | Record a customer's order with distinct products and positive integer quantities. Advance from open to fulfilled or cancelled. Stock movements are entered in Inventory. | Pricing, taxes, invoicing, payments, reservations and returns (Q9/Q14) |
 
 Each context uses separate `.read` and `.manage` permissions. No default

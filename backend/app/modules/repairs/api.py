@@ -82,7 +82,11 @@ def create_order(
         entity_type="repair_order",
         entity_id=row.id,
         ip_address=client_ip(request),
-        details={"customer_id": str(row.customer_id), "item_type_id": str(row.item_type_id)},
+        details={
+            "customer_id": str(row.customer_id),
+            "item_type_id": str(row.item_type_id),
+            "service_ids": [str(service_id) for service_id in row.service_ids],
+        },
     )
     return RepairRead.model_validate(row)
 
@@ -97,7 +101,7 @@ def create_order(
             "The order is closed, the transition is invalid, or a reference changed."
         ),
         422: unprocessable_response(
-            "a field is null or a selected service is unavailable or inapplicable"
+            "a field is null, or a new selection has an unavailable item type or service"
         ),
     },
 )
@@ -107,7 +111,8 @@ def update_order(
     """Edit an open repair or advance from received to in progress and then completed.
 
     An open repair may be cancelled. Completion and cancellation close the order.
-    Supplying service IDs replaces the selection.
+    Supplying service IDs replaces the selection. New services must be active
+    and applicable to the active item type. Prior selections can be kept or removed.
     """
     row = get_or_404(session, RepairOrder, order_id, "repair order", for_update=True)
     data = changes(body, required=("item_description", "reported_issue", "service_ids", "status"))
@@ -119,11 +124,18 @@ def update_order(
     next_status = data.get("status", row.status)
     if not row.permits(next_status):
         raise conflict("invalid repair status transition")
+    service_details = {}
     if "service_ids" in data:
         ids = set(data.pop("service_ids"))
-        require_repair_services(session, row.item_type_id, ids)
-        row.set_services(ids)
-        row.updated_at = utcnow()
+        previous_ids = set(row.service_ids)
+        added = ids - previous_ids
+        if added:
+            require_active(session, CatalogKind.REPAIR_ITEM_TYPE, row.item_type_id)
+            require_repair_services(session, row.item_type_id, added)
+        if ids != previous_ids:
+            row.set_services(ids)
+            row.updated_at = utcnow()
+        service_details["service_ids"] = [str(service_id) for service_id in sorted(ids)]
     before = row.status
     for field, value in data.items():
         setattr(row, field, value)
@@ -135,6 +147,11 @@ def update_order(
         entity_type="repair_order",
         entity_id=row.id,
         ip_address=client_ip(request),
-        details={"fields": fields, "previous_status": before, "status": row.status},
+        details={
+            "fields": fields,
+            "previous_status": before,
+            "status": row.status,
+            **service_details,
+        },
     )
     return RepairRead.model_validate(row)

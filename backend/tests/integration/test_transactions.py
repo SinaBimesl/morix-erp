@@ -47,6 +47,10 @@ CASES = (
     "stock-movement",
     "purchase-issue",
     "sale-order",
+    "customer-deactivate",
+    "equipment-maintenance",
+    "production-progress",
+    "warranty-inquiry",
     "auth-login-failed",
     "auth-change-password",
 )
@@ -171,6 +175,41 @@ def mutation(request: pytest.FixtureRequest, admin: Account, staff: Staff) -> Mu
             "lines": [{"product_id": product["id"], "quantity": 3}],
         }
         action, tables = "sales_order.created", {"sales_orders", "sales_order_lines"}
+    elif case == "customer-deactivate":
+        customer = post(client, f"{API}/customers", display_name="Repair contact")
+        method, path, body = "PATCH", f"{API}/customers/{customer['id']}", {"is_active": False}
+        action, tables = "customer.updated", {"customers"}
+    elif case == "equipment-maintenance":
+        kind = post(client, f"{CATALOG}/equipment-types", code="compressor", name="Compressor")
+        task = post(
+            client,
+            f"{CATALOG}/maintenance-tasks",
+            code="oil",
+            name="Check oil",
+            equipment_type_id=kind["id"],
+        )
+        equipment = post(
+            client, f"{API}/equipment", code="unit", name="Unit", equipment_type_id=kind["id"]
+        )
+        path, status = f"{API}/equipment/{equipment['id']}/maintenance", 201
+        body = {"task_id": task["id"]}
+        action, tables = "maintenance_entry.created", {"maintenance_entries"}
+    elif case == "production-progress":
+        product = post(client, f"{CATALOG}/product-categories", code="amplifier", name="Amplifier")
+        order = post(client, f"{API}/production-orders", product_id=product["id"], quantity=2)
+        path, method = f"{API}/production-orders/{order['id']}", "PATCH"
+        body = {"status": "in_progress", "completed_quantity": 1}
+        action, tables = "production_order.progress_recorded", {"production_orders"}
+    elif case == "warranty-inquiry":
+        customer = post(client, f"{API}/customers", display_name="Warranty contact")
+        category = post(client, f"{CATALOG}/warranty-categories", code="guitar", name="Guitar")
+        path, status = f"{API}/warranty-inquiries", 201
+        body = {
+            "customer_id": customer["id"],
+            "category_id": category["id"],
+            "summary": "Inquiry",
+        }
+        action, tables = "warranty_inquiry.created", {"warranty_inquiries"}
     elif case == "auth-login-failed":
         path, status, actor = f"{API}/auth/login", 401, staff.user_id
         body = {"username": "catalog.staff", "password": "wrong password"}

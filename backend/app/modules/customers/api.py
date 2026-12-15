@@ -9,6 +9,7 @@ from app.core.crud import changes, client_ip, flush_or_conflict, get_or_404
 from app.core.db import SessionDep
 from app.core.openapi import error_response, unprocessable_response
 from app.core.pagination import Page, PageParams, page_params, paginate
+from app.core.schemas import DatabaseText
 from app.modules.catalog.lookups import CatalogKind, require_active
 from app.modules.customers.models import Customer
 from app.modules.customers.permissions import CUSTOMERS_MANAGE, CUSTOMERS_READ
@@ -27,7 +28,7 @@ def list_customers(
     auth: Reader,
     session: SessionDep,
     page: Annotated[PageParams, Depends(page_params)],
-    q: Annotated[str | None, Query(max_length=100)] = None,
+    q: Annotated[DatabaseText | None, Query(max_length=100)] = None,
     include_inactive: bool = False,
 ) -> Page[CustomerRead]:
     """List customers by display name and ID, with optional name search and inactive rows."""

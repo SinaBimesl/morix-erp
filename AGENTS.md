@@ -33,3 +33,19 @@ MorixERP is an internal workshop ERP for managers, technicians, accounting and s
 
 ## Session report
 Report completed tasks, next task, blockers, actual test/migration results, changed files, and a suggested Git commit message. Keep reports concise. Backend completion requires real PostgreSQL integration, migration verification, security and deployment review; frontend remains out of scope until owner approval.
+
+## ui
+
+Prioritize usability, operational efficiency, accessibility, and workflow clarity over decorative visual design.
+
+Use UI UX Pro Max as the primary UX/UI design skill.
+
+Morix ERP is a Persian-first, RTL-first enterprise application using the Vazir font.
+
+Design every interface around real business workflows. Minimize unnecessary clicks, cognitive load, repetitive data entry, navigation complexity, and user errors.
+
+Prioritize task completion speed, information clarity, keyboard accessibility, contextual actions, and consistency across all modules.
+
+Never sacrifice usability for visual aesthetics.
+
+Validate UX decisions against actual business requirements and backend capabilities before implementation.

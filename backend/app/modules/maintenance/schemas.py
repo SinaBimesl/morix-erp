@@ -1,9 +1,7 @@
 import uuid
 from datetime import datetime
 
-from pydantic import AwareDatetime
-
-from app.core.schemas import Code, Description, Name, ReadModel, WriteModel
+from app.core.schemas import Code, Description, Name, ReadModel, UtcTimestamp, WriteModel
 
 
 class EquipmentCreate(WriteModel):
@@ -29,7 +27,7 @@ class EquipmentRead(ReadModel):
 
 class EntryCreate(WriteModel):
     task_id: uuid.UUID
-    performed_at: AwareDatetime | None = None
+    performed_at: UtcTimestamp | None = None
     notes: Description | None = None
 
 
