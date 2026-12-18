@@ -3,11 +3,11 @@
 Task checklist for delivering the complete backend. It is built from
 `CLAUDE.md`, `docs/` (business requirements, workflows, domain model), and an
 audit of the code on 2026-11-27, reconciled with `AGENTS.md` and the
-implementation through 2026-12-15. `AGENTS.md` supersedes conflicting legacy
+implementation through 2026-12-18. `AGENTS.md` supersedes conflicting legacy
 instructions; historical verification below is labelled by date.
 
-**Frontend is out of scope.** It starts only after this roadmap is complete
-and reviewed.
+**Frontend implementation requires owner approval after the V1 development
+milestone review.** Production deployment gates are tracked separately.
 
 ## How to use this file
 
@@ -39,22 +39,29 @@ and reviewed.
 | 3 | Business modules | Approved V1 implemented and verified on PostgreSQL 17 |
 | 4 | Access control refinements | Editable templates, custom roles and workshop-wide grants verified |
 | 5 | Operational readiness | Daily encrypted backups and 30-day retention implemented. Actual-host activation open |
-| 6 | Backend completion and sign-off | V1 integration and local release rehearsal passed. Production verification and owner sign-off open |
+| 6 | Development milestone and production release | V1 development verification and frontend handoff complete. Actual-host release acceptance open |
 
-## Current audit and next work (2026-12-15)
+## Current audit and next work (2026-12-18)
 
-- Owner decisions C8–C20 are implemented through Alembic 0019.
-  Verification passed 464 tests on native PostgreSQL 17.12 and in Compose.
-  Currency conversion is explicit. USD and mixed-currency totals have no
-  automatic exchange. Warranty periods and coverage are staff-configured.
-- The daily encrypted backup script, 30-day retention selector, systemd
-  service/timer and Ubuntu Nginx/TLS runbook are delivered. The isolated
-  SFTP backup/restore and Ubuntu unit validation passed.
-- Remaining release gates are the real Ubuntu host, domain/certificates,
-  off-host repository and secret provisioning, actual timer activation,
-  operator monitoring, recovery targets and residual image risk disposition.
-  See [Ubuntu deployment](docs/UBUNTU_DEPLOYMENT.md) and
-  [owner checklist](docs/OWNER_DECISIONS.md).
+- The V1 implementation is complete through Alembic 0019. Final verification
+  passed 465 tests on fresh PostgreSQL 17.12 with zero skips, alongside
+  migration/schema checks, permissions, audit and the frontend API handoff.
+  Ruff lint/format and the uv lockfile check passed.
+- The [frontend handoff](docs/FRONTEND_HANDOFF.md) and
+  [OpenAPI contract](docs/openapi.v1.json) cover 136 operations, 129 protected
+  operations and 31 grants. Frontend implementation awaits owner approval.
+- The isolated release rehearsal passed backup at 0012, SQL review, upgrade
+  to 0019, restore, schema drift and restricted-runtime API access. Nginx
+  passed syntax and certificate-validated HTTPS against the real API.
+- ENOSPC recurred on the host's Btrfs-backed VFS store. Verification recovered
+  using a separate tmpfs-backed overlay2 daemon and disposable PostgreSQL
+  data. Only named obsolete task images were removed. Original persistent
+  volume inventories matched before and after.
+- Production gates are the real Ubuntu host, trusted domain and certificates,
+  network/proxy configuration, backup endpoint and secrets, timer activation,
+  monitoring, staff assignments, audit retention, recovery targets and
+  CVE-2026-6653 disposition. See P6.5 and the
+  [Ubuntu runbook](docs/UBUNTU_DEPLOYMENT.md).
 
 ---
 
@@ -641,37 +648,69 @@ them as new business modules land; only final completion needs the full scope.
     entry points. Updated the working guide, integration/security references
     and context contracts. Catalog persistence and seeds load independently of
     routing. 132 catalog and PostgreSQL migration tests passed on 18.6.
-- [ ] **P6.5 Deployment readiness.** Rehearse the documented backup, fresh
-  build, SQL review, upgrade, startup and restore in Compose. Recheck base
-  image security and test actual deployment topology.
-  - Native PostgreSQL 17.12 rehearsal covered backup at `0002`, offline SQL
-    review, live upgrade to `0017`, restore, drift and real API startup and
-    sign-in. Loopback Nginx verified rate limiting and trusted IP handling.
-  - For C16–C20, native and Compose integration passed through 0019.
-    An additional full release and new TLS fixture replay hit verification
-    host ENOSPC during OCI task creation. Rehearse the latest full release
-    and the supplied TLS configuration on a host with available capacity.
-    Ubuntu deployment steps and scheduling are in
-    [UBUNTU_DEPLOYMENT.md](docs/UBUNTU_DEPLOYMENT.md).
-  - The disposable Compose release rehearsed a PostgreSQL 17.12 backup at
-    `0012`, offline SQL review, upgrade to `0017`, drift check, backup
-    restore and another upgrade. It verified readiness, authenticated
-    finance, warranty, maintenance and role access, and a separate
-    non-owner runtime database principal with audit insert privileges.
-  - The image scan cleared all matches with Debian fixes available in the
-    verified feed. Debian 13 still lists an unfixed PostgreSQL libxml2
-    issue (CVE-2026-6653). The production host, trusted edge and TLS, backups,
-    database grants and residual risk disposition require release review.
-    See [SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md#v1-image-and-lock-audit-2026-12-15).
-- [ ] **P6.6 Final verification and sign-off.** Full V1 PostgreSQL 17.12
-  verification passed **464 tests, 0 skipped**. Ruff and lockfile checks
-  passed. Owner sign-off requires production review under P6.5, named staff
-  assignments and approved recovery and retention. Frontend work requires
-  separate owner approval.
+- [ ] **P6.5 Actual-host production deployment acceptance.**
+  The development release rehearsal passed on isolated PostgreSQL 17.12
+  containers using the current database, runtime and migration images.
+  Verified backup from 0012, reviewed SQL, upgrade to 0019, model drift,
+  restore and re-upgrade, non-root execution, loopback binding, unpublished
+  database port and a restricted runtime principal.
+  - The supplied Nginx configuration passed syntax checks and HTTPS tests
+    against the real API with a trusted local test certificate, login,
+    finance authorization and request IDs.
+  - Actual-host acceptance still requires the production certificate and
+    renewal, measured proxy trust and staff networks, off-host credentials,
+    daily job activation and restore drill, alerting and operator ownership.
+  - Debian Trixie still lists CVE-2026-6653 without a packaged fix. The image
+    retains libxml2. Isolation and restricted runtime access are verified
+    mitigations. The release owner must approve a risk disposition or verify
+    a supported vendor fix before production release.
+
+- [x] **P6.6 V1 development verification.**
+  Fresh PostgreSQL 17.12 passed **465 tests, 0 skipped**, in 162.95 seconds.
+  One existing Starlette/httpx deprecation warning remains. Migration
+  integrity, permissions, transaction regression, OpenAPI, Ruff lint/format
+  and uv lockfile checks passed. Alembic CLI on another empty disposable
+  database reported 0019 (head) and no schema drift. Production acceptance
+  remains P6.5.
+
+- [x] **P6.7 Frontend handoff.**
+  Delivered a runtime-matched OpenAPI snapshot and guidance covering
+  authentication, effective grants, workflows, data formats, pagination,
+  exact money, replay keys, transaction behavior and errors. The handoff
+  records same-origin integration and pending owner approval for frontend
+  implementation.
 
 ---
 
 ## Session log
+
+- **2026-12-18. V1 backend development milestone.**
+  - Reviewed the clean worktree at ab47c7a. Preserved project data and
+    original Docker stores and volume inventories.
+  - Diagnosed ENOSPC on Btrfs during VFS rootfs copies and directory renames.
+    The device was fully allocated, with separate data/metadata capacity.
+    Current readings began at 19.11 GiB estimated free and 85.25% metadata
+    use. Historical peak metadata reservations were not captured.
+  - Removed only four named obsolete task images. A smoke container passed,
+    but VFS allocation and the first native test run later hit ENOSPC again.
+    The failed run is excluded from successful verification.
+  - Moved disposable PostgreSQL data, temporary files and a separate overlay2
+    Docker store to tmpfs. Exported the current built images through a
+    temporary export-directory bind inside the original daemon namespace.
+    This recovered release and actual-API HTTPS verification without
+    filesystem repair, project-data deletion or persistent-volume deletion.
+  - Final full suite passed 465 tests on PostgreSQL 17.12 with zero skips.
+    The existing Starlette/httpx warning is recorded. Ruff lint/format and
+    uv lock checks passed. Empty-database Alembic CLI upgrade/current/check
+    reported 0019 (head) and no upgrade operations.
+  - Release rehearsal passed backup, migration to 0019, restore, schema
+    drift, runtime database grants, API access and Nginx TLS with a local
+    trusted test certificate.
+  - OpenAPI snapshot equals the live app contract. It has 136 operations,
+    129 permission-protected operations and 31 permissions. The handoff
+    documents frontend-facing contracts and workflow assumptions.
+  - Development verification and actual-host production gates are now
+    separate. Frontend implementation still requires owner approval.
 
 - **2026-12-15. Owner rollout decisions C16–C20.**
   - Added explicit IRR, IRT and USD validation, exact rial/toman conversion,

@@ -162,3 +162,37 @@ images and caches recovered a smoke container, but further attempts hit
 ENOSPC again. The supplied TLS configuration still needs nginx -t and
 end-to-end HTTPS verification on the release host. Earlier release evidence
 through 0017 and the successful full Compose run are recorded separately.
+
+## Development milestone update, 2026-12-18
+
+The ENOSPC investigation observed a fully allocated Btrfs device with
+separate data and metadata space. Docker's VFS driver performs deep copies,
+increasing allocation pressure during repeated builds and container creation.
+The historical peak reservation state was not captured. Directory rename
+and rootfs-copy failures establish the affected filesystem operations.
+[Btrfs space handling](https://btrfs.readthedocs.io/en/latest/trouble-index.html#enospc),
+[Docker VFS storage](https://docs.docker.com/engine/storage/drivers/vfs-driver/)
+
+Verification recovered using a separate overlay2 daemon with its store and
+disposable PostgreSQL data on tmpfs. Cleanup removed only named obsolete
+task images, and the original persistent volume inventory was preserved.
+The working project and persistent database stores were retained.
+
+The rebuilt current images passed an isolated release rehearsal through
+0019, backup/restore and schema drift checks. The supplied Nginx configuration
+passed nginx -t and certificate-validated HTTPS against the real API,
+including login, authorized finance reads and request IDs. The certificate
+was generated for local testing. Production trust, DNS, renewal, measured
+client-IP forwarding and staff network access still require the release host.
+
+On the Ubuntu host, inspect Docker storage and Btrfs data/metadata headroom
+before builds. Use a storage driver supported by that host and keep disposable
+verification data separate. Monitor free space and metadata allocation.
+The local tmpfs setup is a verification environment choice.
+
+Final development verification passed 465 tests on fresh PostgreSQL 17.12,
+zero skipped, and migration CLI upgrade/current/check on another empty
+disposable database reported 0019 (head) with no drift. Ruff and the uv
+lockfile check passed. The original Btrfs-backed test attempt was discarded
+after filesystem errors. Development completion and actual-host production
+acceptance are separate roadmap gates.

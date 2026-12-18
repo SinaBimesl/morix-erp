@@ -46,7 +46,9 @@ These choices are complete at design and implementation level.
   migration credentials, and approve treatment of residual upstream image
   findings. The [security review](SECURITY_REVIEW.md#v1-image-and-lock-audit-2026-12-15)
   records package findings, including the unresolved PostgreSQL libxml2 match.
-- [ ] Approve V1 backend sign-off and authorize frontend work.
+- [ ] Review the V1 backend development milestone and authorize frontend
+  implementation against the [handoff](FRONTEND_HANDOFF.md).
+- [ ] Approve production go-live after the actual-host deployment gates pass.
 
 The executable daily job, timer, TLS configuration and deployment steps are
 in [UBUNTU_DEPLOYMENT.md](UBUNTU_DEPLOYMENT.md). Actual remote storage, secrets,

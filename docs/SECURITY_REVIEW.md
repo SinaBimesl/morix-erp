@@ -245,9 +245,9 @@ requires owner approval. [Python release versions](https://www.python.org/doc/ve
 - **Review scope:** no external penetration test, exhaustive timing proof,
   external secret-history scan or production load test was performed.
 
-## Verification
+## Historical verification, 2026-12-10
 
-Final full suite on fresh isolated PostgreSQL **15.20**: **353 passed, 0 skipped**,
+Full suite on fresh isolated PostgreSQL **15.20**: **353 passed, 0 skipped**,
 one existing Starlette/httpx deprecation warning, 527.64 seconds. This includes
 25 additional security regressions and all previous integration, migration
 round-trip, UTC, lock/timeout, transaction and schema-drift coverage. Alembic
@@ -285,3 +285,34 @@ credentials, SSH host keys, monitoring, restore authority and actual
 off-host storage need host provisioning. Daily retention runs after a
 successful backup and integrity check. A failed job preserves existing
 snapshots until a successful run. Audit retention remains unresolved.
+
+## Development milestone security review, 2026-12-18
+
+The current rebuilt database image uses PostgreSQL 17.12, glibc
+2.41-12+deb13u6, OpenSSL 3.5.10-1~deb13u1 and libxml2
+2.12.7+dfsg+really2.9.14-2.1+deb13u3. PostgreSQL links libxml2.
+Debian continues to list CVE-2026-6653 as vulnerable in Trixie with no DSA.
+Package remediation remains a production release decision.
+[Debian CVE status](https://security-tracker.debian.org/tracker/CVE-2026-6653)
+
+The exposure review found no SQL/XML parsing calls in application code.
+Requests use typed JSON schemas and parameterized queries. The release
+rehearsal verified an unpublished database port, a non-owner runtime login
+without schema CREATE or audit DELETE privileges, and successful audited
+finance operations under that login. These controls limit application and
+network exposure. Privileged direct SQL access still reaches PostgreSQL's
+XML surface, so it remains restricted to reviewed operators.
+[PostgreSQL XML support](https://www.postgresql.org/docs/17/functions-xml.html)
+
+Nginx syntax, HTTPS readiness, API sign-in, permission-protected finance
+reads and request IDs passed using the supplied configuration and a trusted
+local test certificate. Real certificate issuance, renewal and production
+proxy identity remain actual-host checks. The versioned frontend handoff
+records the authentication, grant and error-handling contract.
+
+The final development run passed 465 PostgreSQL 17.12 tests with zero skips.
+It includes permission isolation, escalation prevention, runtime route
+protection, audit completeness and real concurrency/rollback checks.
+The exported OpenAPI contract matches the live application. The checked-in
+snapshot SHA-256 is
+57afe547383406039662d673e471367bf8bfcd89cc7bf2af188e570d486f32ce.

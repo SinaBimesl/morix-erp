@@ -40,8 +40,8 @@ live in `tests/integration/`; existing rule coverage is retained.
 | Every catalog list → shared auth/audit/validation | CRUD and create/update/delete audit actions for product categories, repair item types/services, equipment types, maintenance tasks, supplies, contact channels and warranty categories; 403/404/409/422 cases, immutable codes, subtree ordering/inactive filtering | `tests/catalog/test_reference_api.py`; all-list permission probes in `tests/integration/test_permissions.py` |
 | Catalog relationships | Repair applicability replacement/deduplication, deletion restrictions, equipment/task/supply links, task-parent equipment consistency | `tests/catalog/test_lists.py`; applicability replacement atomicity below |
 | CLI seed → migrated DB → API | Confirmed organisation/catalog content, idempotency, preserves edits/deactivation/applicability and unresolved terms; session/audit retention commands | `tests/users/test_org_seed.py`, `test_audit_and_cli.py`, `tests/catalog/test_seed.py` |
-| Business data + Core audit atomicity | 28 representative mutations cover the writable contexts, including customer deactivation, repair and sale lines, maintenance entries, stock and its ledger, purchase issuance, production progress and warranty intake. Each case tests success, an audit constraint failure, and a failure at commit after earlier writes flushed. Independent snapshots of all 38 tables verify rollback. | `tests/integration/test_transactions.py::test_business_changes_and_audit_are_atomic` |
-| Rejected catalog requests → Core transaction/audit | 403 permission denial, 404 missing entity, 409 duplicate/in-use entity, 422 cycle/unknown link/immutable field: all 38 tables unchanged, no partial supply edit or false success event | `tests/integration/test_rejections.py::test_rejected_catalog_mutations_preserve_all_data_and_audit` |
+| Business data + Core audit atomicity | 28 representative mutations cover the writable contexts, including customer deactivation, repair and sale lines, maintenance entries, stock and its ledger, purchase issuance, production progress and warranty intake. Each case tests success, an audit constraint failure, and a failure at commit after earlier writes flushed. Independent snapshots of all 39 tables verify rollback. | `tests/integration/test_transactions.py::test_business_changes_and_audit_are_atomic` |
+| Rejected catalog requests → Core transaction/audit | 403 permission denial, 404 missing entity, 409 duplicate/in-use entity, 422 cycle/unknown link/immutable field: all 39 tables unchanged, no partial supply edit or false success event | `tests/integration/test_rejections.py::test_rejected_catalog_mutations_preserve_all_data_and_audit` |
 | Catalog → persisted Core audit → read API | Actor/entity/IP/UTC/details, events survive entity deletion, actor/entity/action/time filters, pagination with total, inclusive lower/exclusive upper time bounds, audit permission isolation | `tests/integration/test_audit.py::test_catalog_audit_survives_deletion_and_filters_and_paginates` |
 | Returned auth 401 → committed security evidence | Failed login commits its count and safe audit event; genuine database/audit failures still roll it back; passwords, hashes and bearer tokens absent from audit | `tests/integration/test_audit.py::test_returned_login_failure_commits_only_failure_state_and_safe_audit`; failed-login transaction cases and existing auth tests |
 | Proxy trust → session and audit IP | Real login through uvicorn's proxy-header middleware, trusted/untrusted/client-prepended headers | `tests/test_proxy_headers.py` |
@@ -105,3 +105,17 @@ Owner rollout coverage includes explicit IRR/IRT/USD, exact rial/toman
 conversion, USD rejection across currencies, payment currency isolation,
 unsupported legacy currency migration rollback, configurable warranty
 coverage and archived terms retained through claim references.
+
+## Development milestone, 2026-12-18
+
+The final fresh PostgreSQL 17.12 run passed 465 tests, zero skipped, in
+162.95 seconds. It used isolated tmpfs data after the Btrfs-backed attempt
+encountered ENOSPC. The suite includes every migration predecessor round
+trip, metadata drift, authorization, concurrency and transaction checks.
+The only warning is the existing Starlette/httpx deprecation.
+
+The current release images passed a separate container backup/restore and
+upgrade through 0019. Nginx syntax and trusted test-certificate HTTPS passed
+against the real API. OpenAPI export equals the runtime's 136 operations,
+including 129 protected operations and 31 permissions. The
+[frontend handoff](FRONTEND_HANDOFF.md) records the consumer contract.

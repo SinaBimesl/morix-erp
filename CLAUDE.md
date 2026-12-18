@@ -495,3 +495,16 @@ Frontend starts only after the backend roadmap is complete and reviewed.
 
 Ubuntu release procedures and executable backup scheduling are in
 [UBUNTU_DEPLOYMENT.md](docs/UBUNTU_DEPLOYMENT.md).
+
+The V1 development milestone and actual-host production gates are separate
+in BACKEND_ROADMAP.md. Frontend integration contracts are in
+[FRONTEND_HANDOFF.md](docs/FRONTEND_HANDOFF.md), with a runtime-matched
+[OpenAPI snapshot](docs/openapi.v1.json). Implementation of the frontend
+requires owner approval.
+
+Final development verification on 2026-12-18 passed 465 tests on fresh
+PostgreSQL 17.12 with zero skips and the existing Starlette/httpx warning.
+Current release and real-API Nginx HTTPS rehearsals passed using isolated
+tmpfs-backed PostgreSQL and overlay2 storage after Btrfs ENOSPC. Alembic
+current/check reported 0019 (head) and no schema drift. Production host
+acceptance and owner authorization for frontend work remain separate.
