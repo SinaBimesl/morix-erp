@@ -3,11 +3,9 @@ import { client } from './client';
 import type { FetchOptions } from 'openapi-fetch';
 import type { paths } from './schema';
 export const operations = {
-  'GET /api/v1/audit-events': (input: FetchOptions<paths['/api/v1/audit-events']['get']>) =>
-    client.GET('/api/v1/audit-events', input),
-  'POST /api/v1/auth/change-password': (
-    input: FetchOptions<paths['/api/v1/auth/change-password']['post']>,
-  ) => client.POST('/api/v1/auth/change-password', input),
+  'GET /health': (input: FetchOptions<paths['/health']['get']>) => client.GET('/health', input),
+  'GET /health/db': (input: FetchOptions<paths['/health/db']['get']>) =>
+    client.GET('/health/db', input),
   'POST /api/v1/auth/login': (input: FetchOptions<paths['/api/v1/auth/login']['post']>) =>
     client.POST('/api/v1/auth/login', input),
   'POST /api/v1/auth/logout': (input: FetchOptions<paths['/api/v1/auth/logout']['post']>) =>
@@ -16,128 +14,198 @@ export const operations = {
     client.GET('/api/v1/auth/me', input),
   'PATCH /api/v1/auth/me': (input: FetchOptions<paths['/api/v1/auth/me']['patch']>) =>
     client.PATCH('/api/v1/auth/me', input),
-  'GET /api/v1/catalog/contact-channels': (
-    input: FetchOptions<paths['/api/v1/catalog/contact-channels']['get']>,
-  ) => client.GET('/api/v1/catalog/contact-channels', input),
-  'POST /api/v1/catalog/contact-channels': (
-    input: FetchOptions<paths['/api/v1/catalog/contact-channels']['post']>,
-  ) => client.POST('/api/v1/catalog/contact-channels', input),
-  'DELETE /api/v1/catalog/contact-channels/{row_id}': (
-    input: FetchOptions<paths['/api/v1/catalog/contact-channels/{row_id}']['delete']>,
-  ) => client.DELETE('/api/v1/catalog/contact-channels/{row_id}', input),
-  'GET /api/v1/catalog/contact-channels/{row_id}': (
-    input: FetchOptions<paths['/api/v1/catalog/contact-channels/{row_id}']['get']>,
-  ) => client.GET('/api/v1/catalog/contact-channels/{row_id}', input),
-  'PATCH /api/v1/catalog/contact-channels/{row_id}': (
-    input: FetchOptions<paths['/api/v1/catalog/contact-channels/{row_id}']['patch']>,
-  ) => client.PATCH('/api/v1/catalog/contact-channels/{row_id}', input),
-  'GET /api/v1/catalog/equipment-types': (
-    input: FetchOptions<paths['/api/v1/catalog/equipment-types']['get']>,
-  ) => client.GET('/api/v1/catalog/equipment-types', input),
-  'POST /api/v1/catalog/equipment-types': (
-    input: FetchOptions<paths['/api/v1/catalog/equipment-types']['post']>,
-  ) => client.POST('/api/v1/catalog/equipment-types', input),
-  'DELETE /api/v1/catalog/equipment-types/{row_id}': (
-    input: FetchOptions<paths['/api/v1/catalog/equipment-types/{row_id}']['delete']>,
-  ) => client.DELETE('/api/v1/catalog/equipment-types/{row_id}', input),
-  'GET /api/v1/catalog/equipment-types/{row_id}': (
-    input: FetchOptions<paths['/api/v1/catalog/equipment-types/{row_id}']['get']>,
-  ) => client.GET('/api/v1/catalog/equipment-types/{row_id}', input),
-  'PATCH /api/v1/catalog/equipment-types/{row_id}': (
-    input: FetchOptions<paths['/api/v1/catalog/equipment-types/{row_id}']['patch']>,
-  ) => client.PATCH('/api/v1/catalog/equipment-types/{row_id}', input),
-  'GET /api/v1/catalog/maintenance-tasks': (
-    input: FetchOptions<paths['/api/v1/catalog/maintenance-tasks']['get']>,
-  ) => client.GET('/api/v1/catalog/maintenance-tasks', input),
-  'POST /api/v1/catalog/maintenance-tasks': (
-    input: FetchOptions<paths['/api/v1/catalog/maintenance-tasks']['post']>,
-  ) => client.POST('/api/v1/catalog/maintenance-tasks', input),
-  'DELETE /api/v1/catalog/maintenance-tasks/{row_id}': (
-    input: FetchOptions<paths['/api/v1/catalog/maintenance-tasks/{row_id}']['delete']>,
-  ) => client.DELETE('/api/v1/catalog/maintenance-tasks/{row_id}', input),
-  'GET /api/v1/catalog/maintenance-tasks/{row_id}': (
-    input: FetchOptions<paths['/api/v1/catalog/maintenance-tasks/{row_id}']['get']>,
-  ) => client.GET('/api/v1/catalog/maintenance-tasks/{row_id}', input),
-  'PATCH /api/v1/catalog/maintenance-tasks/{row_id}': (
-    input: FetchOptions<paths['/api/v1/catalog/maintenance-tasks/{row_id}']['patch']>,
-  ) => client.PATCH('/api/v1/catalog/maintenance-tasks/{row_id}', input),
+  'POST /api/v1/auth/change-password': (
+    input: FetchOptions<paths['/api/v1/auth/change-password']['post']>,
+  ) => client.POST('/api/v1/auth/change-password', input),
+  'GET /api/v1/users/directory': (input: FetchOptions<paths['/api/v1/users/directory']['get']>) =>
+    client.GET('/api/v1/users/directory', input),
+  'GET /api/v1/users': (input: FetchOptions<paths['/api/v1/users']['get']>) =>
+    client.GET('/api/v1/users', input),
+  'POST /api/v1/users': (input: FetchOptions<paths['/api/v1/users']['post']>) =>
+    client.POST('/api/v1/users', input),
+  'GET /api/v1/users/{user_id}': (input: FetchOptions<paths['/api/v1/users/{user_id}']['get']>) =>
+    client.GET('/api/v1/users/{user_id}', input),
+  'PATCH /api/v1/users/{user_id}': (
+    input: FetchOptions<paths['/api/v1/users/{user_id}']['patch']>,
+  ) => client.PATCH('/api/v1/users/{user_id}', input),
+  'POST /api/v1/users/{user_id}/reset-password': (
+    input: FetchOptions<paths['/api/v1/users/{user_id}/reset-password']['post']>,
+  ) => client.POST('/api/v1/users/{user_id}/reset-password', input),
+  'POST /api/v1/users/{user_id}/unlock': (
+    input: FetchOptions<paths['/api/v1/users/{user_id}/unlock']['post']>,
+  ) => client.POST('/api/v1/users/{user_id}/unlock', input),
+  'PUT /api/v1/users/{user_id}/roles': (
+    input: FetchOptions<paths['/api/v1/users/{user_id}/roles']['put']>,
+  ) => client.PUT('/api/v1/users/{user_id}/roles', input),
+  'GET /api/v1/permissions': (input: FetchOptions<paths['/api/v1/permissions']['get']>) =>
+    client.GET('/api/v1/permissions', input),
+  'GET /api/v1/roles': (input: FetchOptions<paths['/api/v1/roles']['get']>) =>
+    client.GET('/api/v1/roles', input),
+  'POST /api/v1/roles': (input: FetchOptions<paths['/api/v1/roles']['post']>) =>
+    client.POST('/api/v1/roles', input),
+  'GET /api/v1/roles/{role_id}': (input: FetchOptions<paths['/api/v1/roles/{role_id}']['get']>) =>
+    client.GET('/api/v1/roles/{role_id}', input),
+  'PATCH /api/v1/roles/{role_id}': (
+    input: FetchOptions<paths['/api/v1/roles/{role_id}']['patch']>,
+  ) => client.PATCH('/api/v1/roles/{role_id}', input),
+  'DELETE /api/v1/roles/{role_id}': (
+    input: FetchOptions<paths['/api/v1/roles/{role_id}']['delete']>,
+  ) => client.DELETE('/api/v1/roles/{role_id}', input),
+  'GET /api/v1/departments': (input: FetchOptions<paths['/api/v1/departments']['get']>) =>
+    client.GET('/api/v1/departments', input),
+  'POST /api/v1/departments': (input: FetchOptions<paths['/api/v1/departments']['post']>) =>
+    client.POST('/api/v1/departments', input),
+  'GET /api/v1/departments/{department_id}': (
+    input: FetchOptions<paths['/api/v1/departments/{department_id}']['get']>,
+  ) => client.GET('/api/v1/departments/{department_id}', input),
+  'PATCH /api/v1/departments/{department_id}': (
+    input: FetchOptions<paths['/api/v1/departments/{department_id}']['patch']>,
+  ) => client.PATCH('/api/v1/departments/{department_id}', input),
+  'DELETE /api/v1/departments/{department_id}': (
+    input: FetchOptions<paths['/api/v1/departments/{department_id}']['delete']>,
+  ) => client.DELETE('/api/v1/departments/{department_id}', input),
+  'GET /api/v1/teams': (input: FetchOptions<paths['/api/v1/teams']['get']>) =>
+    client.GET('/api/v1/teams', input),
+  'POST /api/v1/teams': (input: FetchOptions<paths['/api/v1/teams']['post']>) =>
+    client.POST('/api/v1/teams', input),
+  'GET /api/v1/teams/{team_id}': (input: FetchOptions<paths['/api/v1/teams/{team_id}']['get']>) =>
+    client.GET('/api/v1/teams/{team_id}', input),
+  'PATCH /api/v1/teams/{team_id}': (
+    input: FetchOptions<paths['/api/v1/teams/{team_id}']['patch']>,
+  ) => client.PATCH('/api/v1/teams/{team_id}', input),
+  'DELETE /api/v1/teams/{team_id}': (
+    input: FetchOptions<paths['/api/v1/teams/{team_id}']['delete']>,
+  ) => client.DELETE('/api/v1/teams/{team_id}', input),
+  'PUT /api/v1/teams/{team_id}/members/{user_id}': (
+    input: FetchOptions<paths['/api/v1/teams/{team_id}/members/{user_id}']['put']>,
+  ) => client.PUT('/api/v1/teams/{team_id}/members/{user_id}', input),
+  'DELETE /api/v1/teams/{team_id}/members/{user_id}': (
+    input: FetchOptions<paths['/api/v1/teams/{team_id}/members/{user_id}']['delete']>,
+  ) => client.DELETE('/api/v1/teams/{team_id}/members/{user_id}', input),
+  'GET /api/v1/audit-events': (input: FetchOptions<paths['/api/v1/audit-events']['get']>) =>
+    client.GET('/api/v1/audit-events', input),
   'GET /api/v1/catalog/product-categories': (
     input: FetchOptions<paths['/api/v1/catalog/product-categories']['get']>,
   ) => client.GET('/api/v1/catalog/product-categories', input),
   'POST /api/v1/catalog/product-categories': (
     input: FetchOptions<paths['/api/v1/catalog/product-categories']['post']>,
   ) => client.POST('/api/v1/catalog/product-categories', input),
-  'DELETE /api/v1/catalog/product-categories/{row_id}': (
-    input: FetchOptions<paths['/api/v1/catalog/product-categories/{row_id}']['delete']>,
-  ) => client.DELETE('/api/v1/catalog/product-categories/{row_id}', input),
   'GET /api/v1/catalog/product-categories/{row_id}': (
     input: FetchOptions<paths['/api/v1/catalog/product-categories/{row_id}']['get']>,
   ) => client.GET('/api/v1/catalog/product-categories/{row_id}', input),
   'PATCH /api/v1/catalog/product-categories/{row_id}': (
     input: FetchOptions<paths['/api/v1/catalog/product-categories/{row_id}']['patch']>,
   ) => client.PATCH('/api/v1/catalog/product-categories/{row_id}', input),
+  'DELETE /api/v1/catalog/product-categories/{row_id}': (
+    input: FetchOptions<paths['/api/v1/catalog/product-categories/{row_id}']['delete']>,
+  ) => client.DELETE('/api/v1/catalog/product-categories/{row_id}', input),
   'GET /api/v1/catalog/repair-item-types': (
     input: FetchOptions<paths['/api/v1/catalog/repair-item-types']['get']>,
   ) => client.GET('/api/v1/catalog/repair-item-types', input),
   'POST /api/v1/catalog/repair-item-types': (
     input: FetchOptions<paths['/api/v1/catalog/repair-item-types']['post']>,
   ) => client.POST('/api/v1/catalog/repair-item-types', input),
-  'DELETE /api/v1/catalog/repair-item-types/{row_id}': (
-    input: FetchOptions<paths['/api/v1/catalog/repair-item-types/{row_id}']['delete']>,
-  ) => client.DELETE('/api/v1/catalog/repair-item-types/{row_id}', input),
   'GET /api/v1/catalog/repair-item-types/{row_id}': (
     input: FetchOptions<paths['/api/v1/catalog/repair-item-types/{row_id}']['get']>,
   ) => client.GET('/api/v1/catalog/repair-item-types/{row_id}', input),
   'PATCH /api/v1/catalog/repair-item-types/{row_id}': (
     input: FetchOptions<paths['/api/v1/catalog/repair-item-types/{row_id}']['patch']>,
   ) => client.PATCH('/api/v1/catalog/repair-item-types/{row_id}', input),
+  'DELETE /api/v1/catalog/repair-item-types/{row_id}': (
+    input: FetchOptions<paths['/api/v1/catalog/repair-item-types/{row_id}']['delete']>,
+  ) => client.DELETE('/api/v1/catalog/repair-item-types/{row_id}', input),
   'GET /api/v1/catalog/repair-services': (
     input: FetchOptions<paths['/api/v1/catalog/repair-services']['get']>,
   ) => client.GET('/api/v1/catalog/repair-services', input),
   'POST /api/v1/catalog/repair-services': (
     input: FetchOptions<paths['/api/v1/catalog/repair-services']['post']>,
   ) => client.POST('/api/v1/catalog/repair-services', input),
-  'DELETE /api/v1/catalog/repair-services/{row_id}': (
-    input: FetchOptions<paths['/api/v1/catalog/repair-services/{row_id}']['delete']>,
-  ) => client.DELETE('/api/v1/catalog/repair-services/{row_id}', input),
   'GET /api/v1/catalog/repair-services/{row_id}': (
     input: FetchOptions<paths['/api/v1/catalog/repair-services/{row_id}']['get']>,
   ) => client.GET('/api/v1/catalog/repair-services/{row_id}', input),
   'PATCH /api/v1/catalog/repair-services/{row_id}': (
     input: FetchOptions<paths['/api/v1/catalog/repair-services/{row_id}']['patch']>,
   ) => client.PATCH('/api/v1/catalog/repair-services/{row_id}', input),
-  'PUT /api/v1/catalog/repair-services/{service_id}/item-types': (
-    input: FetchOptions<paths['/api/v1/catalog/repair-services/{service_id}/item-types']['put']>,
-  ) => client.PUT('/api/v1/catalog/repair-services/{service_id}/item-types', input),
+  'DELETE /api/v1/catalog/repair-services/{row_id}': (
+    input: FetchOptions<paths['/api/v1/catalog/repair-services/{row_id}']['delete']>,
+  ) => client.DELETE('/api/v1/catalog/repair-services/{row_id}', input),
+  'GET /api/v1/catalog/equipment-types': (
+    input: FetchOptions<paths['/api/v1/catalog/equipment-types']['get']>,
+  ) => client.GET('/api/v1/catalog/equipment-types', input),
+  'POST /api/v1/catalog/equipment-types': (
+    input: FetchOptions<paths['/api/v1/catalog/equipment-types']['post']>,
+  ) => client.POST('/api/v1/catalog/equipment-types', input),
+  'GET /api/v1/catalog/equipment-types/{row_id}': (
+    input: FetchOptions<paths['/api/v1/catalog/equipment-types/{row_id}']['get']>,
+  ) => client.GET('/api/v1/catalog/equipment-types/{row_id}', input),
+  'PATCH /api/v1/catalog/equipment-types/{row_id}': (
+    input: FetchOptions<paths['/api/v1/catalog/equipment-types/{row_id}']['patch']>,
+  ) => client.PATCH('/api/v1/catalog/equipment-types/{row_id}', input),
+  'DELETE /api/v1/catalog/equipment-types/{row_id}': (
+    input: FetchOptions<paths['/api/v1/catalog/equipment-types/{row_id}']['delete']>,
+  ) => client.DELETE('/api/v1/catalog/equipment-types/{row_id}', input),
+  'GET /api/v1/catalog/maintenance-tasks': (
+    input: FetchOptions<paths['/api/v1/catalog/maintenance-tasks']['get']>,
+  ) => client.GET('/api/v1/catalog/maintenance-tasks', input),
+  'POST /api/v1/catalog/maintenance-tasks': (
+    input: FetchOptions<paths['/api/v1/catalog/maintenance-tasks']['post']>,
+  ) => client.POST('/api/v1/catalog/maintenance-tasks', input),
+  'GET /api/v1/catalog/maintenance-tasks/{row_id}': (
+    input: FetchOptions<paths['/api/v1/catalog/maintenance-tasks/{row_id}']['get']>,
+  ) => client.GET('/api/v1/catalog/maintenance-tasks/{row_id}', input),
+  'PATCH /api/v1/catalog/maintenance-tasks/{row_id}': (
+    input: FetchOptions<paths['/api/v1/catalog/maintenance-tasks/{row_id}']['patch']>,
+  ) => client.PATCH('/api/v1/catalog/maintenance-tasks/{row_id}', input),
+  'DELETE /api/v1/catalog/maintenance-tasks/{row_id}': (
+    input: FetchOptions<paths['/api/v1/catalog/maintenance-tasks/{row_id}']['delete']>,
+  ) => client.DELETE('/api/v1/catalog/maintenance-tasks/{row_id}', input),
   'GET /api/v1/catalog/supplies': (input: FetchOptions<paths['/api/v1/catalog/supplies']['get']>) =>
     client.GET('/api/v1/catalog/supplies', input),
   'POST /api/v1/catalog/supplies': (
     input: FetchOptions<paths['/api/v1/catalog/supplies']['post']>,
   ) => client.POST('/api/v1/catalog/supplies', input),
-  'DELETE /api/v1/catalog/supplies/{row_id}': (
-    input: FetchOptions<paths['/api/v1/catalog/supplies/{row_id}']['delete']>,
-  ) => client.DELETE('/api/v1/catalog/supplies/{row_id}', input),
   'GET /api/v1/catalog/supplies/{row_id}': (
     input: FetchOptions<paths['/api/v1/catalog/supplies/{row_id}']['get']>,
   ) => client.GET('/api/v1/catalog/supplies/{row_id}', input),
   'PATCH /api/v1/catalog/supplies/{row_id}': (
     input: FetchOptions<paths['/api/v1/catalog/supplies/{row_id}']['patch']>,
   ) => client.PATCH('/api/v1/catalog/supplies/{row_id}', input),
+  'DELETE /api/v1/catalog/supplies/{row_id}': (
+    input: FetchOptions<paths['/api/v1/catalog/supplies/{row_id}']['delete']>,
+  ) => client.DELETE('/api/v1/catalog/supplies/{row_id}', input),
+  'GET /api/v1/catalog/contact-channels': (
+    input: FetchOptions<paths['/api/v1/catalog/contact-channels']['get']>,
+  ) => client.GET('/api/v1/catalog/contact-channels', input),
+  'POST /api/v1/catalog/contact-channels': (
+    input: FetchOptions<paths['/api/v1/catalog/contact-channels']['post']>,
+  ) => client.POST('/api/v1/catalog/contact-channels', input),
+  'GET /api/v1/catalog/contact-channels/{row_id}': (
+    input: FetchOptions<paths['/api/v1/catalog/contact-channels/{row_id}']['get']>,
+  ) => client.GET('/api/v1/catalog/contact-channels/{row_id}', input),
+  'PATCH /api/v1/catalog/contact-channels/{row_id}': (
+    input: FetchOptions<paths['/api/v1/catalog/contact-channels/{row_id}']['patch']>,
+  ) => client.PATCH('/api/v1/catalog/contact-channels/{row_id}', input),
+  'DELETE /api/v1/catalog/contact-channels/{row_id}': (
+    input: FetchOptions<paths['/api/v1/catalog/contact-channels/{row_id}']['delete']>,
+  ) => client.DELETE('/api/v1/catalog/contact-channels/{row_id}', input),
   'GET /api/v1/catalog/warranty-categories': (
     input: FetchOptions<paths['/api/v1/catalog/warranty-categories']['get']>,
   ) => client.GET('/api/v1/catalog/warranty-categories', input),
   'POST /api/v1/catalog/warranty-categories': (
     input: FetchOptions<paths['/api/v1/catalog/warranty-categories']['post']>,
   ) => client.POST('/api/v1/catalog/warranty-categories', input),
-  'DELETE /api/v1/catalog/warranty-categories/{row_id}': (
-    input: FetchOptions<paths['/api/v1/catalog/warranty-categories/{row_id}']['delete']>,
-  ) => client.DELETE('/api/v1/catalog/warranty-categories/{row_id}', input),
   'GET /api/v1/catalog/warranty-categories/{row_id}': (
     input: FetchOptions<paths['/api/v1/catalog/warranty-categories/{row_id}']['get']>,
   ) => client.GET('/api/v1/catalog/warranty-categories/{row_id}', input),
   'PATCH /api/v1/catalog/warranty-categories/{row_id}': (
     input: FetchOptions<paths['/api/v1/catalog/warranty-categories/{row_id}']['patch']>,
   ) => client.PATCH('/api/v1/catalog/warranty-categories/{row_id}', input),
+  'DELETE /api/v1/catalog/warranty-categories/{row_id}': (
+    input: FetchOptions<paths['/api/v1/catalog/warranty-categories/{row_id}']['delete']>,
+  ) => client.DELETE('/api/v1/catalog/warranty-categories/{row_id}', input),
+  'PUT /api/v1/catalog/repair-services/{service_id}/item-types': (
+    input: FetchOptions<paths['/api/v1/catalog/repair-services/{service_id}/item-types']['put']>,
+  ) => client.PUT('/api/v1/catalog/repair-services/{service_id}/item-types', input),
   'GET /api/v1/customers': (input: FetchOptions<paths['/api/v1/customers']['get']>) =>
     client.GET('/api/v1/customers', input),
   'POST /api/v1/customers': (input: FetchOptions<paths['/api/v1/customers']['post']>) =>
@@ -148,26 +216,53 @@ export const operations = {
   'PATCH /api/v1/customers/{customer_id}': (
     input: FetchOptions<paths['/api/v1/customers/{customer_id}']['patch']>,
   ) => client.PATCH('/api/v1/customers/{customer_id}', input),
-  'GET /api/v1/departments': (input: FetchOptions<paths['/api/v1/departments']['get']>) =>
-    client.GET('/api/v1/departments', input),
-  'POST /api/v1/departments': (input: FetchOptions<paths['/api/v1/departments']['post']>) =>
-    client.POST('/api/v1/departments', input),
-  'DELETE /api/v1/departments/{department_id}': (
-    input: FetchOptions<paths['/api/v1/departments/{department_id}']['delete']>,
-  ) => client.DELETE('/api/v1/departments/{department_id}', input),
-  'GET /api/v1/departments/{department_id}': (
-    input: FetchOptions<paths['/api/v1/departments/{department_id}']['get']>,
-  ) => client.GET('/api/v1/departments/{department_id}', input),
-  'PATCH /api/v1/departments/{department_id}': (
-    input: FetchOptions<paths['/api/v1/departments/{department_id}']['patch']>,
-  ) => client.PATCH('/api/v1/departments/{department_id}', input),
+  'GET /api/v1/finance/records/conversion': (
+    input: FetchOptions<paths['/api/v1/finance/records/conversion']['get']>,
+  ) => client.GET('/api/v1/finance/records/conversion', input),
+  'GET /api/v1/finance/records': (input: FetchOptions<paths['/api/v1/finance/records']['get']>) =>
+    client.GET('/api/v1/finance/records', input),
+  'POST /api/v1/finance/records': (input: FetchOptions<paths['/api/v1/finance/records']['post']>) =>
+    client.POST('/api/v1/finance/records', input),
+  'GET /api/v1/finance/records/{record_id}': (
+    input: FetchOptions<paths['/api/v1/finance/records/{record_id}']['get']>,
+  ) => client.GET('/api/v1/finance/records/{record_id}', input),
+  'PATCH /api/v1/finance/records/{record_id}': (
+    input: FetchOptions<paths['/api/v1/finance/records/{record_id}']['patch']>,
+  ) => client.PATCH('/api/v1/finance/records/{record_id}', input),
+  'PATCH /api/v1/finance/records/{record_id}/status': (
+    input: FetchOptions<paths['/api/v1/finance/records/{record_id}/status']['patch']>,
+  ) => client.PATCH('/api/v1/finance/records/{record_id}/status', input),
+  'GET /api/v1/finance/records/{record_id}/payments': (
+    input: FetchOptions<paths['/api/v1/finance/records/{record_id}/payments']['get']>,
+  ) => client.GET('/api/v1/finance/records/{record_id}/payments', input),
+  'POST /api/v1/finance/records/{record_id}/payments': (
+    input: FetchOptions<paths['/api/v1/finance/records/{record_id}/payments']['post']>,
+  ) => client.POST('/api/v1/finance/records/{record_id}/payments', input),
+  'POST /api/v1/finance/records/{record_id}/payments/{payment_id}/reversals': (
+    input: FetchOptions<
+      paths['/api/v1/finance/records/{record_id}/payments/{payment_id}/reversals']['post']
+    >,
+  ) => client.POST('/api/v1/finance/records/{record_id}/payments/{payment_id}/reversals', input),
+  'GET /api/v1/repair-orders': (input: FetchOptions<paths['/api/v1/repair-orders']['get']>) =>
+    client.GET('/api/v1/repair-orders', input),
+  'POST /api/v1/repair-orders': (input: FetchOptions<paths['/api/v1/repair-orders']['post']>) =>
+    client.POST('/api/v1/repair-orders', input),
+  'GET /api/v1/repair-orders/{order_id}': (
+    input: FetchOptions<paths['/api/v1/repair-orders/{order_id}']['get']>,
+  ) => client.GET('/api/v1/repair-orders/{order_id}', input),
+  'PATCH /api/v1/repair-orders/{order_id}': (
+    input: FetchOptions<paths['/api/v1/repair-orders/{order_id}']['patch']>,
+  ) => client.PATCH('/api/v1/repair-orders/{order_id}', input),
+  'GET /api/v1/repair-orders/{order_id}/history': (
+    input: FetchOptions<paths['/api/v1/repair-orders/{order_id}/history']['get']>,
+  ) => client.GET('/api/v1/repair-orders/{order_id}/history', input),
+  'GET /api/v1/equipment/maintenance-due': (
+    input: FetchOptions<paths['/api/v1/equipment/maintenance-due']['get']>,
+  ) => client.GET('/api/v1/equipment/maintenance-due', input),
   'GET /api/v1/equipment': (input: FetchOptions<paths['/api/v1/equipment']['get']>) =>
     client.GET('/api/v1/equipment', input),
   'POST /api/v1/equipment': (input: FetchOptions<paths['/api/v1/equipment']['post']>) =>
     client.POST('/api/v1/equipment', input),
-  'GET /api/v1/equipment/maintenance-due': (
-    input: FetchOptions<paths['/api/v1/equipment/maintenance-due']['get']>,
-  ) => client.GET('/api/v1/equipment/maintenance-due', input),
   'GET /api/v1/equipment/{equipment_id}': (
     input: FetchOptions<paths['/api/v1/equipment/{equipment_id}']['get']>,
   ) => client.GET('/api/v1/equipment/{equipment_id}', input),
@@ -191,33 +286,6 @@ export const operations = {
       paths['/api/v1/equipment/{equipment_id}/maintenance-schedules/{schedule_id}']['patch']
     >,
   ) => client.PATCH('/api/v1/equipment/{equipment_id}/maintenance-schedules/{schedule_id}', input),
-  'GET /api/v1/finance/records': (input: FetchOptions<paths['/api/v1/finance/records']['get']>) =>
-    client.GET('/api/v1/finance/records', input),
-  'POST /api/v1/finance/records': (input: FetchOptions<paths['/api/v1/finance/records']['post']>) =>
-    client.POST('/api/v1/finance/records', input),
-  'GET /api/v1/finance/records/conversion': (
-    input: FetchOptions<paths['/api/v1/finance/records/conversion']['get']>,
-  ) => client.GET('/api/v1/finance/records/conversion', input),
-  'GET /api/v1/finance/records/{record_id}': (
-    input: FetchOptions<paths['/api/v1/finance/records/{record_id}']['get']>,
-  ) => client.GET('/api/v1/finance/records/{record_id}', input),
-  'PATCH /api/v1/finance/records/{record_id}': (
-    input: FetchOptions<paths['/api/v1/finance/records/{record_id}']['patch']>,
-  ) => client.PATCH('/api/v1/finance/records/{record_id}', input),
-  'GET /api/v1/finance/records/{record_id}/payments': (
-    input: FetchOptions<paths['/api/v1/finance/records/{record_id}/payments']['get']>,
-  ) => client.GET('/api/v1/finance/records/{record_id}/payments', input),
-  'POST /api/v1/finance/records/{record_id}/payments': (
-    input: FetchOptions<paths['/api/v1/finance/records/{record_id}/payments']['post']>,
-  ) => client.POST('/api/v1/finance/records/{record_id}/payments', input),
-  'POST /api/v1/finance/records/{record_id}/payments/{payment_id}/reversals': (
-    input: FetchOptions<
-      paths['/api/v1/finance/records/{record_id}/payments/{payment_id}/reversals']['post']
-    >,
-  ) => client.POST('/api/v1/finance/records/{record_id}/payments/{payment_id}/reversals', input),
-  'PATCH /api/v1/finance/records/{record_id}/status': (
-    input: FetchOptions<paths['/api/v1/finance/records/{record_id}/status']['patch']>,
-  ) => client.PATCH('/api/v1/finance/records/{record_id}/status', input),
   'GET /api/v1/inventory/items': (input: FetchOptions<paths['/api/v1/inventory/items']['get']>) =>
     client.GET('/api/v1/inventory/items', input),
   'POST /api/v1/inventory/items': (input: FetchOptions<paths['/api/v1/inventory/items']['post']>) =>
@@ -225,34 +293,15 @@ export const operations = {
   'GET /api/v1/inventory/items/{item_id}': (
     input: FetchOptions<paths['/api/v1/inventory/items/{item_id}']['get']>,
   ) => client.GET('/api/v1/inventory/items/{item_id}', input),
+  'PATCH /api/v1/inventory/items/{item_id}': (
+    input: FetchOptions<paths['/api/v1/inventory/items/{item_id}']['patch']>,
+  ) => client.PATCH('/api/v1/inventory/items/{item_id}', input),
   'GET /api/v1/inventory/items/{item_id}/movements': (
     input: FetchOptions<paths['/api/v1/inventory/items/{item_id}/movements']['get']>,
   ) => client.GET('/api/v1/inventory/items/{item_id}/movements', input),
   'POST /api/v1/inventory/items/{item_id}/movements': (
     input: FetchOptions<paths['/api/v1/inventory/items/{item_id}/movements']['post']>,
   ) => client.POST('/api/v1/inventory/items/{item_id}/movements', input),
-  'GET /api/v1/permissions': (input: FetchOptions<paths['/api/v1/permissions']['get']>) =>
-    client.GET('/api/v1/permissions', input),
-  'GET /api/v1/production-orders': (
-    input: FetchOptions<paths['/api/v1/production-orders']['get']>,
-  ) => client.GET('/api/v1/production-orders', input),
-  'POST /api/v1/production-orders': (
-    input: FetchOptions<paths['/api/v1/production-orders']['post']>,
-  ) => client.POST('/api/v1/production-orders', input),
-  'GET /api/v1/production-orders/{order_id}': (
-    input: FetchOptions<paths['/api/v1/production-orders/{order_id}']['get']>,
-  ) => client.GET('/api/v1/production-orders/{order_id}', input),
-  'PATCH /api/v1/production-orders/{order_id}': (
-    input: FetchOptions<paths['/api/v1/production-orders/{order_id}']['patch']>,
-  ) => client.PATCH('/api/v1/production-orders/{order_id}', input),
-  'GET /api/v1/purchase-orders': (input: FetchOptions<paths['/api/v1/purchase-orders']['get']>) =>
-    client.GET('/api/v1/purchase-orders', input),
-  'GET /api/v1/purchase-orders/{order_id}': (
-    input: FetchOptions<paths['/api/v1/purchase-orders/{order_id}']['get']>,
-  ) => client.GET('/api/v1/purchase-orders/{order_id}', input),
-  'PATCH /api/v1/purchase-orders/{order_id}': (
-    input: FetchOptions<paths['/api/v1/purchase-orders/{order_id}']['patch']>,
-  ) => client.PATCH('/api/v1/purchase-orders/{order_id}', input),
   'GET /api/v1/purchase-requests': (
     input: FetchOptions<paths['/api/v1/purchase-requests']['get']>,
   ) => client.GET('/api/v1/purchase-requests', input),
@@ -268,33 +317,29 @@ export const operations = {
   'POST /api/v1/purchase-requests/{request_id}/order': (
     input: FetchOptions<paths['/api/v1/purchase-requests/{request_id}/order']['post']>,
   ) => client.POST('/api/v1/purchase-requests/{request_id}/order', input),
-  'GET /api/v1/repair-orders': (input: FetchOptions<paths['/api/v1/repair-orders']['get']>) =>
-    client.GET('/api/v1/repair-orders', input),
-  'POST /api/v1/repair-orders': (input: FetchOptions<paths['/api/v1/repair-orders']['post']>) =>
-    client.POST('/api/v1/repair-orders', input),
-  'GET /api/v1/repair-orders/{order_id}': (
-    input: FetchOptions<paths['/api/v1/repair-orders/{order_id}']['get']>,
-  ) => client.GET('/api/v1/repair-orders/{order_id}', input),
-  'PATCH /api/v1/repair-orders/{order_id}': (
-    input: FetchOptions<paths['/api/v1/repair-orders/{order_id}']['patch']>,
-  ) => client.PATCH('/api/v1/repair-orders/{order_id}', input),
-  'GET /api/v1/repair-orders/{order_id}/history': (
-    input: FetchOptions<paths['/api/v1/repair-orders/{order_id}/history']['get']>,
-  ) => client.GET('/api/v1/repair-orders/{order_id}/history', input),
-  'GET /api/v1/reports/workload': (input: FetchOptions<paths['/api/v1/reports/workload']['get']>) =>
-    client.GET('/api/v1/reports/workload', input),
-  'GET /api/v1/roles': (input: FetchOptions<paths['/api/v1/roles']['get']>) =>
-    client.GET('/api/v1/roles', input),
-  'POST /api/v1/roles': (input: FetchOptions<paths['/api/v1/roles']['post']>) =>
-    client.POST('/api/v1/roles', input),
-  'DELETE /api/v1/roles/{role_id}': (
-    input: FetchOptions<paths['/api/v1/roles/{role_id}']['delete']>,
-  ) => client.DELETE('/api/v1/roles/{role_id}', input),
-  'GET /api/v1/roles/{role_id}': (input: FetchOptions<paths['/api/v1/roles/{role_id}']['get']>) =>
-    client.GET('/api/v1/roles/{role_id}', input),
-  'PATCH /api/v1/roles/{role_id}': (
-    input: FetchOptions<paths['/api/v1/roles/{role_id}']['patch']>,
-  ) => client.PATCH('/api/v1/roles/{role_id}', input),
+  'GET /api/v1/purchase-orders': (input: FetchOptions<paths['/api/v1/purchase-orders']['get']>) =>
+    client.GET('/api/v1/purchase-orders', input),
+  'GET /api/v1/purchase-orders/{order_id}': (
+    input: FetchOptions<paths['/api/v1/purchase-orders/{order_id}']['get']>,
+  ) => client.GET('/api/v1/purchase-orders/{order_id}', input),
+  'PATCH /api/v1/purchase-orders/{order_id}': (
+    input: FetchOptions<paths['/api/v1/purchase-orders/{order_id}']['patch']>,
+  ) => client.PATCH('/api/v1/purchase-orders/{order_id}', input),
+  'GET /api/v1/production-orders': (
+    input: FetchOptions<paths['/api/v1/production-orders']['get']>,
+  ) => client.GET('/api/v1/production-orders', input),
+  'POST /api/v1/production-orders': (
+    input: FetchOptions<paths['/api/v1/production-orders']['post']>,
+  ) => client.POST('/api/v1/production-orders', input),
+  'GET /api/v1/production-orders/{order_id}': (
+    input: FetchOptions<paths['/api/v1/production-orders/{order_id}']['get']>,
+  ) => client.GET('/api/v1/production-orders/{order_id}', input),
+  'PATCH /api/v1/production-orders/{order_id}': (
+    input: FetchOptions<paths['/api/v1/production-orders/{order_id}']['patch']>,
+  ) => client.PATCH('/api/v1/production-orders/{order_id}', input),
+  'GET /api/v1/production-orders/{order_id}/history': (
+    input: FetchOptions<paths['/api/v1/production-orders/{order_id}/history']['get']>,
+  ) => client.GET('/api/v1/production-orders/{order_id}/history', input),
   'GET /api/v1/sales-orders': (input: FetchOptions<paths['/api/v1/sales-orders']['get']>) =>
     client.GET('/api/v1/sales-orders', input),
   'POST /api/v1/sales-orders': (input: FetchOptions<paths['/api/v1/sales-orders']['post']>) =>
@@ -305,64 +350,6 @@ export const operations = {
   'PATCH /api/v1/sales-orders/{order_id}': (
     input: FetchOptions<paths['/api/v1/sales-orders/{order_id}']['patch']>,
   ) => client.PATCH('/api/v1/sales-orders/{order_id}', input),
-  'GET /api/v1/teams': (input: FetchOptions<paths['/api/v1/teams']['get']>) =>
-    client.GET('/api/v1/teams', input),
-  'POST /api/v1/teams': (input: FetchOptions<paths['/api/v1/teams']['post']>) =>
-    client.POST('/api/v1/teams', input),
-  'DELETE /api/v1/teams/{team_id}': (
-    input: FetchOptions<paths['/api/v1/teams/{team_id}']['delete']>,
-  ) => client.DELETE('/api/v1/teams/{team_id}', input),
-  'GET /api/v1/teams/{team_id}': (input: FetchOptions<paths['/api/v1/teams/{team_id}']['get']>) =>
-    client.GET('/api/v1/teams/{team_id}', input),
-  'PATCH /api/v1/teams/{team_id}': (
-    input: FetchOptions<paths['/api/v1/teams/{team_id}']['patch']>,
-  ) => client.PATCH('/api/v1/teams/{team_id}', input),
-  'DELETE /api/v1/teams/{team_id}/members/{user_id}': (
-    input: FetchOptions<paths['/api/v1/teams/{team_id}/members/{user_id}']['delete']>,
-  ) => client.DELETE('/api/v1/teams/{team_id}/members/{user_id}', input),
-  'PUT /api/v1/teams/{team_id}/members/{user_id}': (
-    input: FetchOptions<paths['/api/v1/teams/{team_id}/members/{user_id}']['put']>,
-  ) => client.PUT('/api/v1/teams/{team_id}/members/{user_id}', input),
-  'GET /api/v1/users': (input: FetchOptions<paths['/api/v1/users']['get']>) =>
-    client.GET('/api/v1/users', input),
-  'POST /api/v1/users': (input: FetchOptions<paths['/api/v1/users']['post']>) =>
-    client.POST('/api/v1/users', input),
-  'GET /api/v1/users/{user_id}': (input: FetchOptions<paths['/api/v1/users/{user_id}']['get']>) =>
-    client.GET('/api/v1/users/{user_id}', input),
-  'PATCH /api/v1/users/{user_id}': (
-    input: FetchOptions<paths['/api/v1/users/{user_id}']['patch']>,
-  ) => client.PATCH('/api/v1/users/{user_id}', input),
-  'POST /api/v1/users/{user_id}/reset-password': (
-    input: FetchOptions<paths['/api/v1/users/{user_id}/reset-password']['post']>,
-  ) => client.POST('/api/v1/users/{user_id}/reset-password', input),
-  'PUT /api/v1/users/{user_id}/roles': (
-    input: FetchOptions<paths['/api/v1/users/{user_id}/roles']['put']>,
-  ) => client.PUT('/api/v1/users/{user_id}/roles', input),
-  'POST /api/v1/users/{user_id}/unlock': (
-    input: FetchOptions<paths['/api/v1/users/{user_id}/unlock']['post']>,
-  ) => client.POST('/api/v1/users/{user_id}/unlock', input),
-  'GET /api/v1/warranty-claims': (input: FetchOptions<paths['/api/v1/warranty-claims']['get']>) =>
-    client.GET('/api/v1/warranty-claims', input),
-  'POST /api/v1/warranty-claims': (input: FetchOptions<paths['/api/v1/warranty-claims']['post']>) =>
-    client.POST('/api/v1/warranty-claims', input),
-  'GET /api/v1/warranty-claims/{claim_id}': (
-    input: FetchOptions<paths['/api/v1/warranty-claims/{claim_id}']['get']>,
-  ) => client.GET('/api/v1/warranty-claims/{claim_id}', input),
-  'PATCH /api/v1/warranty-claims/{claim_id}': (
-    input: FetchOptions<paths['/api/v1/warranty-claims/{claim_id}']['patch']>,
-  ) => client.PATCH('/api/v1/warranty-claims/{claim_id}', input),
-  'GET /api/v1/warranty-coverages': (
-    input: FetchOptions<paths['/api/v1/warranty-coverages']['get']>,
-  ) => client.GET('/api/v1/warranty-coverages', input),
-  'POST /api/v1/warranty-coverages': (
-    input: FetchOptions<paths['/api/v1/warranty-coverages']['post']>,
-  ) => client.POST('/api/v1/warranty-coverages', input),
-  'GET /api/v1/warranty-coverages/{coverage_id}': (
-    input: FetchOptions<paths['/api/v1/warranty-coverages/{coverage_id}']['get']>,
-  ) => client.GET('/api/v1/warranty-coverages/{coverage_id}', input),
-  'PATCH /api/v1/warranty-coverages/{coverage_id}': (
-    input: FetchOptions<paths['/api/v1/warranty-coverages/{coverage_id}']['patch']>,
-  ) => client.PATCH('/api/v1/warranty-coverages/{coverage_id}', input),
   'GET /api/v1/warranty-inquiries': (
     input: FetchOptions<paths['/api/v1/warranty-inquiries']['get']>,
   ) => client.GET('/api/v1/warranty-inquiries', input),
@@ -375,7 +362,102 @@ export const operations = {
   'PATCH /api/v1/warranty-inquiries/{inquiry_id}': (
     input: FetchOptions<paths['/api/v1/warranty-inquiries/{inquiry_id}']['patch']>,
   ) => client.PATCH('/api/v1/warranty-inquiries/{inquiry_id}', input),
-  'GET /health': (input: FetchOptions<paths['/health']['get']>) => client.GET('/health', input),
-  'GET /health/db': (input: FetchOptions<paths['/health/db']['get']>) =>
-    client.GET('/health/db', input),
+  'GET /api/v1/warranty-claims': (input: FetchOptions<paths['/api/v1/warranty-claims']['get']>) =>
+    client.GET('/api/v1/warranty-claims', input),
+  'POST /api/v1/warranty-claims': (input: FetchOptions<paths['/api/v1/warranty-claims']['post']>) =>
+    client.POST('/api/v1/warranty-claims', input),
+  'GET /api/v1/warranty-claims/{claim_id}': (
+    input: FetchOptions<paths['/api/v1/warranty-claims/{claim_id}']['get']>,
+  ) => client.GET('/api/v1/warranty-claims/{claim_id}', input),
+  'PATCH /api/v1/warranty-claims/{claim_id}': (
+    input: FetchOptions<paths['/api/v1/warranty-claims/{claim_id}']['patch']>,
+  ) => client.PATCH('/api/v1/warranty-claims/{claim_id}', input),
+  'PATCH /api/v1/warranty-claims/{claim_id}/archive': (
+    input: FetchOptions<paths['/api/v1/warranty-claims/{claim_id}/archive']['patch']>,
+  ) => client.PATCH('/api/v1/warranty-claims/{claim_id}/archive', input),
+  'GET /api/v1/warranty-coverages': (
+    input: FetchOptions<paths['/api/v1/warranty-coverages']['get']>,
+  ) => client.GET('/api/v1/warranty-coverages', input),
+  'POST /api/v1/warranty-coverages': (
+    input: FetchOptions<paths['/api/v1/warranty-coverages']['post']>,
+  ) => client.POST('/api/v1/warranty-coverages', input),
+  'GET /api/v1/warranty-coverages/{coverage_id}': (
+    input: FetchOptions<paths['/api/v1/warranty-coverages/{coverage_id}']['get']>,
+  ) => client.GET('/api/v1/warranty-coverages/{coverage_id}', input),
+  'PATCH /api/v1/warranty-coverages/{coverage_id}': (
+    input: FetchOptions<paths['/api/v1/warranty-coverages/{coverage_id}']['patch']>,
+  ) => client.PATCH('/api/v1/warranty-coverages/{coverage_id}', input),
+  'GET /api/v1/invoice-templates': (
+    input: FetchOptions<paths['/api/v1/invoice-templates']['get']>,
+  ) => client.GET('/api/v1/invoice-templates', input),
+  'POST /api/v1/invoice-templates': (
+    input: FetchOptions<paths['/api/v1/invoice-templates']['post']>,
+  ) => client.POST('/api/v1/invoice-templates', input),
+  'GET /api/v1/invoice-templates/{template_id}': (
+    input: FetchOptions<paths['/api/v1/invoice-templates/{template_id}']['get']>,
+  ) => client.GET('/api/v1/invoice-templates/{template_id}', input),
+  'PATCH /api/v1/invoice-templates/{template_id}': (
+    input: FetchOptions<paths['/api/v1/invoice-templates/{template_id}']['patch']>,
+  ) => client.PATCH('/api/v1/invoice-templates/{template_id}', input),
+  'GET /api/v1/finance/records/{record_id}/presentation': (
+    input: FetchOptions<paths['/api/v1/finance/records/{record_id}/presentation']['get']>,
+  ) => client.GET('/api/v1/finance/records/{record_id}/presentation', input),
+  'PUT /api/v1/finance/records/{record_id}/presentation': (
+    input: FetchOptions<paths['/api/v1/finance/records/{record_id}/presentation']['put']>,
+  ) => client.PUT('/api/v1/finance/records/{record_id}/presentation', input),
+  'GET /api/v1/repair-orders/{order_id}/assignees': (
+    input: FetchOptions<paths['/api/v1/repair-orders/{order_id}/assignees']['get']>,
+  ) => client.GET('/api/v1/repair-orders/{order_id}/assignees', input),
+  'PUT /api/v1/repair-orders/{order_id}/assignees': (
+    input: FetchOptions<paths['/api/v1/repair-orders/{order_id}/assignees']['put']>,
+  ) => client.PUT('/api/v1/repair-orders/{order_id}/assignees', input),
+  'GET /api/v1/repair-orders/{order_id}/worklog': (
+    input: FetchOptions<paths['/api/v1/repair-orders/{order_id}/worklog']['get']>,
+  ) => client.GET('/api/v1/repair-orders/{order_id}/worklog', input),
+  'POST /api/v1/repair-orders/{order_id}/worklog': (
+    input: FetchOptions<paths['/api/v1/repair-orders/{order_id}/worklog']['post']>,
+  ) => client.POST('/api/v1/repair-orders/{order_id}/worklog', input),
+  'GET /api/v1/repair-orders/{order_id}/costs': (
+    input: FetchOptions<paths['/api/v1/repair-orders/{order_id}/costs']['get']>,
+  ) => client.GET('/api/v1/repair-orders/{order_id}/costs', input),
+  'POST /api/v1/repair-orders/{order_id}/costs': (
+    input: FetchOptions<paths['/api/v1/repair-orders/{order_id}/costs']['post']>,
+  ) => client.POST('/api/v1/repair-orders/{order_id}/costs', input),
+  'GET /api/v1/production-orders/{order_id}/assignees': (
+    input: FetchOptions<paths['/api/v1/production-orders/{order_id}/assignees']['get']>,
+  ) => client.GET('/api/v1/production-orders/{order_id}/assignees', input),
+  'PUT /api/v1/production-orders/{order_id}/assignees': (
+    input: FetchOptions<paths['/api/v1/production-orders/{order_id}/assignees']['put']>,
+  ) => client.PUT('/api/v1/production-orders/{order_id}/assignees', input),
+  'GET /api/v1/production-orders/{order_id}/worklog': (
+    input: FetchOptions<paths['/api/v1/production-orders/{order_id}/worklog']['get']>,
+  ) => client.GET('/api/v1/production-orders/{order_id}/worklog', input),
+  'POST /api/v1/production-orders/{order_id}/worklog': (
+    input: FetchOptions<paths['/api/v1/production-orders/{order_id}/worklog']['post']>,
+  ) => client.POST('/api/v1/production-orders/{order_id}/worklog', input),
+  'GET /api/v1/production-orders/{order_id}/costs': (
+    input: FetchOptions<paths['/api/v1/production-orders/{order_id}/costs']['get']>,
+  ) => client.GET('/api/v1/production-orders/{order_id}/costs', input),
+  'POST /api/v1/production-orders/{order_id}/costs': (
+    input: FetchOptions<paths['/api/v1/production-orders/{order_id}/costs']['post']>,
+  ) => client.POST('/api/v1/production-orders/{order_id}/costs', input),
+  'GET /api/v1/tasks': (input: FetchOptions<paths['/api/v1/tasks']['get']>) =>
+    client.GET('/api/v1/tasks', input),
+  'POST /api/v1/tasks': (input: FetchOptions<paths['/api/v1/tasks']['post']>) =>
+    client.POST('/api/v1/tasks', input),
+  'GET /api/v1/tasks/oversight': (input: FetchOptions<paths['/api/v1/tasks/oversight']['get']>) =>
+    client.GET('/api/v1/tasks/oversight', input),
+  'GET /api/v1/tasks/{task_id}': (input: FetchOptions<paths['/api/v1/tasks/{task_id}']['get']>) =>
+    client.GET('/api/v1/tasks/{task_id}', input),
+  'PATCH /api/v1/tasks/{task_id}': (
+    input: FetchOptions<paths['/api/v1/tasks/{task_id}']['patch']>,
+  ) => client.PATCH('/api/v1/tasks/{task_id}', input),
+  'GET /api/v1/tasks/{task_id}/notes': (
+    input: FetchOptions<paths['/api/v1/tasks/{task_id}/notes']['get']>,
+  ) => client.GET('/api/v1/tasks/{task_id}/notes', input),
+  'POST /api/v1/tasks/{task_id}/notes': (
+    input: FetchOptions<paths['/api/v1/tasks/{task_id}/notes']['post']>,
+  ) => client.POST('/api/v1/tasks/{task_id}/notes', input),
+  'GET /api/v1/reports/workload': (input: FetchOptions<paths['/api/v1/reports/workload']['get']>) =>
+    client.GET('/api/v1/reports/workload', input),
 };

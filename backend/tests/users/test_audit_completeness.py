@@ -530,6 +530,146 @@ def test_every_mutating_operation_records_a_safe_audit_event(
         body={"status": "in_progress", "completed_quantity": 1},
     )
 
+    # V1.1 mutations are exercised through the same independent persisted-event guard.
+    client.post(
+        f"{prefix}/inventory/items/{stock['id']}/movements",
+        json={"request_id": str(uuid.uuid4()), "delta": "-2.5", "reason": "Correction"},
+    )
+    call(
+        "PATCH",
+        f"{prefix}/inventory/items/{{item_id}}",
+        "stock_item.state_changed",
+        "stock_item",
+        path=f"{prefix}/inventory/items/{stock['id']}",
+        body={"is_active": False},
+    )
+    client.patch(
+        f"{prefix}/warranty-claims/{claim['id']}",
+        json={"status": "approved", "decision_reason": "Manual decision"},
+    )
+    call(
+        "PATCH",
+        f"{prefix}/warranty-claims/{{claim_id}}/archive",
+        "warranty_claim.archive_changed",
+        "warranty_claim",
+        path=f"{prefix}/warranty-claims/{claim['id']}/archive",
+        body={"is_archived": True},
+    )
+    internal_task = call(
+        "POST",
+        f"{prefix}/tasks",
+        "task.created",
+        "task",
+        status=201,
+        body={"title": "Private internal task"},
+    )
+    task_path = f"{prefix}/tasks/{internal_task['id']}"
+    call(
+        "PATCH",
+        f"{prefix}/tasks/{{task_id}}",
+        "task.updated",
+        "task",
+        path=task_path,
+        body={"status": "in_progress"},
+    )
+    call(
+        "POST",
+        f"{prefix}/tasks/{{task_id}}/notes",
+        "task.note_added",
+        "task",
+        status=201,
+        path=task_path + "/notes",
+        body={"note": "Private task note"},
+        entity_id=internal_task["id"],
+    )
+    for resource, order in (("repair-orders", repair), ("production-orders", production)):
+        base = f"{prefix}/{resource}/{{order_id}}"
+        actual = f"{prefix}/{resource}/{order['id']}"
+        call(
+            "PUT",
+            base + "/assignees",
+            "workshop.staff_assigned",
+            "workshop_order",
+            path=actual + "/assignees",
+            body={"assignee_ids": [str(admin.user.id)]},
+            entity_id=order["id"],
+        )
+        call(
+            "POST",
+            base + "/worklog",
+            "workshop.entry_added",
+            "workshop_entry",
+            status=201,
+            path=actual + "/worklog",
+            body={
+                "request_id": str(uuid.uuid4()),
+                "kind": "note",
+                "note": "Private workshop note",
+                "performed_at": "2026-12-18T10:00:00Z",
+            },
+        )
+        call(
+            "POST",
+            base + "/costs",
+            "workshop.cost_added",
+            "workshop_entry",
+            status=201,
+            path=actual + "/costs",
+            body={
+                "request_id": str(uuid.uuid4()),
+                "description": "Private internal cost",
+                "amount": "1.0001",
+                "currency": "IRT",
+            },
+        )
+    layout = [
+        {"id": str(uuid.uuid4()), "kind": kind, "label": kind, "text": ""}
+        for kind in ("customer", "lines", "totals")
+    ]
+    template = call(
+        "POST",
+        f"{prefix}/invoice-templates",
+        "invoice_template.created",
+        "invoice_template",
+        status=201,
+        body={"name": "Private template", "layout": layout},
+    )
+    call(
+        "PATCH",
+        f"{prefix}/invoice-templates/{{template_id}}",
+        "invoice_template.versioned",
+        "invoice_template",
+        path=f"{prefix}/invoice-templates/{template['id']}",
+        body={
+            "expected_version": 1,
+            "name": "Private template",
+            "layout": layout,
+            "is_archived": True,
+        },
+    )
+    # The original customer was deliberately deactivated earlier.
+    invoice_customer = client.post(
+        f"{prefix}/customers", json={"display_name": "Invoice contact"}
+    ).json()
+    invoice = client.post(
+        finance_url,
+        json={
+            "kind": "invoice",
+            "currency": "IRR",
+            "customer_id": invoice_customer["id"],
+            "description": "Invoice",
+            "lines": [{"description": "Line", "amount": "1.0001"}],
+        },
+    ).json()
+    call(
+        "PUT",
+        f"{record_template}/presentation",
+        "invoice_presentation.saved",
+        "invoice_presentation",
+        path=f"{finance_url}/{invoice['id']}/presentation",
+        body={"expected_revision": 0, "layout": layout},
+    )
+
     actor = user["id"]
     login = call(
         "POST",
@@ -572,6 +712,11 @@ def test_every_mutating_operation_records_a_safe_audit_event(
         "replacement password",
         "changed password",
         login["access_token"],
+        "Private internal task",
+        "Private task note",
+        "Private workshop note",
+        "Private internal cost",
+        "Private template",
         "Private customer name",
         "Private repair notes",
         "Private maintenance notes",

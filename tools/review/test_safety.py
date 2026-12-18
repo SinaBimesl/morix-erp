@@ -3,6 +3,7 @@
 import importlib.util
 import io
 import json
+import socket
 import tempfile
 import unittest
 from pathlib import Path
@@ -14,6 +15,26 @@ spec.loader.exec_module(review)
 
 
 class ReviewSafetyTests(unittest.TestCase):
+    def test_available_rejects_an_existing_listener(self):
+        with socket.socket() as listener:
+            listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            listener.bind(("127.0.0.1", 0))
+            listener.listen(1)
+            with self.assertRaisesRegex(RuntimeError, "occupied"):
+                review.available(listener.getsockname()[1])
+
+    def test_available_accepts_a_closed_server_in_time_wait(self):
+        with socket.socket() as listener:
+            listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            listener.bind(("127.0.0.1", 0))
+            port = listener.getsockname()[1]
+            listener.listen(1)
+            with socket.create_connection(("127.0.0.1", port)) as client:
+                connection, _ = listener.accept()
+                connection.close()
+                self.assertEqual(client.recv(1), b"")
+        review.available(port)
+
     def test_reset_requires_interactive_confirmation_before_any_service_change(self):
         with patch.object(review.sys, "stdin", io.StringIO("RESET morix_review_v1\n")):
             with patch.object(review, "stop") as stop:

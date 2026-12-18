@@ -20,7 +20,7 @@ from app.modules.warranty.models import (
     WarrantyInquiry,
 )
 from app.modules.warranty.permissions import WARRANTY_MANAGE, WARRANTY_READ, WARRANTY_REVIEW
-from app.modules.warranty.schemas import ClaimAdvance, ClaimCreate, ClaimRead
+from app.modules.warranty.schemas import ClaimAdvance, ClaimCreate, ClaimRead, CoverageArchive
 
 router = APIRouter(prefix="/warranty-claims", tags=["warranty"])
 Reader = Annotated[Auth, Depends(require(WARRANTY_READ))]
@@ -34,11 +34,14 @@ def list_claims(
     auth: Reader,
     session: SessionDep,
     page: Annotated[PageParams, Depends(page_params)],
+    include_archived: bool = False,
     status: ClaimStatus | None = None,
     customer_id: uuid.UUID | None = None,
 ) -> Page[ClaimRead]:
     """List claims newest first, optionally filtered by customer or workflow status."""
     stmt = select(WarrantyClaim).order_by(WarrantyClaim.created_at.desc(), WarrantyClaim.id)
+    if not include_archived:
+        stmt = stmt.where(WarrantyClaim.is_archived.is_(False))
     if status is not None:
         stmt = stmt.where(WarrantyClaim.status == status)
     if customer_id is not None:
@@ -150,4 +153,39 @@ def advance_claim(
         ip_address=client_ip(request),
         details={"previous_status": before, "status": row.status},
     )
+    return ClaimRead.model_validate(row)
+
+
+@router.patch(
+    "/{claim_id}/archive",
+    summary="Archive or restore a warranty claim",
+    responses={
+        **permission_responses(WARRANTY_REVIEW),
+        404: MISSING,
+        409: error_response("Only decided claims can be archived."),
+    },
+)
+def archive_claim(
+    claim_id: uuid.UUID,
+    body: CoverageArchive,
+    auth: Reviewer,
+    request: Request,
+    session: SessionDep,
+) -> ClaimRead:
+    """Archive final decisions without changing their outcome, actor, reason or references."""
+    row = get_or_404(session, WarrantyClaim, claim_id, "warranty claim", for_update=True)
+    if body.is_archived and row.status not in {ClaimStatus.APPROVED, ClaimStatus.REJECTED}:
+        raise conflict("decide the claim before archiving")
+    if row.is_archived != body.is_archived:
+        row.is_archived = body.is_archived
+        audit.record(
+            session,
+            "warranty_claim.archive_changed",
+            actor_id=auth.user.id,
+            entity_type="warranty_claim",
+            entity_id=row.id,
+            ip_address=client_ip(request),
+            details={"is_archived": row.is_archived},
+        )
+        session.flush()
     return ClaimRead.model_validate(row)

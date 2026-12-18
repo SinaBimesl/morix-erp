@@ -1187,3 +1187,186 @@ tbody tr:hover {
 .table-scroll td:first-child {
   min-width: 200px;
 }
+
+.workflow-timeline {
+  border-inline-start: 2px solid var(--border);
+  padding-inline-start: 1.5rem;
+}
+.workflow-timeline li {
+  padding: 0.75rem;
+  margin-block: 0.5rem;
+}
+.task-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+}
+
+.dialog-content:has(.invoice-builder) {
+  max-width: min(96vw, 90rem);
+}
+.invoice-builder {
+  display: grid;
+  grid-template-columns: minmax(17rem, 1fr) minmax(0, 2fr);
+  gap: 1.5rem;
+}
+.invoice-tools {
+  min-width: 0;
+}
+.invoice-tools label {
+  display: grid;
+  gap: 0.4rem;
+  margin-block: 0.6rem;
+}
+.layout-blocks {
+  padding: 0;
+  list-style: none;
+}
+.layout-blocks li {
+  padding: 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  margin-block: 0.7rem;
+}
+.invoice-preview-scroll {
+  overflow: auto;
+  max-width: 100%;
+  background: #e5e7eb;
+  padding: 1rem;
+}
+.invoice-a4 {
+  width: 210mm;
+  min-height: 297mm;
+  padding: 16mm;
+  box-sizing: border-box;
+  background: white;
+  color: #111827;
+  font-family: inherit;
+}
+.invoice-a4 h1 {
+  font-size: 24pt;
+}
+.invoice-a4 h2 {
+  font-size: 12pt;
+  margin-block: 1rem 0.5rem;
+}
+.invoice-a4 table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.invoice-a4 th,
+.invoice-a4 td {
+  padding: 0.6rem;
+  border-bottom: 1px solid #d1d5db;
+  text-align: start;
+}
+.invoice-a4 dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+.invoice-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.invoice-reference {
+  font-size: 9pt;
+  overflow-wrap: anywhere;
+}
+.invoice-print-root {
+  display: none;
+}
+.template-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.7rem;
+}
+@media (max-width: 900px) {
+  .invoice-builder {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@page {
+  size: A4;
+  margin: 0;
+}
+@media print {
+  body > *:not(.invoice-print-root) {
+    display: none !important;
+  }
+  body,
+  .invoice-print-root {
+    display: block !important;
+    background: white;
+    color: black;
+  }
+  .invoice-a4 {
+    width: 210mm;
+    min-height: 0;
+  }
+  .invoice-block,
+  .invoice-a4 tr {
+    break-inside: avoid;
+  }
+  .invoice-a4 thead {
+    display: table-header-group;
+  }
+}
+
+.invoice-preview-scroll:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.dialog-content:has(.invoice-builder) {
+  width: min(96vw, 90rem);
+  max-width: none;
+}
+.invoice-builder {
+  height: min(76dvh, 60rem);
+  min-height: 0;
+  grid-template-columns: minmax(17rem, 0.8fr) minmax(0, 2fr);
+  overflow: hidden;
+}
+.invoice-tools {
+  height: 100%;
+  overflow-y: auto;
+  padding-inline: 0.25rem 0.5rem;
+  scroll-padding-block: 1rem 5rem;
+}
+.invoice-preview-scroll {
+  height: 100%;
+  max-height: 100%;
+}
+.invoice-tools .form-footer {
+  position: sticky;
+  bottom: 0;
+  background: white;
+  padding-block: 0.75rem;
+  z-index: 1;
+}
+@media (max-width: 900px) {
+  .invoice-builder {
+    height: auto;
+    overflow: visible;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .invoice-tools {
+    height: auto;
+    max-height: 55dvh;
+  }
+  .invoice-preview-scroll {
+    height: 55dvh;
+    max-height: 55dvh;
+  }
+}
+
+@media print {
+  html {
+    background: white;
+  }
+}

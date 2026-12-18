@@ -28,3 +28,12 @@ class ProductionRead(ReadModel):
     notes: str | None
     created_at: datetime
     updated_at: datetime
+
+
+class ProductionStageRead(ReadModel):
+    id: uuid.UUID
+    actor_id: uuid.UUID
+    previous_status: str | None
+    status: str
+    completed_quantity: int
+    recorded_at: datetime

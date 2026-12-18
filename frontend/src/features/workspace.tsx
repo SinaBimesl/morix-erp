@@ -12,7 +12,7 @@ import {
   type Schema,
   nonnull,
 } from '@/api/runtime';
-import { useSession } from '@/app/session';
+import { useSession, queryClient } from '@/app/session';
 import { persianDigits } from '@/lib/i18n';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -32,6 +32,10 @@ import {
 } from './modules';
 import { FormProvider, useForm } from 'react-hook-form';
 import { Fields } from './forms';
+import Decimal from 'decimal.js';
+import { money } from '@/lib/i18n';
+import { InvoiceBuilder } from './invoice-builder';
+import { removalAction } from './lifecycle';
 import { validator } from './validation';
 
 const emptyRows: Row[] = [];
@@ -74,7 +78,7 @@ export function ResourcePage({ module: m }: { module: Module }) {
             to="/modules/$module/$id"
             params={{ module: 'equipment', id: String(row.equipment_id) }}
           >
-            مشاهدهٔ تجهیز و ثبت سرویس
+            مشاهده تجهیز و ثبت سرویس
           </Link>
         </Button>
       ) : hasDetail ? (
@@ -108,7 +112,7 @@ export function ResourcePage({ module: m }: { module: Module }) {
             ثبت {m.singular}
           </Button>
         </header>
-        <p className="context-note">مجوز ثبت دارید. مشاهدهٔ فهرست به مجوز جداگانه نیاز دارد.</p>
+        <p className="context-note">مجوز ثبت دارید. مشاهده فهرست به مجوز جداگانه نیاز دارد.</p>
         <Dialog open={create} onOpenChange={setCreate} title={'ثبت ' + m.singular}>
           <ActionForm op={createOp} current={m} onSuccess={() => setCreate(false)} />
         </Dialog>
@@ -178,7 +182,7 @@ export function ResourcePage({ module: m }: { module: Module }) {
             />
             <div className="pagination">
               <span>
-                {persianDigits(total(query.data))} مورد{search ? ' · جستجو فقط در صفحهٔ فعلی' : ''}
+                {persianDigits(total(query.data))} مورد{search ? ' · جستجو فقط در صفحه فعلی' : ''}
               </span>
               {!Array.isArray(query.data) && (
                 <div className="pagination-controls">
@@ -287,6 +291,7 @@ function Filters({
 export function ResourceDetail({ module: m, id }: { module: Module; id: string }) {
   const { can } = useSession();
   const op = detailOperation(m);
+  const [invoiceOpen, setInvoiceOpen] = useState(false);
   const [active, setActive] = useState<{
     op: Operation;
     path: Record<string, string>;
@@ -301,14 +306,18 @@ export function ResourceDetail({ module: m, id }: { module: Module; id: string }
   if (!can(op.permission)) return <Denied />;
   const data = query.data as Row | undefined;
   const child = childOperations(m);
+  const removal = data ? removalAction(m, data) : undefined;
   const direct = [
     operation('patch', detailPath(m)!),
     operation('delete', detailPath(m)!),
     ...child.filter((o) => o.method !== 'get' && (o.path.match(/\{/g)?.length ?? 0) === 1),
     ...child.filter((o) => o.path.includes('/members/')),
-  ].filter((o): o is Operation => !!o && can(o.permission));
+  ].filter((o): o is Operation => !!o && !o.path.endsWith('/presentation') && can(o.permission));
   const related = child.filter(
-    (o) => o.method === 'get' && (o.path.match(/\{/g)?.length ?? 0) === 1,
+    (o) =>
+      !o.path.endsWith('/presentation') &&
+      o.method === 'get' &&
+      (o.path.match(/\{/g)?.length ?? 0) === 1,
   );
   return (
     <>
@@ -337,6 +346,19 @@ export function ResourceDetail({ module: m, id }: { module: Module; id: string }
         data && (
           <>
             <div className="detail-actions">
+              {m.key === 'finance' && data.kind === 'invoice' && (
+                <Button onClick={() => setInvoiceOpen(true)}>طراحی و چاپ فاکتور</Button>
+              )}
+              {removal && can(removal.op.permission) && (
+                <Button
+                  variant="destructive"
+                  onClick={() =>
+                    setActive({ op: removal.op, path: pathValues(removal.op, id), initial: data })
+                  }
+                >
+                  {removal.title}
+                </Button>
+              )}
               {direct.map((action) => (
                 <Button
                   key={action.method + action.path}
@@ -370,6 +392,9 @@ export function ResourceDetail({ module: m, id }: { module: Module; id: string }
           </>
         )
       )}
+      <Dialog open={invoiceOpen} onOpenChange={setInvoiceOpen} title="طراحی و چاپ فاکتور">
+        {data && invoiceOpen && <InvoiceBuilder record={data} />}
+      </Dialog>
       <Dialog
         open={!!active}
         onOpenChange={(open) => {
@@ -400,6 +425,10 @@ export function ResourceDetail({ module: m, id }: { module: Module; id: string }
   );
 }
 function initialForAction(op: Operation, row?: Row): Row {
+  if (op.path.endsWith('/assignees') && row)
+    return {
+      assignee_ids: queryClient.getQueryData(['related', op.path, String(row.id), 0]) ?? [],
+    };
   if (op.path.endsWith('/payments') && row) return { currency: row.currency };
   if (op.method === 'put' && row)
     return {
@@ -411,6 +440,12 @@ function initialForAction(op: Operation, row?: Row): Row {
 export function withTransitions(op: Operation, m: Module, data?: Row): Operation {
   if (!op.body || !data?.status) return op;
   const transitions: Record<string, Record<string, string[]>> = {
+    tasks: {
+      pending: ['in_progress', 'completed', 'cancelled'],
+      in_progress: ['pending', 'completed', 'cancelled'],
+      completed: [],
+      cancelled: [],
+    },
     repairs: {
       received: ['diagnosed', 'cancelled'],
       diagnosed: ['approved', 'cancelled'],
@@ -418,6 +453,7 @@ export function withTransitions(op: Operation, m: Module, data?: Row): Operation
       in_progress: ['quality_control', 'cancelled'],
       quality_control: ['in_progress', 'ready_for_handover', 'cancelled'],
       ready_for_handover: ['handed_over', 'cancelled'],
+      completed: [],
       handed_over: [],
       cancelled: [],
     },
@@ -473,22 +509,42 @@ function Related({
     enabled: can(op.permission),
   });
   const data = query.data ? rows(query.data) : emptyRows;
-  const columns = data.length
-    ? Object.keys(data[0])
-        .filter(
-          (k) =>
-            ![
-              'id',
-              'request_id',
-              'equipment_id',
-              'record_id',
-              'item_id',
-              'order_id',
-              'details',
-            ].includes(k),
-        )
-        .slice(0, 6)
-    : [];
+  const scalarList = op.path.endsWith('/assignees');
+  const costs = op.path.endsWith('/costs');
+  const currencyTotals: Record<string, Decimal> = {};
+  if (costs)
+    for (const row of data)
+      currencyTotals[String(row.currency)] = (
+        currencyTotals[String(row.currency)] ?? new Decimal(0)
+      ).plus(String(row.amount));
+  const columns = op.path.endsWith('/worklog')
+    ? [
+        'kind',
+        'note',
+        'quantity',
+        'unit',
+        'stock_item_id',
+        'staff_id',
+        'actor_id',
+        'performed_at',
+        'recorded_at',
+      ]
+    : data.length
+      ? Object.keys(data[0])
+          .filter(
+            (k) =>
+              ![
+                'id',
+                'request_id',
+                'equipment_id',
+                'record_id',
+                'item_id',
+                'order_id',
+                'details',
+              ].includes(k),
+          )
+          .slice(0, 6)
+      : [];
   const render = useCallback(
     (field: string, value: unknown) => <Value field={field} value={value} current={current} />,
     [current],
@@ -526,13 +582,49 @@ function Related({
         <Failure error={query.error} retry={() => void query.refetch()} />
       ) : (
         <>
-          <DataTable
-            data={data}
-            columns={columns}
-            render={render}
-            action={nested.length ? action : undefined}
-            caption={actionTitle(op)}
-          />
+          {scalarList ? (
+            <div className="row-actions">
+              {(query.data as string[]).map((id) => (
+                <span className="badge" key={id}>
+                  <Value field="user_id" value={id} />
+                </span>
+              ))}
+              {!data.length && <span>مسئولی تعیین نشده است.</span>}
+            </div>
+          ) : op.path.endsWith('/history') ? (
+            <ol className="workflow-timeline">
+              {data.map((event) => (
+                <li key={String(event.id)}>
+                  <Value field="status" value={event.status} />{' '}
+                  <Value field="recorded_at" value={event.recorded_at} />
+                  <Value field="actor_id" value={event.actor_id} />
+                  <p>{String(event.note ?? '')}</p>
+                  {event.completed_quantity !== undefined && (
+                    <p>
+                      مقدار تکمیل:{' '}
+                      <Value field="completed_quantity" value={event.completed_quantity} />
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <DataTable
+              data={data}
+              columns={columns}
+              render={render}
+              action={nested.length ? action : undefined}
+              caption={actionTitle(op)}
+            />
+          )}
+          {costs && (
+            <div className="context-note">
+              <p>هزینه داخلی؛ مبلغ مشتری در اسناد مالی ثبت می‌شود.</p>
+              {Object.entries(currencyTotals).map(([currency, amount]) => (
+                <p key={currency}>{money(amount.toFixed(), currency)}</p>
+              ))}
+            </div>
+          )}
           {!Array.isArray(query.data) && (
             <div className="pagination">
               <span>{persianDigits(total(query.data))} مورد</span>
@@ -553,7 +645,7 @@ function Related({
     </section>
   );
 }
-export function Denied({ message = 'مجوز مشاهدهٔ این بخش را ندارید.' }: { message?: string }) {
+export function Denied({ message = 'مجوز مشاهده این بخش را ندارید.' }: { message?: string }) {
   return (
     <div className="state">
       <h1>{message}</h1>

@@ -11,7 +11,7 @@ export type Schema = {
   anyOf?: Schema[];
   oneOf?: Schema[];
   enum?: string[];
-  const?: string;
+  const?: string | number | boolean;
   default?: unknown;
   minLength?: number;
   maxLength?: number;

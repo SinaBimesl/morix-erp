@@ -30,7 +30,7 @@ function Navigation({ close }: { close?: () => void }) {
     <>
       <Link className="brand" to="/" onClick={close}>
         <img src="/brand/logo.png" alt="موریکس" width="178" height="75" />
-        <span>مدیریت یکپارچهٔ کارگاه</span>
+        <span>مدیریت یکپارچه کارگاه</span>
       </Link>
       <nav aria-label="منوی اصلی">
         <Link
@@ -149,7 +149,7 @@ export function Shell() {
           <Outlet />
         </main>
         <footer className="workspace-footer">
-          موریکس · مدیریت کارگاه <span>نسخهٔ اول</span>
+          موریکس · مدیریت کارگاه <span>نسخه اول</span>
         </footer>
       </div>
     </div>

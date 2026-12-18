@@ -10,7 +10,7 @@ from app.core.db import SessionDep, utcnow
 from app.core.errors import conflict, forbidden, unprocessable
 from app.core.openapi import error_response, unprocessable_response
 from app.core.pagination import Page, PageParams, page_params
-from app.core.schemas import DatabaseText
+from app.core.schemas import DatabaseText, ReadModel
 from app.modules.users.deps import Auth, permission_responses, require
 from app.modules.users.models import Department, User, UserRole
 from app.modules.users.permissions import USERS_ASSIGN_ROLES, USERS_MANAGE, USERS_READ
@@ -59,6 +59,33 @@ def _check_unique(
         raise conflict("username already exists")
     if email and session.scalar(select(User.id).where(User.email == email, User.id != exclude)):
         raise conflict("email already exists")
+
+
+class StaffRead(ReadModel):
+    id: uuid.UUID
+    full_name: str
+    is_active: bool
+
+
+@router.get(
+    "/directory",
+    summary="List staff display names",
+    responses={
+        **permission_responses("authenticated staff"),
+    },
+)
+def staff_directory(
+    auth: Annotated[Auth, Depends(require())], session: SessionDep
+) -> list[StaffRead]:
+    """Minimal internal directory for signed-in staff after password change.
+
+    Includes inactive names for historical attribution; excludes contacts, roles,
+    account flags and credentials. Does not grant access to the users API.
+    """
+    return [
+        StaffRead.model_validate(u)
+        for u in session.scalars(select(User).order_by(User.full_name, User.id))
+    ]
 
 
 @router.get("", summary="List users", responses=permission_responses(USERS_READ))

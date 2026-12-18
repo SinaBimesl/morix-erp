@@ -18,11 +18,11 @@ export function Login() {
       <section className="login-brand">
         <img src="/brand/logo.png" alt="موریکس" width="320" height="136" />
         <div>
-          <p className="eyebrow">سامانهٔ مدیریت کارگاه</p>
+          <p className="eyebrow">سامانه مدیریت کارگاه</p>
           <h1>هر روز، هماهنگ‌تر.</h1>
-          <p>تعمیرات، تولید و کارهای روزانهٔ کارگاه را از یک جا دنبال کنید.</p>
+          <p>تعمیرات، تولید و کارهای روزانه کارگاه را از یک جا دنبال کنید.</p>
         </div>
-        <p className="login-footer">موریکس · سامانهٔ داخلی کارکنان</p>
+        <p className="login-footer">موریکس · سامانه داخلی کارکنان</p>
       </section>
       <section className="login-form-area">
         <form
@@ -96,7 +96,7 @@ export function Login() {
             {form.formState.isSubmitting ? 'در حال ورود…' : 'ورود به سامانه'}
           </Button>
           <p className="hint">
-            برای بازیابی دسترسی با مدیر سامانه تماس بگیرید. پس از بستن یا بارگذاری دوبارهٔ صفحه، ورود
+            برای بازیابی دسترسی با مدیر سامانه تماس بگیرید. پس از بستن یا بارگذاری دوباره صفحه، ورود
             مجدد لازم است.
           </p>
         </form>
@@ -122,7 +122,7 @@ export function Account({ required = false }: { required?: boolean }) {
       </header>
       {required && (
         <p className="context-note">
-          برای ادامهٔ کار، یک رمز عبور جدید با حداقل ۱۲ نویسه انتخاب کنید.
+          برای ادامه کار، یک رمز عبور جدید با حداقل ۱۲ نویسه انتخاب کنید.
         </p>
       )}
       <section className="surface detail-surface">

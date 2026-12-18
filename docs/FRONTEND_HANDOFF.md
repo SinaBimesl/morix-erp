@@ -129,3 +129,30 @@ Development verification on 2026-12-18 passed 465 PostgreSQL 17.12 tests,
 migration CLI and schema drift checks, and release/HTTPS rehearsals against
 the real API. The OpenAPI snapshot SHA-256 is
 57afe547383406039662d673e471367bf8bfcd89cc7bf2af188e570d486f32ce.
+
+## V1.1 additive contract
+
+The owner feedback extends `/api/v1` with **165 operations and 38 grants** in
+the regenerated snapshot. Existing V1 operations and authoritative ledger/stock
+semantics remain supported. New surfaces:
+
+| Paths | Access and behavior |
+|---|---|
+| `/users/directory` | Authenticated staff after password change; names and activity only, including inactive historical staff |
+| `/permissions` | Adds Persian module/title/description metadata; codes are unchanged |
+| `/inventory/items/{item_id}` PATCH | inventory.manage; deactivate only at zero balance, retain ledger/replays |
+| `/warranty-claims/{claim_id}/archive` | warranty.review; archive final decisions or restore visibility |
+| `/tasks`, task detail and `/notes` | tasks.read/manage; creator/assignee scope, append-only notes, terminal archive |
+| `/tasks/oversight` | tasks.oversee; all-staff manager queue, assignee/status filters |
+| Repair/production detail `/assignees`, `/worklog` | Owning read/manage grants; assignments, notes, material and labor; parent lifecycle locks |
+| Repair/production detail `/costs` | workshop.costs_read/manage; exact internal currency costs, independent of customer charges |
+| `/production-orders/{order_id}/history` | production.read; attributed progress since V1.1 |
+| `/invoice-templates` and detail | documents.read/manage; reusable layouts, immutable versions, archive |
+| Finance record `/presentation` GET/PUT | finance.read/manage; invoice layout only, expected revision, no financial writes |
+
+Task assignment to others requires tasks.manage plus tasks.oversee. Task detail
+reads additionally require tasks.read. Task links require read access to the
+linked context when creating/changing the link. Existing role grants remain
+owner-managed. See [V1.1 workflows](V1_1_WORKFLOWS.md) for technical defaults and
+removal behavior. Presentation custom text and user-entered Persian content are
+preserved verbatim with respect to the copy convention.

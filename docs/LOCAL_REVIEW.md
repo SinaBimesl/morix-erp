@@ -205,3 +205,16 @@ There is no scheduled backup, host service, TLS proxy or LAN publication here.
 Owner usability/staff assignments, production container/host verification and
 all existing release/security/policy gates remain in the two roadmaps. System
 Chromium was used; other target browsers still need owner acceptance.
+
+
+## V1.1 review extension, 2026-12-18
+
+The preserved environment now runs the V1.1 application at Alembic 0023.
+All captured original columns across 48 business/account tables and all 12
+owner assets matched after restart; existing accounts and allowed/denied access
+passed. No reset/reseed occurred. New task, template and internal-cost grants
+must be assigned explicitly using an authorized administrator; existing editable
+roles and actual staff policy are preserved. The administrator sees all new
+features. See docs/V1_1_WORKFLOWS.md for workflows and current verification.
+The launcher now distinguishes recently closed TIME_WAIT sockets from live
+listeners, with ten safety tests. All reset confirmations remain enforced.

@@ -43,6 +43,7 @@ class ClaimAdvance(WriteModel):
 
 
 class ClaimRead(ReadModel):
+    is_archived: bool
     coverage_id: uuid.UUID | None
     id: uuid.UUID
     customer_id: uuid.UUID

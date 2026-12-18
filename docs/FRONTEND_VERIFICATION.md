@@ -101,3 +101,15 @@ reversible defaults. No tax or warranty-entitlement policy was invented.
 
 Run commands and asset/deployment provisioning are in frontend/README.md.
 No staging or commits were performed.
+
+
+## V1.1 verification extension, 2026-12-18
+
+Final current evidence is in [V1.1 workflows](V1_1_WORKFLOWS.md#verification-2026-12-18):
+20 real PostgreSQL-backed Chromium workflows, 15 Vitest tests, full generated/live
+165-operation contract parity, build and static checks passed. Pointer dragging,
+keyboard alternatives, mobile RTL, Axe and actual A4 PDF output were exercised.
+PDF fonts are embedded. User-entered text including the otherwise prohibited
+application-copy spelling survives API and presentation round trips.
+Owner review data/assets were preserved. Current shared JS output is ~845 kB /
+234 kB gzip. Existing production, browser and staff acceptance gates stay open.

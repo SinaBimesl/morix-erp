@@ -165,3 +165,44 @@ tmpfs dump, verifies successful upload and repository integrity before
 retention, and serializes concurrent jobs. Runtime database credentials have
 separate grants from migration credentials. The Ubuntu runbook records
 installation, TLS, systemd scheduling, retention and restore.
+
+## V1.1 workshop usability boundaries
+
+**[Owner request U01–U08, 2026-12-18]** adds internal tasks, workshop journals
+and reusable invoice presentation. See [V1.1 workflows](V1_1_WORKFLOWS.md) for
+the safe removal matrix, Persian copy convention and routine assumptions.
+
+- User Manager owns the minimal authenticated directory and active-staff
+  validation. Other contexts never read account internals or change grants.
+  Persian permission metadata supplements stable English codes/descriptions.
+- Tasks owns tasks, assignees and append-only notes. `tasks.read` and
+  `tasks.manage` govern personal work; `tasks.oversee` adds workshop-wide
+  visibility and delegation. Full manager detail/edit access uses all three.
+  Existing editable roles and staff assignments are never silently expanded.
+  Optional links currently support Customers, Repairs, Production, Sales and
+  Finance. The composition root registers each context's public existence
+  reader, and link creation requires its read permission. Those target records
+  are retained by their owning contexts, so polymorphic links remain durable.
+- Workshop owns staff assignments and append-only operational journals with
+  restrictive repair/production FKs. Owning contexts expose row-lock interfaces
+  returning whether work is open. Assignment and work writes lock the parent;
+  stage transitions use the same parent lock. Closed orders retain journals.
+  Inventory exposes a read interface that validates a material's fixed unit;
+  workshop entries never write inventory balances or movements.
+- `workshop.costs_read` and `workshop.costs_manage` grant internal cost access
+  across both order types, independently of Finance and operational journals.
+  Signed, reasoned cost adjustments append history. Totals remain separate for
+  IRR, IRT and USD. Recording a cost is permitted after completion; recording
+  operational work or changing assignment requires an open order.
+- Documents owns immutable template versions and invoice presentation, referencing
+  Finance by restrictive FK. Finance exposes invoice validation/locking without
+  granting external writes. Template edits use expected versions; presentation
+  writes use expected revisions. All mutations share SessionDep and audit.
+  Required customer/line/total components always render authoritative Finance
+  values. Text is plain React text, never executable HTML. Printing uses local
+  Persian fonts, A4 CSS and browser PDF output; no tax/numbering policy is added.
+- Migrations 0020–0023 add lifecycle flags, task storage, workshop journals,
+  production progress events and versioned invoice layouts. Legacy production
+  progress is not backfilled with invented actors or dates. Downgrading a schema
+  containing V1.1 entries removes those new features' tables: back up first and
+  rehearse downgrade only on disposable databases.

@@ -316,3 +316,31 @@ protection, audit completeness and real concurrency/rollback checks.
 The exported OpenAPI contract matches the live application. The checked-in
 snapshot SHA-256 is
 57afe547383406039662d673e471367bf8bfcd89cc7bf2af188e570d486f32ce.
+
+
+## V1.1 application security extension, 2026-12-18
+
+The full PostgreSQL regression passed **484 tests, zero skips**, including
+independent route/grant coverage, audit completeness and new task/document/
+workshop cases. The new directory is authenticated and blocked until password
+change; it returns only staff ID, name and active flag. Account/security/contact
+fields remain behind the existing user permission. Task access is creator/
+assignee scoped; oversight and delegation need explicit grants. New grants do
+not silently expand existing roles. Links validate existence and source grants.
+
+Workshop journals and costs have restrictive FKs, parent locks and replay keys.
+Operational work, internal costs and Finance remain separate writes and grants.
+Assignments/status audits retain staff IDs without note/contact text. Template
+updates append immutable versions with optimistic checks. Financial blocks are
+mandatory and render Finance values; the presentation API never changes money,
+customer, financial lines, status or ledger. Layout content is bounded plain
+text, rendered through React without HTML execution or external uploads.
+
+Real browser checks covered escaped business text, delegation/revocation,
+session isolation, mandatory password change, uncertain retries and the new
+flows. Existing five review accounts and runtime DB grants were verified after
+restart; no schema CREATE, audit UPDATE/DELETE or migration writes are granted
+to the runtime role. Live OpenAPI matches the generated 165-operation snapshot.
+No dependency or production deployment was changed. This is a source/test review,
+not a penetration test. Existing vulnerability, host/network/TLS, backup,
+retention, recovery and owner release gates remain open.

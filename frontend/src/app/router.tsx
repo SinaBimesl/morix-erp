@@ -4,6 +4,7 @@ import { useSession } from './session';
 import { Shell } from './shell';
 import { Loading } from '@/components/feedback';
 import { Login, Account } from '@/features/auth';
+import { TemplatesPage } from '@/features/invoice-builder';
 import { moduleByKey } from '@/features/modules';
 import { ResourcePage, ResourceDetail, Denied } from '@/features/workspace';
 const Dashboard = lazy(() =>
@@ -44,6 +45,7 @@ const list = createRoute({
   component: () => {
     const { module } = list.useParams();
     const m = moduleByKey(module);
+    if (module === 'invoice-templates') return <TemplatesPage />;
     return m ? <ResourcePage key={module} module={m} /> : <Denied message="صفحه پیدا نشد." />;
   },
 });

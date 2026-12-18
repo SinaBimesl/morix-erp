@@ -40,7 +40,7 @@ test('customer intake, complete repair stages, history and server conflict prese
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await submit(page);
   await page.getByRole('button', { name: 'فیلترها', exact: true }).click();
-  await page.getByRole('textbox', { name: 'جستجو در همهٔ موارد', exact: true }).fill(name);
+  await page.getByRole('textbox', { name: 'جستجو در همه موارد', exact: true }).fill(name);
   await page.getByRole('button', { name: 'اعمال فیلتر', exact: true }).click();
   await expect(page.getByText(name, { exact: true })).toBeVisible();
   const customers = await (
@@ -79,7 +79,7 @@ test('customer intake, complete repair stages, history and server conflict prese
         : undefined,
     );
   }
-  await expect(page.getByRole('heading', { name: 'تاریخچهٔ مراحل', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'تاریخچه مراحل', exact: true })).toBeVisible();
   await expect(
     page.locator('.detail-grid').first().getByText('تحویل شده', { exact: true }),
   ).toBeVisible();
@@ -118,7 +118,7 @@ test('equipment, Persian dated schedule and service history advance the due date
   await page.getByRole('textbox', { name: 'دوره (روز)', exact: true }).fill('۳۰');
   await page.getByRole('textbox', { name: 'موعد بعدی', exact: true }).fill('۱۴۰۵/۰۱/۰۱ ۱۴:۳۰');
   await submit(page);
-  await page.getByRole('button', { name: 'سابقهٔ سرویس', exact: true }).click();
+  await page.getByRole('button', { name: 'سابقه سرویس', exact: true }).click();
   await page.getByRole('combobox', { name: 'کار نگهداری', exact: true }).selectOption(task.id);
   await page.getByRole('textbox', { name: 'زمان انجام', exact: true }).fill('۱۴۰۵/۰۱/۰۱ ۱۴:۳۰');
   await page.getByRole('textbox', { name: 'یادداشت', exact: true }).fill('سرویس دوره‌ای انجام شد');
@@ -207,9 +207,9 @@ test('manual warranty coverage, inquiry and reasoned claim approval', async ({ p
   await go(page, 'پوشش‌های ضمانت');
   await openCreate(page, 'پوشش ضمانت');
   await selectFirst(page, 'مشتری');
-  await selectFirst(page, 'دستهٔ ضمانت');
+  await selectFirst(page, 'دسته ضمانت');
   const reference = 'ساز ضمانت ' + unique();
-  await page.getByRole('textbox', { name: 'مشخصات / شمارهٔ کالا', exact: true }).fill(reference);
+  await page.getByRole('textbox', { name: 'مشخصات / شماره کالا', exact: true }).fill(reference);
   await page
     .getByRole('textbox', { name: 'شرایط پوشش', exact: true })
     .fill('شرایط دستی مخصوص آزمون، بدون سیاست تجاری');
@@ -219,14 +219,14 @@ test('manual warranty coverage, inquiry and reasoned claim approval', async ({ p
   await go(page, 'استعلام ضمانت');
   await openCreate(page, 'استعلام ضمانت');
   await selectFirst(page, 'مشتری');
-  await selectFirst(page, 'دستهٔ ضمانت');
+  await selectFirst(page, 'دسته ضمانت');
   const summary = 'بررسی ضمانت ' + unique();
   await page.getByRole('textbox', { name: 'خلاصه', exact: true }).fill(summary);
   await submit(page);
   await go(page, 'ادعاهای ضمانت');
   await openCreate(page, 'ادعای ضمانت');
   await selectFirst(page, 'مشتری');
-  await selectFirst(page, 'دستهٔ ضمانت');
+  await selectFirst(page, 'دسته ضمانت');
   await page.getByRole('textbox', { name: 'خلاصه', exact: true }).fill(summary);
   await page
     .getByRole('combobox', { name: 'پوشش ضمانت', exact: true })
@@ -283,7 +283,7 @@ test('exact invoice, payments, reversal, separate currencies and explicit conver
     .getByRole('link', { name: 'تبدیل ریال و تومان', exact: true })
     .click();
   await page.getByRole('textbox', { name: 'مبلغ', exact: true }).fill('۱۲۳۴۵٫۶۷۸۹');
-  await page.getByRole('button', { name: 'محاسبهٔ تبدیل', exact: true }).click();
+  await page.getByRole('button', { name: 'محاسبه تبدیل', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('۱۲۳٬۴۵۶٫۷۸۹');
 });
 
@@ -346,7 +346,7 @@ test('uncertain stock response retries use one request ID and do not duplicate s
   const supply = await (
     await request.post('/api/v1/catalog/supplies', {
       headers,
-      data: { code: 'replay-' + key, name: 'مادهٔ آزمون تکرار ' + key },
+      data: { code: 'replay-' + key, name: 'ماده آزمون تکرار ' + key },
     })
   ).json();
   const item = await (
@@ -357,7 +357,7 @@ test('uncertain stock response retries use one request ID and do not duplicate s
   ).json();
   await login(page);
   await go(page, 'انبار مرکزی');
-  await openRow(page, 'مادهٔ آزمون تکرار ' + key);
+  await openRow(page, 'ماده آزمون تکرار ' + key);
   await page.getByRole('button', { name: 'گردش موجودی', exact: true }).click();
   await page
     .getByRole('textbox', { name: 'تغییر موجودی (مثبت یا منفی)', exact: true })
@@ -432,7 +432,7 @@ test('customer filters and pagination use the real matching server total', async
   await login(page);
   await go(page, 'مشتریان');
   await page.getByRole('button', { name: 'فیلترها', exact: true }).click();
-  await page.getByRole('textbox', { name: 'جستجو در همهٔ موارد', exact: true }).fill(prefix);
+  await page.getByRole('textbox', { name: 'جستجو در همه موارد', exact: true }).fill(prefix);
   await page.getByRole('button', { name: 'اعمال فیلتر', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await expect(page.locator('tbody tr')).toHaveCount(25);

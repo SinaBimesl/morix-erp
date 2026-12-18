@@ -36,7 +36,7 @@ export function Conversion() {
         انجام نمی‌شود.
       </p>
       <section className="surface detail-surface">
-        <h2>محاسبهٔ صریح تبدیل</h2>
+        <h2>محاسبه صریح تبدیل</h2>
         <FormProvider {...form}>
           <form
             onSubmit={form.handleSubmit((values) => {
@@ -53,7 +53,7 @@ export function Conversion() {
               <Fields source={source} />
             </div>
             <Button disabled={mutation.isPending} type="submit">
-              محاسبهٔ تبدیل
+              محاسبه تبدیل
             </Button>
           </form>
         </FormProvider>

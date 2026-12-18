@@ -17,7 +17,7 @@ export function Failure({ error, retry }: { error: unknown; retry?: () => void }
         <p>{error instanceof Error ? error.message : 'دریافت اطلاعات انجام نشد.'}</p>
         {error instanceof ApiError && error.requestId && (
           <p className="muted">
-            شناسهٔ پیگیری <bdi>{error.requestId}</bdi>
+            شناسه پیگیری <bdi>{error.requestId}</bdi>
           </p>
         )}
         {error instanceof ApiError && error.status === 409 && (

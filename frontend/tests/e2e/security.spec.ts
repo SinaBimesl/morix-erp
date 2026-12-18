@@ -48,7 +48,7 @@ test('editable custom role, staff provisioning, live revocation and session isol
   });
   expect(revoke.status()).toBe(200);
   await page.getByRole('button', { name: 'تازه کردن فهرست' }).click();
-  await expect(page.getByText('مجوز مشاهدهٔ این بخش را ندارید.', { exact: true })).toBeVisible();
+  await expect(page.getByText('مجوز مشاهده این بخش را ندارید.', { exact: true })).toBeVisible();
   await expect(
     page.getByRole('navigation').getByRole('link', { name: 'مشتریان', exact: true }),
   ).toHaveCount(0);

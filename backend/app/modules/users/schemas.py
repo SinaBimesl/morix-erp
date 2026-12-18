@@ -69,6 +69,10 @@ class ChangePasswordRequest(WriteModel):
 class PermissionRead(BaseModel):
     code: str
     description: str
+    title_fa: str
+    description_fa: str
+    module: str
+    module_title_fa: str
 
 
 class RoleSummary(ReadModel):

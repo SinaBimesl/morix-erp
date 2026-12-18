@@ -47,3 +47,13 @@ it('omits empty optional filter fields when the schema has no required list', ()
     }).parse({ q: 'مشتری' }),
   ).toEqual({ q: 'مشتری' });
 });
+
+it('keeps literal boolean lifecycle actions as booleans', () => {
+  expect(
+    validator({
+      type: 'object',
+      properties: { is_active: { type: 'boolean', const: false } },
+      required: ['is_active'],
+    }).parse({ is_active: false }),
+  ).toEqual({ is_active: false });
+});

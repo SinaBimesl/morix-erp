@@ -220,7 +220,10 @@ def mutation(request: pytest.FixtureRequest, admin: Account, staff: Staff) -> Mu
         order = post(client, f"{API}/production-orders", product_id=product["id"], quantity=2)
         path, method = f"{API}/production-orders/{order['id']}", "PATCH"
         body = {"status": "in_progress", "completed_quantity": 1}
-        action, tables = "production_order.progress_recorded", {"production_orders"}
+        action, tables = (
+            "production_order.progress_recorded",
+            {"production_orders", "production_stage_events"},
+        )
     elif case == "warranty-inquiry":
         customer = post(client, f"{API}/customers", display_name="Warranty contact")
         category = post(client, f"{CATALOG}/warranty-categories", code="guitar", name="Guitar")

@@ -31,6 +31,9 @@ def post_movement(
             raise conflict("request ID is already in use for a different movement")
         return existing
 
+    if not item.is_active:
+        raise conflict("stock item is inactive")
+
     delta = delta.quantize(Decimal("0.001"))
     balance_after = item.balance + delta
     if not 0 <= balance_after <= MAX_BALANCE:

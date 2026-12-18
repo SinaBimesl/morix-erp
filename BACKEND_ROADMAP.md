@@ -71,6 +71,12 @@ frontend development on 2026-12-18.** Production deployment gates are tracked se
 
 ## Current audit and next work (2026-12-18)
 
+- **V1.1 update:** U01–U08 are implemented and verified at Alembic 0023:
+  484 PostgreSQL tests, 20 real-API browser workflows and 15 frontend unit tests.
+  See the V1.1 task checklist at the end and docs/V1_1_WORKFLOWS.md. Next is
+  owner/staff/browser/printer acceptance and the existing production gates.
+  The V1 evidence below records the earlier approved baseline.
+
 - The V1 implementation is complete through Alembic 0019. Final verification
   passed 465 tests on fresh PostgreSQL 17.12 with zero skips, alongside
   migration/schema checks, permissions, audit and the frontend API handoff.
@@ -1095,3 +1101,70 @@ Actual-host deployment, backup activation and existing owner/CVE gates remain op
   running locally. No staging or commit. Next: owner usability/staff acceptance
   and the existing actual-host/container/production release tasks; no local
   review blocker remains.
+
+## V1.1 workshop usability (owner request, 2026-12-18)
+
+Owner feedback U01–U08 authorizes incremental backend and frontend changes.
+This extends V1 development; all existing production release gates remain open.
+Implementation details and verification are recorded in docs/V1_1_WORKFLOWS.md.
+
+- [x] **U01 Persian copy convention.** First dependency. Replace the ezafe
+  hamza form in application-owned copy with plain heh; enforce in source checks.
+  Acceptance: generated Persian copy passes the guard; user-supplied names,
+  notes, template text and historical records round-trip without rewriting.
+- [x] **U04 Persian permissions.** Depends on U01. Complete Persian module,
+  title and description metadata for every grant; group role choices and catalog
+  by module. Acceptance: catalog coverage, delegation and permission tests pass.
+- [x] **U05 Staff names.** Depends on U01. Minimal authenticated staff directory
+  (no account/security/contact fields); resolve all staff references including
+  inactive staff. Acceptance: ordinary staff see names without users.read;
+  password-change restriction and account API permissions remain enforced.
+- [x] **U02 Safe removal.** Depends on U04. Inventory of manageable resources;
+  explicit permission-aware delete/deactivate/archive/cancel/void controls.
+  Acceptance: history and FK references survive; paid records cannot be voided;
+  closed records cannot be reopened; denied actions and audit rollback tested.
+- [x] **U03 Inline reference management.** Depends on U02, U05. Add, edit,
+  delete or deactivate configurable reference options from applicable forms.
+  Acceptance: return to original form with data retained and new choice selected;
+  contextual applicability, in-use conflicts and independent grants respected.
+- [x] **U08 Internal tasks.** Depends on U04, U05. Tasks with multiple assignees,
+  priority, deadline, status, append-only notes and optional business links;
+  personal dashboard and separate manager oversight grant. Acceptance: real API
+  and browser flows, assignment authorization, audit, UTC, migration round trips.
+- [x] **U06 Workshop details.** Depends on U02, U05, U08. Repair and production
+  timelines, assignment, append-only notes, material/labor and exact costs.
+  Acceptance: permitted transitions only, currency-separated internal totals,
+  customer charges remain in Finance, no implicit stock/financial posting;
+  new schema, permission, audit and browser regressions pass.
+- [x] **U07 Invoice layout builder.** Depends on U01, U02, U04. Versioned reusable
+  layouts, RTL drag/reorder plus keyboard controls, editable presentation text,
+  components/custom fields, A4 preview and browser print/PDF.
+  Acceptance: authoritative amounts/customer/lines come from Finance; template
+  edits cannot mutate ledger, money or payments; persistent real API templates,
+  permissions, audit and printed RTL/A4 output tested.
+- [x] **V1.1 integration closure.** Depends on all above. Full PostgreSQL backend
+  regression, migration predecessor/empty upgrade and reversible downgrade,
+  schema drift, Ruff, frontend lint/format/type/build/unit and real API browser
+  workflows; review-data preservation, owner asset preflight and fresh Graphify.
+
+Development implementation U01–U08 is complete. Evidence:
+[docs/V1_1_WORKFLOWS.md](docs/V1_1_WORKFLOWS.md#verification-2026-12-18).
+Full PostgreSQL 17.12 suite: **484 passed, zero skips**, 291.05 seconds;
+full real-API Chromium suite: **20 passed**, 1.7 minutes; Vitest: **15 passed**.
+Alembic **0023 (head)**, empty/predecessor upgrades, base/head and predecessor
+round trips, UTC and schema drift passed. Ruff, TypeScript, ESLint, Prettier,
+asset preflight, build, lock and generated/live contract parity passed.
+Ten launcher safety tests passed, including live-listener rejection and safe
+reuse after TIME_WAIT. All captured original columns in 48 review business/
+account tables and all 12 owner assets matched across the review restart.
+Five existing review accounts retained allowed/denied API access; the runtime
+role still has no schema CREATE or audit mutation privilege. No reset, staging,
+commit, asset or ignore-rule change. Graphify was refreshed and rechecked.
+
+Next: owner/workshop usability acceptance with explicit staff grants, target
+browser and printer acceptance, followed by existing production release gates.
+No critical new business decision blocks development. Browser Save as PDF is
+the PDF output path; stock, customer charges and internal costs remain explicit
+separate workflows. New grants are not silently added to existing editable roles.
+Existing deployment/container, TLS, backups, retention, recovery and CVE gates
+remain open; V1.1 is not a production release approval.

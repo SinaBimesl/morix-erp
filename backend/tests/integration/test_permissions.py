@@ -100,6 +100,8 @@ _routes(
     "/inventory/items/{item_id}",
     "/inventory/items/{item_id}/movements",
 )
+_routes("inventory.manage", "PATCH", "/inventory/items/{item_id}")
+_routes("warranty.review", "PATCH", "/warranty-claims/{claim_id}/archive")
 _routes("inventory.manage", "POST", "/inventory/items", "/inventory/items/{item_id}/movements")
 
 _routes(
@@ -156,7 +158,30 @@ _routes(
     "finance.manage", "PATCH", "/finance/records/{record_id}", "/finance/records/{record_id}/status"
 )
 
+for prefix, context in (("repair-orders", "repairs"), ("production-orders", "production")):
+    _routes(
+        f"{context}.read",
+        "GET",
+        f"/{prefix}/{{order_id}}/assignees",
+        f"/{prefix}/{{order_id}}/worklog",
+    )
+    _routes(f"{context}.manage", "PUT", f"/{prefix}/{{order_id}}/assignees")
+    _routes(f"{context}.manage", "POST", f"/{prefix}/{{order_id}}/worklog")
+    _routes("workshop.costs_read", "GET", f"/{prefix}/{{order_id}}/costs")
+    _routes("workshop.costs_manage", "POST", f"/{prefix}/{{order_id}}/costs")
+_routes("production.read", "GET", "/production-orders/{order_id}/history")
+_routes("documents.read", "GET", "/invoice-templates", "/invoice-templates/{template_id}")
+_routes("documents.manage", "POST", "/invoice-templates")
+_routes("documents.manage", "PATCH", "/invoice-templates/{template_id}")
+_routes("finance.read", "GET", "/finance/records/{record_id}/presentation")
+_routes("finance.manage", "PUT", "/finance/records/{record_id}/presentation")
+_routes("tasks.read", "GET", "/tasks", "/tasks/{task_id}", "/tasks/{task_id}/notes")
+_routes("tasks.manage", "POST", "/tasks", "/tasks/{task_id}/notes")
+_routes("tasks.manage", "PATCH", "/tasks/{task_id}")
+_routes("tasks.oversee", "GET", "/tasks/oversight")
 _routes("reports.read", "GET", "/reports/workload")
+
+PASSWORD_PROTECTED = {("GET", f"{API}/users/directory")}
 
 AUTHENTICATED = {
     ("GET", f"{API}/auth/me"),
@@ -173,7 +198,11 @@ def test_matrix_covers_every_documented_operation(app: FastAPI) -> None:
         for path, methods in schema["paths"].items()
         for method, operation in methods.items()
     }
-    assert set(operations) == api_routes(app) == set(ROUTE_PERMISSIONS) | PUBLIC | AUTHENTICATED
+    assert (
+        set(operations)
+        == api_routes(app)
+        == set(ROUTE_PERMISSIONS) | PUBLIC | AUTHENTICATED | PASSWORD_PROTECTED
+    )
     assert set(ROUTE_PERMISSIONS.values()) == set(PERMISSIONS)
     assert schema["components"]["securitySchemes"]["HTTPBearer"]["scheme"] == "bearer"
 
@@ -192,7 +221,7 @@ def test_matrix_covers_every_documented_operation(app: FastAPI) -> None:
             assert "WWW-Authenticate" in responses["401"]["headers"], route
         if route in ROUTE_PERMISSIONS:
             assert f"`{ROUTE_PERMISSIONS[route]}`" in responses["403"]["description"], route
-        else:
+        elif route not in PASSWORD_PROTECTED:
             assert "403" not in responses, route
 
 
@@ -221,7 +250,7 @@ def test_password_change_gate_covers_every_permission_route(
 ) -> None:
     account = login(make_user(is_superuser=True, must_change_password=True))
     assert account.client.get(f"{API}/auth/me").status_code == 200
-    for method, path in sorted(ROUTE_PERMISSIONS):
+    for method, path in sorted(set(ROUTE_PERMISSIONS) | PASSWORD_PROTECTED):
         url = re.sub(r"\{[^}]+\}", "00000000-0000-0000-0000-000000000000", path)
         response = account.client.request(method, url)
         assert response.status_code == 403, (method, path, response.text)

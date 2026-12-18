@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { execute, rows, total, type Row } from '@/api/runtime';
+import { execute, rows, total, operation, type Row } from '@/api/runtime';
 import { moduleByKey, listOperation, referenceModules, type Module } from './modules';
 import { useSession } from '@/app/session';
 export const rowName = (row: Row) =>
   String(
-    row.name_fa ||
+    row.title_fa ||
+      row.name_fa ||
+      row.title ||
       row.display_name ||
       row.full_name ||
       row.name ||
@@ -16,11 +18,18 @@ export const rowName = (row: Row) =>
       '—',
   );
 export function referenceModule(field: string, current?: Module) {
-  return moduleByKey(field === 'parent_id' ? (current?.key ?? '') : referenceModules[field]);
+  return moduleByKey(
+    ['parent_id', '__linked'].includes(field) ? (current?.key ?? '') : referenceModules[field],
+  );
 }
 export function useReference(field: string, current?: Module) {
   const m = referenceModule(field, current);
-  const op = m ? listOperation(m) : undefined;
+  const op =
+    m?.key === 'users'
+      ? operation('get', '/api/v1/users/directory')
+      : m
+        ? listOperation(m)
+        : undefined;
   const { can } = useSession();
   return useQuery({
     queryKey: ['reference', m?.key],
@@ -29,7 +38,13 @@ export function useReference(field: string, current?: Module) {
       const result: Row[] = [];
       let offset = 0;
       for (;;) {
-        const data = await execute(op!, {}, undefined, { limit: 200, offset }, signal);
+        const data = await execute(
+          op!,
+          {},
+          undefined,
+          { limit: 200, offset, include_inactive: true, include_archived: true },
+          signal,
+        );
         const batch = rows(data);
         result.push(...batch);
         offset += batch.length;
@@ -51,5 +66,12 @@ export function ReferenceValue({
 }) {
   const ref = useReference(field, current);
   const found = ref.data?.find((r) => (r.id ?? r.code) === value);
-  return found ? <>{rowName(found)}</> : <bdi className="identifier">{String(value)}</bdi>;
+  if (found) return <>{rowName(found)}</>;
+  if (referenceModule(field, current)?.key === 'users')
+    return (
+      <span className="muted">
+        {ref.isFetching ? 'در حال دریافت نام…' : 'نام کاربر در دسترس نیست'}
+      </span>
+    );
+  return <bdi className="identifier">{String(value)}</bdi>;
 }

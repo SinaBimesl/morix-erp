@@ -11,6 +11,7 @@ from app.core.errors import conflict
 from app.core.openapi import error_response, unprocessable_response
 from app.modules.users.deps import Auth, permission_responses, require
 from app.modules.users.models import Role, RolePermission
+from app.modules.users.permission_labels import localized_permission
 from app.modules.users.permissions import PERMISSIONS, ROLES_MANAGE, ROLES_READ
 from app.modules.users.schemas import PermissionRead, RoleCreate, RoleRead, RoleUpdate
 from app.modules.users.service import ensure_can_grant
@@ -29,7 +30,7 @@ EDIT_GRANTS = "Non-superusers must hold all permissions being granted or removed
 )
 def list_permissions(auth: Reader) -> list[PermissionRead]:
     """Return the available permission codes and their descriptions, ordered by code."""
-    return [PermissionRead(code=c, description=d) for c, d in sorted(PERMISSIONS.items())]
+    return [PermissionRead(**localized_permission(c, d)) for c, d in sorted(PERMISSIONS.items())]
 
 
 @router.get("/roles", summary="List roles", responses=permission_responses(ROLES_READ))

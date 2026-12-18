@@ -257,3 +257,19 @@ def test_update_own_profile(admin: Account, make_user: MakeUser, login: Login) -
     # Privileged fields are rejected here.
     assert account.client.patch("/api/v1/auth/me", json={"is_superuser": True}).status_code == 422
     assert account.client.get("/api/v1/auth/me").json()["is_superuser"] is False
+
+
+def test_minimal_staff_directory_and_unmodified_user_text(make_user, login, admin):
+    name = "نام\u0647\u0654 آزمایشی"
+    inactive = make_user(is_active=False)
+    assert (
+        admin.client.patch(f"/api/v1/users/{inactive.id}", json={"full_name": name}).status_code
+        == 200
+    )
+    user = make_user()
+    account = login(user)
+    response = account.client.get("/api/v1/users/directory")
+    assert response.status_code == 200
+    found = next(row for row in response.json() if row["id"] == str(inactive.id))
+    assert found == {"id": str(inactive.id), "full_name": name, "is_active": False}
+    assert account.client.get("/api/v1/users").status_code == 403

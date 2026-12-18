@@ -15,10 +15,16 @@ from app.modules.production.models import (
     MANUFACTURED_PRODUCT_CODES,
     REPAIR_ONLY_GUITAR_CODES,
     ProductionOrder,
+    ProductionStageEvent,
     ProductionStatus,
 )
 from app.modules.production.permissions import PRODUCTION_MANAGE, PRODUCTION_READ
-from app.modules.production.schemas import ProductionCreate, ProductionRead, ProgressUpdate
+from app.modules.production.schemas import (
+    ProductionCreate,
+    ProductionRead,
+    ProductionStageRead,
+    ProgressUpdate,
+)
 from app.modules.users.deps import Auth, permission_responses, require
 
 router = APIRouter(prefix="/production-orders", tags=["production"])
@@ -75,6 +81,11 @@ def create_order(
     row = ProductionOrder(**body.model_dump())
     session.add(row)
     session.flush()
+    session.add(
+        ProductionStageEvent(
+            order_id=row.id, actor_id=auth.user.id, status=row.status, completed_quantity=0
+        )
+    )
     audit.record(
         session,
         "production_order.created",
@@ -109,9 +120,19 @@ def update_order(
         raise conflict("invalid production status or completed quantity")
     if (row.status, row.completed_quantity) == (body.status, body.completed_quantity):
         return ProductionRead.model_validate(row)
+    previous_status = row.status
     row.status = body.status
     row.completed_quantity = body.completed_quantity
     session.flush()
+    session.add(
+        ProductionStageEvent(
+            order_id=row.id,
+            actor_id=auth.user.id,
+            previous_status=previous_status,
+            status=row.status,
+            completed_quantity=row.completed_quantity,
+        )
+    )
     audit.record(
         session,
         "production_order.progress_recorded",
@@ -122,3 +143,24 @@ def update_order(
         details={"status": row.status, "completed_quantity": row.completed_quantity},
     )
     return ProductionRead.model_validate(row)
+
+
+@router.get(
+    "/{order_id}/history",
+    summary="List production stage history",
+    responses={**permission_responses(PRODUCTION_READ), 404: MISSING},
+)
+def list_history(
+    order_id: uuid.UUID,
+    auth: Reader,
+    session: SessionDep,
+    page: Annotated[PageParams, Depends(page_params)],
+) -> Page[ProductionStageRead]:
+    """Attributed progress since V1.1; earlier history is not fabricated."""
+    get_or_404(session, ProductionOrder, order_id, "production order")
+    stmt = (
+        select(ProductionStageEvent)
+        .where(ProductionStageEvent.order_id == order_id)
+        .order_by(ProductionStageEvent.recorded_at, ProductionStageEvent.id)
+    )
+    return paginate(session, stmt, page, ProductionStageRead)

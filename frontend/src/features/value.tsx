@@ -31,7 +31,7 @@ export function Value({
     );
   if (
     typeof value === 'string' &&
-    (/_at$/.test(field) || ['valid_from', 'valid_until'].includes(field))
+    (/_at$/.test(field) || field === 'deadline' || ['valid_from', 'valid_until'].includes(field))
   ) {
     try {
       return <bdi>{displayDate(value)}</bdi>;

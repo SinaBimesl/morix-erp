@@ -395,3 +395,15 @@ Still unresolved:
 
 Resolved by the owner (§2): باس / بیس (C1); قطعات گیتار / لوازم جانبی (C2);
 بارتولینی (C3); RG10 (C4); کیلر, سیلر, هاردنر (C5).
+
+## V1.1 owner feedback, 2026-12-18
+
+**[Owner request]** U01–U08 authorize Persian copy cleanup without rewriting
+user content, safe permission-aware removal, inline reference management,
+complete Persian permission labels, readable staff names, detailed workshop
+workflows/cost tracking, an RTL invoice layout builder and internal staff tasks.
+These are new owner requirements, not additional PDF facts. Acceptance is
+tracked in BACKEND_ROADMAP.md; reversible implementation defaults and context
+boundaries are in docs/V1_1_WORKFLOWS.md and docs/BACKEND_DESIGN.md. Existing
+pricing, tax, warranty, staff assignment and production release policies remain
+under the existing owner decision checklist.

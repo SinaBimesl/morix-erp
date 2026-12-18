@@ -24,7 +24,12 @@ class StockItemCreate(WriteModel):
         return self
 
 
+class StockItemState(WriteModel):
+    is_active: bool
+
+
 class StockItemRead(ReadModel):
+    is_active: bool
     id: uuid.UUID
     supply_id: uuid.UUID | None
     product_id: uuid.UUID | None

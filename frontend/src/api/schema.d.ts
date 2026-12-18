@@ -4,7 +4,7 @@
  */
 
 export interface paths {
-    "/api/v1/audit-events": {
+    "/health": {
         parameters: {
             query?: never;
             header?: never;
@@ -12,13 +12,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List audit events
-         * @description List events newest first, with ties ordered by event ID.
-         *
-         *     Filter by exact actor ID, action, entity type, or entity ID. Use timezone-aware timestamps
-         *     for an inclusive `since` bound and an exclusive `until` bound.
+         * Check liveness
+         * @description Check that the API process is running without querying the database.
          */
-        get: operations["list_audit_events_api_v1_audit_events_get"];
+        get: operations["health_health_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -27,22 +24,20 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/auth/change-password": {
+    "/health/db": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        put?: never;
         /**
-         * Change my password
-         * @description Set a new password, clear the mandatory password-change flag, and revoke other sessions.
-         *
-         *     The bearer token used for this request remains valid.
+         * Check database readiness
+         * @description Check database connectivity by running a read-only query.
          */
-        post: operations["change_password_api_v1_auth_change_password_post"];
+        get: operations["health_db_health_db_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -117,34 +112,29 @@ export interface paths {
         patch: operations["update_me_api_v1_auth_me_patch"];
         trace?: never;
     };
-    "/api/v1/catalog/contact-channels": {
+    "/api/v1/auth/change-password": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /**
-         * List contact channels
-         * @description Return a flat, unpaginated list in depth-first order.
-         *
-         *     Each parent precedes its descendants. Roots and siblings sort by `sort_order` and
-         *     then `code`. Active descendants of inactive rows retain their position and parent ID.
-         */
-        get: operations["list_rows_api_v1_catalog_contact_channels_get"];
+        get?: never;
         put?: never;
         /**
-         * Create a contact channel
-         * @description Create an active reference row with a unique, immutable code.
+         * Change my password
+         * @description Set a new password, clear the mandatory password-change flag, and revoke other sessions.
+         *
+         *     The bearer token used for this request remains valid.
          */
-        post: operations["create_row_api_v1_catalog_contact_channels_post"];
+        post: operations["change_password_api_v1_auth_change_password_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/catalog/contact-channels/{row_id}": {
+    "/api/v1/users/directory": {
         parameters: {
             query?: never;
             header?: never;
@@ -152,54 +142,22 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get a contact channel
-         * @description Get a reference row by ID, including inactive rows.
+         * List staff display names
+         * @description Minimal internal directory for signed-in staff after password change.
+         *
+         *     Includes inactive names for historical attribution; excludes contacts, roles,
+         *     account flags and credentials. Does not grant access to the users API.
          */
-        get: operations["get_row_api_v1_catalog_contact_channels__row_id__get"];
+        get: operations["staff_directory_api_v1_users_directory_get"];
         put?: never;
         post?: never;
-        /**
-         * Delete a contact channel
-         * @description Delete an unused row. Deactivate it instead if anything refers to it.
-         */
-        delete: operations["delete_row_api_v1_catalog_contact_channels__row_id__delete"];
-        options?: never;
-        head?: never;
-        /**
-         * Update a contact channel
-         * @description Update supplied fields. The code is immutable. Use null for parent_id to move to root.
-         */
-        patch: operations["update_row_api_v1_catalog_contact_channels__row_id__patch"];
-        trace?: never;
-    };
-    "/api/v1/catalog/equipment-types": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List equipment types
-         * @description Return a flat, unpaginated list in depth-first order.
-         *
-         *     Each parent precedes its descendants. Roots and siblings sort by `sort_order` and
-         *     then `code`. Active descendants of inactive rows retain their position and parent ID.
-         */
-        get: operations["list_rows_api_v1_catalog_equipment_types_get"];
-        put?: never;
-        /**
-         * Create a equipment type
-         * @description Create an active reference row with a unique, immutable code.
-         */
-        post: operations["create_row_api_v1_catalog_equipment_types_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/catalog/equipment-types/{row_id}": {
+    "/api/v1/users": {
         parameters: {
             query?: never;
             header?: never;
@@ -207,54 +165,27 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get a equipment type
-         * @description Get a reference row by ID, including inactive rows.
-         */
-        get: operations["get_row_api_v1_catalog_equipment_types__row_id__get"];
-        put?: never;
-        post?: never;
-        /**
-         * Delete a equipment type
-         * @description Delete an unused row. Deactivate it instead if anything refers to it.
-         */
-        delete: operations["delete_row_api_v1_catalog_equipment_types__row_id__delete"];
-        options?: never;
-        head?: never;
-        /**
-         * Update a equipment type
-         * @description Update supplied fields. The code is immutable. Use null for parent_id to move to root.
-         */
-        patch: operations["update_row_api_v1_catalog_equipment_types__row_id__patch"];
-        trace?: never;
-    };
-    "/api/v1/catalog/maintenance-tasks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List maintenance tasks
-         * @description Return a flat, unpaginated list in depth-first order.
+         * List users
+         * @description List users ordered by username. Both active and inactive users are included by default.
          *
-         *     Each parent precedes its descendants. Roots and siblings sort by `sort_order` and
-         *     then `code`. Active descendants of inactive rows retain their position and parent ID.
+         *     Optional filters select active status, primary department, or assigned role.
          */
-        get: operations["list_rows_api_v1_catalog_maintenance_tasks_get"];
+        get: operations["list_users_api_v1_users_get"];
         put?: never;
         /**
-         * Create a maintenance task
-         * @description Create an active reference row with a unique, immutable code.
+         * Create a user
+         * @description Create an internal staff account. A password change is required by default.
+         *
+         *     The password must differ from the username, ignoring case.
          */
-        post: operations["create_row_api_v1_catalog_maintenance_tasks_post"];
+        post: operations["create_user_api_v1_users_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/catalog/maintenance-tasks/{row_id}": {
+    "/api/v1/users/{user_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -262,24 +193,307 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get a maintenance task
-         * @description Get a reference row by ID, including inactive rows.
+         * Get a user
+         * @description Get a user by ID, including their assigned roles.
          */
-        get: operations["get_row_api_v1_catalog_maintenance_tasks__row_id__get"];
+        get: operations["get_user_api_v1_users__user_id__get"];
         put?: never;
         post?: never;
-        /**
-         * Delete a maintenance task
-         * @description Delete an unused row. Deactivate it instead if anything refers to it.
-         */
-        delete: operations["delete_row_api_v1_catalog_maintenance_tasks__row_id__delete"];
+        delete?: never;
         options?: never;
         head?: never;
         /**
-         * Update a maintenance task
-         * @description Update supplied fields. The code is immutable. Use null for parent_id to move to root.
+         * Update a user
+         * @description Update supplied account fields. Deactivation revokes all of the user's sessions.
          */
-        patch: operations["update_row_api_v1_catalog_maintenance_tasks__row_id__patch"];
+        patch: operations["update_user_api_v1_users__user_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/users/{user_id}/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset a user's password
+         * @description Set a user's password, revoke all their sessions, and clear failed attempts and lockout.
+         *
+         *     A password change is required at next sign-in by default.
+         */
+        post: operations["reset_password_api_v1_users__user_id__reset_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{user_id}/unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unlock a user
+         * @description Clear the account lockout and failed login count.
+         */
+        post: operations["unlock_user_api_v1_users__user_id__unlock_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{user_id}/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace a user's roles
+         * @description Replace the user's roles with the supplied set. An empty list removes all roles.
+         */
+        put: operations["set_user_roles_api_v1_users__user_id__roles_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List permission codes
+         * @description Return the available permission codes and their descriptions, ordered by code.
+         */
+        get: operations["list_permissions_api_v1_permissions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List roles
+         * @description Return all roles with their permission codes, ordered by role code.
+         */
+        get: operations["list_roles_api_v1_roles_get"];
+        put?: never;
+        /**
+         * Create a role
+         * @description Create a global role with the supplied permission codes from the permissions list.
+         */
+        post: operations["create_role_api_v1_roles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/roles/{role_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a role
+         * @description Get a role by ID, including its permission codes.
+         */
+        get: operations["get_role_api_v1_roles__role_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a role
+         * @description Delete a role and remove the grants it provides to assigned users.
+         */
+        delete: operations["delete_role_api_v1_roles__role_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a role
+         * @description Update supplied role fields. Supplying permissions replaces the entire set.
+         */
+        patch: operations["update_role_api_v1_roles__role_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/departments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List departments
+         * @description Return a flat list ordered by code. Inactive departments are omitted by default.
+         */
+        get: operations["list_departments_api_v1_departments_get"];
+        put?: never;
+        /**
+         * Create a department
+         * @description Create a department, optionally under an existing parent department.
+         */
+        post: operations["create_department_api_v1_departments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/departments/{department_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a department
+         * @description Get a department by ID, including its parent ID when present.
+         */
+        get: operations["get_department_api_v1_departments__department_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a department
+         * @description Delete an unused department. Deactivate it instead if anything refers to it.
+         */
+        delete: operations["delete_department_api_v1_departments__department_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a department
+         * @description Update supplied department fields. Send null for parent_id to move it to the root.
+         */
+        patch: operations["update_department_api_v1_departments__department_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/teams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List teams
+         * @description Return teams and their members, ordered by team name.
+         *
+         *     Filter by department or member user ID. Inactive teams are omitted by default.
+         */
+        get: operations["list_teams_api_v1_teams_get"];
+        put?: never;
+        /**
+         * Create a team
+         * @description Create an empty team in an existing department.
+         */
+        post: operations["create_team_api_v1_teams_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a team
+         * @description Get a team by ID, including its members and their lead flags.
+         */
+        get: operations["get_team_api_v1_teams__team_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a team
+         * @description Delete the team and its memberships.
+         */
+        delete: operations["delete_team_api_v1_teams__team_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a team
+         * @description Update supplied team fields, including moving the team to a different department.
+         */
+        patch: operations["update_team_api_v1_teams__team_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/members/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set team membership
+         * @description Add a user to the team, or update their lead flag.
+         */
+        put: operations["set_team_member_api_v1_teams__team_id__members__user_id__put"];
+        post?: never;
+        /**
+         * Remove a team member
+         * @description Remove a user's membership and return the updated team.
+         */
+        delete: operations["remove_team_member_api_v1_teams__team_id__members__user_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audit-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List audit events
+         * @description List events newest first, with ties ordered by event ID.
+         *
+         *     Filter by exact actor ID, action, entity type, or entity ID. Use timezone-aware timestamps
+         *     for an inclusive `since` bound and an exclusive `until` bound.
+         */
+        get: operations["list_audit_events_api_v1_audit_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/catalog/product-categories": {
@@ -447,25 +661,114 @@ export interface paths {
         patch: operations["update_row_api_v1_catalog_repair_services__row_id__patch"];
         trace?: never;
     };
-    "/api/v1/catalog/repair-services/{service_id}/item-types": {
+    "/api/v1/catalog/equipment-types": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
         /**
-         * Replace a repair service's applicable item types
-         * @description Replace the applicable repair item types. Duplicate IDs are ignored and an empty list clears
-         *     the set.
+         * List equipment types
+         * @description Return a flat, unpaginated list in depth-first order.
+         *
+         *     Each parent precedes its descendants. Roots and siblings sort by `sort_order` and
+         *     then `code`. Active descendants of inactive rows retain their position and parent ID.
          */
-        put: operations["set_repair_service_item_types_api_v1_catalog_repair_services__service_id__item_types_put"];
-        post?: never;
+        get: operations["list_rows_api_v1_catalog_equipment_types_get"];
+        put?: never;
+        /**
+         * Create a equipment type
+         * @description Create an active reference row with a unique, immutable code.
+         */
+        post: operations["create_row_api_v1_catalog_equipment_types_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/equipment-types/{row_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a equipment type
+         * @description Get a reference row by ID, including inactive rows.
+         */
+        get: operations["get_row_api_v1_catalog_equipment_types__row_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a equipment type
+         * @description Delete an unused row. Deactivate it instead if anything refers to it.
+         */
+        delete: operations["delete_row_api_v1_catalog_equipment_types__row_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a equipment type
+         * @description Update supplied fields. The code is immutable. Use null for parent_id to move to root.
+         */
+        patch: operations["update_row_api_v1_catalog_equipment_types__row_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/catalog/maintenance-tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List maintenance tasks
+         * @description Return a flat, unpaginated list in depth-first order.
+         *
+         *     Each parent precedes its descendants. Roots and siblings sort by `sort_order` and
+         *     then `code`. Active descendants of inactive rows retain their position and parent ID.
+         */
+        get: operations["list_rows_api_v1_catalog_maintenance_tasks_get"];
+        put?: never;
+        /**
+         * Create a maintenance task
+         * @description Create an active reference row with a unique, immutable code.
+         */
+        post: operations["create_row_api_v1_catalog_maintenance_tasks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/maintenance-tasks/{row_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a maintenance task
+         * @description Get a reference row by ID, including inactive rows.
+         */
+        get: operations["get_row_api_v1_catalog_maintenance_tasks__row_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a maintenance task
+         * @description Delete an unused row. Deactivate it instead if anything refers to it.
+         */
+        delete: operations["delete_row_api_v1_catalog_maintenance_tasks__row_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a maintenance task
+         * @description Update supplied fields. The code is immutable. Use null for parent_id to move to root.
+         */
+        patch: operations["update_row_api_v1_catalog_maintenance_tasks__row_id__patch"];
         trace?: never;
     };
     "/api/v1/catalog/supplies": {
@@ -523,6 +826,61 @@ export interface paths {
         patch: operations["update_row_api_v1_catalog_supplies__row_id__patch"];
         trace?: never;
     };
+    "/api/v1/catalog/contact-channels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List contact channels
+         * @description Return a flat, unpaginated list in depth-first order.
+         *
+         *     Each parent precedes its descendants. Roots and siblings sort by `sort_order` and
+         *     then `code`. Active descendants of inactive rows retain their position and parent ID.
+         */
+        get: operations["list_rows_api_v1_catalog_contact_channels_get"];
+        put?: never;
+        /**
+         * Create a contact channel
+         * @description Create an active reference row with a unique, immutable code.
+         */
+        post: operations["create_row_api_v1_catalog_contact_channels_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/contact-channels/{row_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a contact channel
+         * @description Get a reference row by ID, including inactive rows.
+         */
+        get: operations["get_row_api_v1_catalog_contact_channels__row_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a contact channel
+         * @description Delete an unused row. Deactivate it instead if anything refers to it.
+         */
+        delete: operations["delete_row_api_v1_catalog_contact_channels__row_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a contact channel
+         * @description Update supplied fields. The code is immutable. Use null for parent_id to move to root.
+         */
+        patch: operations["update_row_api_v1_catalog_contact_channels__row_id__patch"];
+        trace?: never;
+    };
     "/api/v1/catalog/warranty-categories": {
         parameters: {
             query?: never;
@@ -578,6 +936,27 @@ export interface paths {
         patch: operations["update_row_api_v1_catalog_warranty_categories__row_id__patch"];
         trace?: never;
     };
+    "/api/v1/catalog/repair-services/{service_id}/item-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace a repair service's applicable item types
+         * @description Replace the applicable repair item types. Duplicate IDs are ignored and an empty list clears
+         *     the set.
+         */
+        put: operations["set_repair_service_item_types_api_v1_catalog_repair_services__service_id__item_types_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/customers": {
         parameters: {
             query?: never;
@@ -626,7 +1005,7 @@ export interface paths {
         patch: operations["update_customer_api_v1_customers__customer_id__patch"];
         trace?: never;
     };
-    "/api/v1/departments": {
+    "/api/v1/finance/records/conversion": {
         parameters: {
             query?: never;
             header?: never;
@@ -634,23 +1013,19 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List departments
-         * @description Return a flat list ordered by code. Inactive departments are omitted by default.
+         * Convert an explicit rial or toman amount
+         * @description Return exact conversion using 1 IRT (Iranian toman) = 10 IRR. USD supports identity only.
          */
-        get: operations["list_departments_api_v1_departments_get"];
+        get: operations["conversion_api_v1_finance_records_conversion_get"];
         put?: never;
-        /**
-         * Create a department
-         * @description Create a department, optionally under an existing parent department.
-         */
-        post: operations["create_department_api_v1_departments_post"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/departments/{department_id}": {
+    "/api/v1/finance/records": {
         parameters: {
             query?: never;
             header?: never;
@@ -658,27 +1033,67 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get a department
-         * @description Get a department by ID, including its parent ID when present.
+         * List financial records
+         * @description List invoices, expenses, and income newest first. Amounts use the record's currency.
          */
-        get: operations["get_department_api_v1_departments__department_id__get"];
+        get: operations["list_records_api_v1_finance_records_get"];
+        put?: never;
+        /**
+         * Create a draft invoice, expense, or income record
+         * @description Create a manual record in an explicit currency. Invoice total is the sum of its lines.
+         */
+        post: operations["create_record_api_v1_finance_records_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/records/{record_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a financial record
+         * @description Get the document, invoice lines when applicable, and current payment balance.
+         */
+        get: operations["get_record_api_v1_finance_records__record_id__get"];
         put?: never;
         post?: never;
-        /**
-         * Delete a department
-         * @description Delete an unused department. Deactivate it instead if anything refers to it.
-         */
-        delete: operations["delete_department_api_v1_departments__department_id__delete"];
+        delete?: never;
         options?: never;
         head?: never;
         /**
-         * Update a department
-         * @description Update supplied department fields. Send null for parent_id to move it to the root.
+         * Edit a draft financial record
+         * @description Edit draft details, replace invoice lines, or update an expense or income amount.
          */
-        patch: operations["update_department_api_v1_departments__department_id__patch"];
+        patch: operations["update_draft_api_v1_finance_records__record_id__patch"];
         trace?: never;
     };
-    "/api/v1/equipment": {
+    "/api/v1/finance/records/{record_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Open or void a financial record
+         * @description Open a draft for payment or void a record whose net payments are zero.
+         */
+        patch: operations["update_status_api_v1_finance_records__record_id__status_patch"];
+        trace?: never;
+    };
+    "/api/v1/finance/records/{record_id}/payments": {
         parameters: {
             query?: never;
             header?: never;
@@ -686,16 +1101,112 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List equipment
-         * @description List equipment by code, with optional type and inactive records.
+         * List payments and reversals
+         * @description List entries newest first. A reversal carries the ID of the original payment.
          */
-        get: operations["list_equipment_api_v1_equipment_get"];
+        get: operations["list_payments_api_v1_finance_records__record_id__payments_get"];
         put?: never;
         /**
-         * Register equipment
-         * @description Register one workshop equipment asset. Its code and type are fixed.
+         * Record an incoming or outgoing payment
+         * @description Apply a payment in the record's currency. Retrying the same request ID returns its result.
+         *
+         *     Invoice and income payments are incoming. Expense payments are outgoing.
          */
-        post: operations["create_equipment_api_v1_equipment_post"];
+        post: operations["record_payment_api_v1_finance_records__record_id__payments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/records/{record_id}/payments/{payment_id}/reversals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reverse an existing payment
+         * @description Append one full reversal to a payment. Retrying the same request ID returns its result.
+         */
+        post: operations["reverse_payment_api_v1_finance_records__record_id__payments__payment_id__reversals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/repair-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List repair orders
+         * @description List repair orders newest first, optionally filtered by status or customer ID.
+         */
+        get: operations["list_orders_api_v1_repair_orders_get"];
+        put?: never;
+        /**
+         * Receive a repair order
+         * @description Receive a customer's item. Services can be selected at intake or later.
+         */
+        post: operations["create_order_api_v1_repair_orders_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/repair-orders/{order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a repair order
+         * @description Get the repair intake record, selected services, and current status.
+         */
+        get: operations["get_order_api_v1_repair_orders__order_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update a repair order
+         * @description Edit an open repair or record its next workflow stage.
+         *
+         *     Intake advances through diagnosis, approval, repair, quality control, readiness
+         *     for handover, and handover. Quality control can send the repair back for rework.
+         *     Handover and cancellation close the order. Historical completed orders stay closed.
+         *     Supplying service IDs replaces the selection. New services must be active
+         *     and applicable to the active item type. Prior selections can be kept or removed.
+         */
+        patch: operations["update_order_api_v1_repair_orders__order_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/repair-orders/{order_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List repair stage history
+         * @description List recorded stage changes in chronological order. Legacy stages may predate history.
+         */
+        get: operations["list_history_api_v1_repair_orders__order_id__history_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -716,6 +1227,30 @@ export interface paths {
         get: operations["list_due_api_v1_equipment_maintenance_due_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/equipment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List equipment
+         * @description List equipment by code, with optional type and inactive records.
+         */
+        get: operations["list_equipment_api_v1_equipment_get"];
+        put?: never;
+        /**
+         * Register equipment
+         * @description Register one workshop equipment asset. Its code and type are fixed.
+         */
+        post: operations["create_equipment_api_v1_equipment_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -814,140 +1349,6 @@ export interface paths {
         patch: operations["update_schedule_api_v1_equipment__equipment_id__maintenance_schedules__schedule_id__patch"];
         trace?: never;
     };
-    "/api/v1/finance/records": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List financial records
-         * @description List invoices, expenses, and income newest first. Amounts use the record's currency.
-         */
-        get: operations["list_records_api_v1_finance_records_get"];
-        put?: never;
-        /**
-         * Create a draft invoice, expense, or income record
-         * @description Create a manual record in an explicit currency. Invoice total is the sum of its lines.
-         */
-        post: operations["create_record_api_v1_finance_records_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/finance/records/conversion": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Convert an explicit rial or toman amount
-         * @description Return exact conversion using 1 IRT (Iranian toman) = 10 IRR. USD supports identity only.
-         */
-        get: operations["conversion_api_v1_finance_records_conversion_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/finance/records/{record_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get a financial record
-         * @description Get the document, invoice lines when applicable, and current payment balance.
-         */
-        get: operations["get_record_api_v1_finance_records__record_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Edit a draft financial record
-         * @description Edit draft details, replace invoice lines, or update an expense or income amount.
-         */
-        patch: operations["update_draft_api_v1_finance_records__record_id__patch"];
-        trace?: never;
-    };
-    "/api/v1/finance/records/{record_id}/payments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List payments and reversals
-         * @description List entries newest first. A reversal carries the ID of the original payment.
-         */
-        get: operations["list_payments_api_v1_finance_records__record_id__payments_get"];
-        put?: never;
-        /**
-         * Record an incoming or outgoing payment
-         * @description Apply a payment in the record's currency. Retrying the same request ID returns its result.
-         *
-         *     Invoice and income payments are incoming. Expense payments are outgoing.
-         */
-        post: operations["record_payment_api_v1_finance_records__record_id__payments_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/finance/records/{record_id}/payments/{payment_id}/reversals": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Reverse an existing payment
-         * @description Append one full reversal to a payment. Retrying the same request ID returns its result.
-         */
-        post: operations["reverse_payment_api_v1_finance_records__record_id__payments__payment_id__reversals_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/finance/records/{record_id}/status": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Open or void a financial record
-         * @description Open a draft for payment or void a record whose net payments are zero.
-         */
-        patch: operations["update_status_api_v1_finance_records__record_id__status_patch"];
-        trace?: never;
-    };
     "/api/v1/inventory/items": {
         parameters: {
             query?: never;
@@ -989,7 +1390,13 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Activate or deactivate a stock item
+         * @description Retain the fixed reference and all movements. Deactivation requires zero stock.
+         *
+         *     Reactivation reuses the same balance ledger; a second item is never created.
+         */
+        patch: operations["set_item_state_api_v1_inventory_items__item_id__patch"];
         trace?: never;
     };
     "/api/v1/inventory/items/{item_id}/movements": {
@@ -1015,119 +1422,6 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
-        trace?: never;
-    };
-    "/api/v1/permissions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List permission codes
-         * @description Return the available permission codes and their descriptions, ordered by code.
-         */
-        get: operations["list_permissions_api_v1_permissions_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/production-orders": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List production orders
-         * @description List production orders newest first, optionally filtered by status or product.
-         */
-        get: operations["list_orders_api_v1_production_orders_get"];
-        put?: never;
-        /**
-         * Plan a production order
-         * @description Plan a quantity of one catalog product in the confirmed manufacturing scope.
-         */
-        post: operations["create_order_api_v1_production_orders_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/production-orders/{order_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get a production order
-         * @description Get planned and completed quantities for an order.
-         */
-        get: operations["get_order_api_v1_production_orders__order_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Record production progress
-         * @description Advance planned work to in progress before completing it. Completion requires the full
-         *     quantity. Cancellation closes the order and retains the completed quantity.
-         */
-        patch: operations["update_order_api_v1_production_orders__order_id__patch"];
-        trace?: never;
-    };
-    "/api/v1/purchase-orders": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List purchase orders
-         * @description List purchase orders newest first, optionally filtered by status.
-         */
-        get: operations["list_orders_api_v1_purchase_orders_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/purchase-orders/{order_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get a purchase order
-         * @description Get a purchase order and the request containing its line quantities.
-         */
-        get: operations["get_order_api_v1_purchase_orders__order_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Update purchase order status
-         * @description Mark an ordered purchase as received or cancelled. Receiving records procurement progress.
-         */
-        patch: operations["update_order_api_v1_purchase_orders__order_id__patch"];
         trace?: never;
     };
     "/api/v1/purchase-requests": {
@@ -1214,7 +1508,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/repair-orders": {
+    "/api/v1/purchase-orders": {
         parameters: {
             query?: never;
             header?: never;
@@ -1222,64 +1516,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List repair orders
-         * @description List repair orders newest first, optionally filtered by status or customer ID.
+         * List purchase orders
+         * @description List purchase orders newest first, optionally filtered by status.
          */
-        get: operations["list_orders_api_v1_repair_orders_get"];
-        put?: never;
-        /**
-         * Receive a repair order
-         * @description Receive a customer's item. Services can be selected at intake or later.
-         */
-        post: operations["create_order_api_v1_repair_orders_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/repair-orders/{order_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get a repair order
-         * @description Get the repair intake record, selected services, and current status.
-         */
-        get: operations["get_order_api_v1_repair_orders__order_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Update a repair order
-         * @description Edit an open repair or record its next workflow stage.
-         *
-         *     Intake advances through diagnosis, approval, repair, quality control, readiness
-         *     for handover, and handover. Quality control can send the repair back for rework.
-         *     Handover and cancellation close the order. Historical completed orders stay closed.
-         *     Supplying service IDs replaces the selection. New services must be active
-         *     and applicable to the active item type. Prior selections can be kept or removed.
-         */
-        patch: operations["update_order_api_v1_repair_orders__order_id__patch"];
-        trace?: never;
-    };
-    "/api/v1/repair-orders/{order_id}/history": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List repair stage history
-         * @description List recorded stage changes in chronological order. Legacy stages may predate history.
-         */
-        get: operations["list_history_api_v1_repair_orders__order_id__history_get"];
+        get: operations["list_orders_api_v1_purchase_orders_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1288,7 +1528,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/reports/workload": {
+    "/api/v1/purchase-orders/{order_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1296,21 +1536,47 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get operational order counts
-         * @description Count repair, purchase, production and sales orders by status in one database snapshot.
-         *
-         *     Statuses with no orders are omitted. Counts include closed orders.
+         * Get a purchase order
+         * @description Get a purchase order and the request containing its line quantities.
          */
-        get: operations["workload_api_v1_reports_workload_get"];
+        get: operations["get_order_api_v1_purchase_orders__order_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update purchase order status
+         * @description Mark an ordered purchase as received or cancelled. Receiving records procurement progress.
+         */
+        patch: operations["update_order_api_v1_purchase_orders__order_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/production-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List production orders
+         * @description List production orders newest first, optionally filtered by status or product.
+         */
+        get: operations["list_orders_api_v1_production_orders_get"];
+        put?: never;
+        /**
+         * Plan a production order
+         * @description Plan a quantity of one catalog product in the confirmed manufacturing scope.
+         */
+        post: operations["create_order_api_v1_production_orders_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/roles": {
+    "/api/v1/production-orders/{order_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1318,48 +1584,41 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List roles
-         * @description Return all roles with their permission codes, ordered by role code.
+         * Get a production order
+         * @description Get planned and completed quantities for an order.
          */
-        get: operations["list_roles_api_v1_roles_get"];
+        get: operations["get_order_api_v1_production_orders__order_id__get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
         /**
-         * Create a role
-         * @description Create a global role with the supplied permission codes from the permissions list.
+         * Record production progress
+         * @description Advance planned work to in progress before completing it. Completion requires the full
+         *     quantity. Cancellation closes the order and retains the completed quantity.
          */
-        post: operations["create_role_api_v1_roles_post"];
+        patch: operations["update_order_api_v1_production_orders__order_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/production-orders/{order_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List production stage history
+         * @description Attributed progress since V1.1; earlier history is not fabricated.
+         */
+        get: operations["list_history_api_v1_production_orders__order_id__history_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
-        trace?: never;
-    };
-    "/api/v1/roles/{role_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get a role
-         * @description Get a role by ID, including its permission codes.
-         */
-        get: operations["get_role_api_v1_roles__role_id__get"];
-        put?: never;
-        post?: never;
-        /**
-         * Delete a role
-         * @description Delete a role and remove the grants it provides to assigned users.
-         */
-        delete: operations["delete_role_api_v1_roles__role_id__delete"];
-        options?: never;
-        head?: never;
-        /**
-         * Update a role
-         * @description Update supplied role fields. Supplying permissions replaces the entire set.
-         */
-        patch: operations["update_role_api_v1_roles__role_id__patch"];
         trace?: never;
     };
     "/api/v1/sales-orders": {
@@ -1410,7 +1669,7 @@ export interface paths {
         patch: operations["update_order_api_v1_sales_orders__order_id__patch"];
         trace?: never;
     };
-    "/api/v1/teams": {
+    "/api/v1/warranty-inquiries": {
         parameters: {
             query?: never;
             header?: never;
@@ -1418,25 +1677,23 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List teams
-         * @description Return teams and their members, ordered by team name.
-         *
-         *     Filter by department or member user ID. Inactive teams are omitted by default.
+         * List warranty inquiries
+         * @description List inquiries newest first, with optional customer filtering and archived entries.
          */
-        get: operations["list_teams_api_v1_teams_get"];
+        get: operations["list_inquiries_api_v1_warranty_inquiries_get"];
         put?: never;
         /**
-         * Create a team
-         * @description Create an empty team in an existing department.
+         * Capture a warranty inquiry
+         * @description Capture a customer's question for staff follow-up. Eligibility is determined separately.
          */
-        post: operations["create_team_api_v1_teams_post"];
+        post: operations["create_inquiry_api_v1_warranty_inquiries_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/teams/{team_id}": {
+    "/api/v1/warranty-inquiries/{inquiry_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1444,162 +1701,20 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get a team
-         * @description Get a team by ID, including its members and their lead flags.
+         * Get a warranty inquiry
+         * @description Get the captured question and its related customer and category IDs.
          */
-        get: operations["get_team_api_v1_teams__team_id__get"];
-        put?: never;
-        post?: never;
-        /**
-         * Delete a team
-         * @description Delete the team and its memberships.
-         */
-        delete: operations["delete_team_api_v1_teams__team_id__delete"];
-        options?: never;
-        head?: never;
-        /**
-         * Update a team
-         * @description Update supplied team fields, including moving the team to a different department.
-         */
-        patch: operations["update_team_api_v1_teams__team_id__patch"];
-        trace?: never;
-    };
-    "/api/v1/teams/{team_id}/members/{user_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Set team membership
-         * @description Add a user to the team, or update their lead flag.
-         */
-        put: operations["set_team_member_api_v1_teams__team_id__members__user_id__put"];
-        post?: never;
-        /**
-         * Remove a team member
-         * @description Remove a user's membership and return the updated team.
-         */
-        delete: operations["remove_team_member_api_v1_teams__team_id__members__user_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/users": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List users
-         * @description List users ordered by username. Both active and inactive users are included by default.
-         *
-         *     Optional filters select active status, primary department, or assigned role.
-         */
-        get: operations["list_users_api_v1_users_get"];
-        put?: never;
-        /**
-         * Create a user
-         * @description Create an internal staff account. A password change is required by default.
-         *
-         *     The password must differ from the username, ignoring case.
-         */
-        post: operations["create_user_api_v1_users_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/users/{user_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get a user
-         * @description Get a user by ID, including their assigned roles.
-         */
-        get: operations["get_user_api_v1_users__user_id__get"];
+        get: operations["get_inquiry_api_v1_warranty_inquiries__inquiry_id__get"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
         /**
-         * Update a user
-         * @description Update supplied account fields. Deactivation revokes all of the user's sessions.
+         * Update a warranty inquiry
+         * @description Update the question or archive it to retain its history.
          */
-        patch: operations["update_user_api_v1_users__user_id__patch"];
-        trace?: never;
-    };
-    "/api/v1/users/{user_id}/reset-password": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Reset a user's password
-         * @description Set a user's password, revoke all their sessions, and clear failed attempts and lockout.
-         *
-         *     A password change is required at next sign-in by default.
-         */
-        post: operations["reset_password_api_v1_users__user_id__reset_password_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/users/{user_id}/roles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Replace a user's roles
-         * @description Replace the user's roles with the supplied set. An empty list removes all roles.
-         */
-        put: operations["set_user_roles_api_v1_users__user_id__roles_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/users/{user_id}/unlock": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Unlock a user
-         * @description Clear the account lockout and failed login count.
-         */
-        post: operations["unlock_user_api_v1_users__user_id__unlock_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
+        patch: operations["update_inquiry_api_v1_warranty_inquiries__inquiry_id__patch"];
         trace?: never;
     };
     "/api/v1/warranty-claims": {
@@ -1653,6 +1768,26 @@ export interface paths {
         patch: operations["advance_claim_api_v1_warranty_claims__claim_id__patch"];
         trace?: never;
     };
+    "/api/v1/warranty-claims/{claim_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Archive or restore a warranty claim
+         * @description Archive final decisions without changing their outcome, actor, reason or references.
+         */
+        patch: operations["archive_claim_api_v1_warranty_claims__claim_id__archive_patch"];
+        trace?: never;
+    };
     "/api/v1/warranty-coverages": {
         parameters: {
             query?: never;
@@ -1704,7 +1839,7 @@ export interface paths {
         patch: operations["archive_coverage_api_v1_warranty_coverages__coverage_id__patch"];
         trace?: never;
     };
-    "/api/v1/warranty-inquiries": {
+    "/api/v1/invoice-templates": {
         parameters: {
             query?: never;
             header?: never;
@@ -1712,23 +1847,23 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List warranty inquiries
-         * @description List inquiries newest first, with optional customer filtering and archived entries.
+         * List invoice layout templates
+         * @description List reusable layout heads. Archived templates keep all prior version references.
          */
-        get: operations["list_inquiries_api_v1_warranty_inquiries_get"];
+        get: operations["list_templates_api_v1_invoice_templates_get"];
         put?: never;
         /**
-         * Capture a warranty inquiry
-         * @description Capture a customer's question for staff follow-up. Eligibility is determined separately.
+         * Create an invoice layout template
+         * @description Save plain text layout components. Financial blocks are mandatory and data-bound.
          */
-        post: operations["create_inquiry_api_v1_warranty_inquiries_post"];
+        post: operations["create_template_api_v1_invoice_templates_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/warranty-inquiries/{inquiry_id}": {
+    "/api/v1/invoice-templates/{template_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1736,23 +1871,23 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get a warranty inquiry
-         * @description Get the captured question and its related customer and category IDs.
+         * Get an invoice layout template
+         * @description Get current template and immutable version ID, including archived templates.
          */
-        get: operations["get_inquiry_api_v1_warranty_inquiries__inquiry_id__get"];
+        get: operations["get_template_api_v1_invoice_templates__template_id__get"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
         /**
-         * Update a warranty inquiry
-         * @description Update the question or archive it to retain its history.
+         * Version or archive an invoice layout
+         * @description Compare expected_version under a lock, append a version, and retain every previous layout.
          */
-        patch: operations["update_inquiry_api_v1_warranty_inquiries__inquiry_id__patch"];
+        patch: operations["update_template_api_v1_invoice_templates__template_id__patch"];
         trace?: never;
     };
-    "/health": {
+    "/api/v1/finance/records/{record_id}/presentation": {
         parameters: {
             query?: never;
             header?: never;
@@ -1760,10 +1895,213 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Check liveness
-         * @description Check that the API process is running without querying the database.
+         * Get saved invoice presentation
+         * @description Read presentation text without altering financial data; null means use a default layout.
          */
-        get: operations["health_health_get"];
+        get: operations["get_presentation_api_v1_finance_records__record_id__presentation_get"];
+        /**
+         * Save invoice presentation
+         * @description Save layout/plain text only. Authoritative financial values always come from Finance.
+         *
+         *     This API never updates the invoice, amounts, customer, lines, status or ledger.
+         *     Presentation is editable even for opened documents and does not change their financial record.
+         */
+        put: operations["save_presentation_api_v1_finance_records__record_id__presentation_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/repair-orders/{order_id}/assignees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List assigned workshop staff
+         * @description List staff assigned to this production or repair order, including inactive history.
+         */
+        get: operations["assignees_api_v1_repair_orders__order_id__assignees_get"];
+        /**
+         * Assign workshop staff
+         * @description Replace assigned staff on open work. Existing inactive assignments may be retained.
+         */
+        put: operations["assign_api_v1_repair_orders__order_id__assignees_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/repair-orders/{order_id}/worklog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List workshop notes and work entries
+         * @description Chronological append-only material/labor/notes; this never exposes internal money.
+         */
+        get: operations["entries_api_v1_repair_orders__order_id__worklog_get"];
+        put?: never;
+        /**
+         * Append workshop work entry
+         * @description Record operational consumption or labor. Inventory posting is a separate explicit action.
+         *
+         *     Preserve request_id and body on uncertain retry. Historical entries cannot be edited.
+         */
+        post: operations["append_api_v1_repair_orders__order_id__worklog_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/repair-orders/{order_id}/costs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List internal workshop costs
+         * @description Explicit cost grant covers internal repair/production costs, separately from charges.
+         */
+        get: operations["costs_api_v1_repair_orders__order_id__costs_get"];
+        put?: never;
+        /**
+         * Append an internal cost or adjustment
+         * @description Append exact currency cost. Negative entries are reasoned adjustments; no ledger writes.
+         *
+         *     Cost capture may follow order completion. Replays return the original attributed entry.
+         */
+        post: operations["cost_api_v1_repair_orders__order_id__costs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production-orders/{order_id}/assignees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List assigned workshop staff
+         * @description List staff assigned to this production or repair order, including inactive history.
+         */
+        get: operations["assignees_api_v1_production_orders__order_id__assignees_get"];
+        /**
+         * Assign workshop staff
+         * @description Replace assigned staff on open work. Existing inactive assignments may be retained.
+         */
+        put: operations["assign_api_v1_production_orders__order_id__assignees_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production-orders/{order_id}/worklog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List workshop notes and work entries
+         * @description Chronological append-only material/labor/notes; this never exposes internal money.
+         */
+        get: operations["entries_api_v1_production_orders__order_id__worklog_get"];
+        put?: never;
+        /**
+         * Append workshop work entry
+         * @description Record operational consumption or labor. Inventory posting is a separate explicit action.
+         *
+         *     Preserve request_id and body on uncertain retry. Historical entries cannot be edited.
+         */
+        post: operations["append_api_v1_production_orders__order_id__worklog_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production-orders/{order_id}/costs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List internal workshop costs
+         * @description Explicit cost grant covers internal repair/production costs, separately from charges.
+         */
+        get: operations["costs_api_v1_production_orders__order_id__costs_get"];
+        put?: never;
+        /**
+         * Append an internal cost or adjustment
+         * @description Append exact currency cost. Negative entries are reasoned adjustments; no ledger writes.
+         *
+         *     Cost capture may follow order completion. Replays return the original attributed entry.
+         */
+        post: operations["cost_api_v1_production_orders__order_id__costs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List my tasks
+         * @description List tasks you created or are assigned; manager overview is a separate endpoint.
+         */
+        get: operations["list_tasks_api_v1_tasks_get"];
+        put?: never;
+        /**
+         * Create an internal task
+         * @description Create a personal task. Assigning other staff requires tasks.oversee as well.
+         */
+        post: operations["create_task_api_v1_tasks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tasks/oversight": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Oversee all workshop tasks
+         * @description Manager queue across all staff, optionally filtered by assignee and status.
+         */
+        get: operations["oversight_api_v1_tasks_oversight_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1772,7 +2110,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/health/db": {
+    "/api/v1/tasks/{task_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1780,10 +2118,62 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Check database readiness
-         * @description Check database connectivity by running a read-only query.
+         * Get a task
+         * @description Get a visible task; unrelated tasks return 404.
          */
-        get: operations["health_db_health_db_get"];
+        get: operations["get_task_api_v1_tasks__task_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update an internal task
+         * @description Assignees can update status. Creators can edit personal tasks; managers may reassign.
+         *
+         *     Completed/cancelled tasks retain notes and can only be archived or restored.
+         */
+        patch: operations["update_task_api_v1_tasks__task_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/tasks/{task_id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List task notes
+         * @description Read attributed append-only notes in chronological order.
+         */
+        get: operations["list_notes_api_v1_tasks__task_id__notes_get"];
+        put?: never;
+        /**
+         * Append a task note
+         * @description Append a note without rewriting prior discussion; restore archived tasks first.
+         */
+        post: operations["add_note_api_v1_tasks__task_id__notes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/workload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get operational order counts
+         * @description Count repair, purchase, production and sales orders by status in one database snapshot.
+         *
+         *     Statuses with no orders are omitted. Counts include closed orders.
+         */
+        get: operations["workload_api_v1_reports_workload_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1796,47 +2186,52 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AssignStaff */
+        AssignStaff: {
+            /** Assignee Ids */
+            assignee_ids: string[];
+        };
         /** AuditEventRead */
         AuditEventRead: {
-            /** Action */
-            action: string;
-            /** Actor Id */
-            actor_id: string | null;
-            /** Details */
-            details?: {
-                [key: string]: unknown;
-            };
-            /** Entity Id */
-            entity_id: string | null;
-            /** Entity Type */
-            entity_type: string | null;
             /**
              * Id
              * Format: uuid
              */
             id: string;
-            /** Ip Address */
-            ip_address: string | null;
             /**
              * Occurred At
              * Format: date-time
              */
             occurred_at: string;
+            /** Actor Id */
+            actor_id: string | null;
+            /** Action */
+            action: string;
+            /** Entity Type */
+            entity_type: string | null;
+            /** Entity Id */
+            entity_id: string | null;
+            /** Ip Address */
+            ip_address: string | null;
+            /** Details */
+            details?: {
+                [key: string]: unknown;
+            };
         };
         /** CashRecordCreate */
         CashRecordCreate: {
-            /** Amount */
-            amount: number | string;
             currency: components["schemas"]["Currency"];
             /** Description */
             description: string;
+            /** Reference */
+            reference?: string | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             kind: "expense" | "income";
-            /** Reference */
-            reference?: string | null;
+            /** Amount */
+            amount: number | string;
         };
         /** ChangePasswordRequest */
         ChangePasswordRequest: {
@@ -1847,81 +2242,83 @@ export interface components {
         };
         /** ClaimAdvance */
         ClaimAdvance: {
-            /** Decision Reason */
-            decision_reason?: string | null;
             /**
              * Status
              * @enum {string}
              */
             status: "in_review" | "approved" | "rejected";
+            /** Decision Reason */
+            decision_reason?: string | null;
         };
         /** ClaimCreate */
         ClaimCreate: {
             /**
-             * Category Id
-             * Format: uuid
-             */
-            category_id: string;
-            /** Coverage Id */
-            coverage_id?: string | null;
-            /**
              * Customer Id
              * Format: uuid
              */
             customer_id: string;
-            /** Details */
-            details?: string | null;
-            /** Inquiry Id */
-            inquiry_id?: string | null;
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
             /** Summary */
             summary: string;
+            /** Details */
+            details?: string | null;
+            /** Coverage Id */
+            coverage_id?: string | null;
+            /** Inquiry Id */
+            inquiry_id?: string | null;
         };
         /** ClaimRead */
         ClaimRead: {
-            /**
-             * Category Id
-             * Format: uuid
-             */
-            category_id: string;
+            /** Is Archived */
+            is_archived: boolean;
             /** Coverage Id */
             coverage_id: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Customer Id
-             * Format: uuid
-             */
-            customer_id: string;
-            /** Decided At */
-            decided_at: string | null;
-            /** Decided By Id */
-            decided_by_id: string | null;
-            /** Decision Reason */
-            decision_reason: string | null;
-            /** Details */
-            details: string | null;
             /**
              * Id
              * Format: uuid
              */
             id: string;
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
             /** Inquiry Id */
             inquiry_id: string | null;
-            /** Reviewed At */
-            reviewed_at: string | null;
-            /** Reviewed By Id */
-            reviewed_by_id: string | null;
+            /** Summary */
+            summary: string;
+            /** Details */
+            details: string | null;
             status: components["schemas"]["ClaimStatus"];
             /**
              * Submitted By Id
              * Format: uuid
              */
             submitted_by_id: string;
-            /** Summary */
-            summary: string;
+            /** Reviewed By Id */
+            reviewed_by_id: string | null;
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /** Decided By Id */
+            decided_by_id: string | null;
+            /** Decided At */
+            decided_at: string | null;
+            /** Decision Reason */
+            decision_reason: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
             /**
              * Updated At
              * Format: date-time
@@ -1935,12 +2332,53 @@ export interface components {
         ClaimStatus: "submitted" | "in_review" | "approved" | "rejected";
         /** ConversionRead */
         ConversionRead: {
-            /** Converted Amount */
-            converted_amount: string;
-            /** Source Amount */
-            source_amount: string;
             source_currency: components["schemas"]["Currency"];
             target_currency: components["schemas"]["Currency"];
+            /** Source Amount */
+            source_amount: string;
+            /** Converted Amount */
+            converted_amount: string;
+        };
+        /** CostCreate */
+        CostCreate: {
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /** Description */
+            description: string;
+            /** Amount */
+            amount: number | string;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "IRR" | "IRT" | "USD";
+        };
+        /** CostRead */
+        CostRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Description */
+            description: string;
+            /** Amount */
+            amount: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Actor Id
+             * Format: uuid
+             */
+            actor_id: string;
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
         };
         /** CoverageArchive */
         CoverageArchive: {
@@ -1950,19 +2388,19 @@ export interface components {
         /** CoverageCreate */
         CoverageCreate: {
             /**
-             * Category Id
-             * Format: uuid
-             */
-            category_id: string;
-            /** Coverage */
-            coverage: string;
-            /**
              * Customer Id
              * Format: uuid
              */
             customer_id: string;
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
             /** Item Reference */
             item_reference: string;
+            /** Coverage */
+            coverage: string;
             /**
              * Valid From
              * Format: date-time
@@ -1977,41 +2415,24 @@ export interface components {
         /** CoverageRead */
         CoverageRead: {
             /**
-             * Category Id
+             * Id
              * Format: uuid
              */
-            category_id: string;
-            /**
-             * Configured By Id
-             * Format: uuid
-             */
-            configured_by_id: string;
-            /** Coverage */
-            coverage: string;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
+            id: string;
             /**
              * Customer Id
              * Format: uuid
              */
             customer_id: string;
             /**
-             * Id
+             * Category Id
              * Format: uuid
              */
-            id: string;
-            /** Is Archived */
-            is_archived: boolean;
+            category_id: string;
             /** Item Reference */
             item_reference: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
+            /** Coverage */
+            coverage: string;
             /**
              * Valid From
              * Format: date-time
@@ -2022,6 +2443,23 @@ export interface components {
              * Format: date-time
              */
             valid_until: string;
+            /**
+             * Configured By Id
+             * Format: uuid
+             */
+            configured_by_id: string;
+            /** Is Archived */
+            is_archived: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /**
          * Currency
@@ -2030,37 +2468,37 @@ export interface components {
         Currency: "IRR" | "IRT" | "USD";
         /** CustomerCreate */
         CustomerCreate: {
-            /** Contact Channel Id */
-            contact_channel_id?: string | null;
             /** Display Name */
             display_name: string;
-            /** Email */
-            email?: string | null;
             /** Phone */
             phone?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Contact Channel Id */
+            contact_channel_id?: string | null;
         };
         /** CustomerRead */
         CustomerRead: {
-            /** Contact Channel Id */
-            contact_channel_id: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Display Name */
-            display_name: string;
-            /** Email */
-            email: string | null;
             /**
              * Id
              * Format: uuid
              */
             id: string;
-            /** Is Active */
-            is_active: boolean;
+            /** Display Name */
+            display_name: string;
             /** Phone */
             phone: string | null;
+            /** Email */
+            email: string | null;
+            /** Contact Channel Id */
+            contact_channel_id: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
             /**
              * Updated At
              * Format: date-time
@@ -2069,50 +2507,50 @@ export interface components {
         };
         /** CustomerUpdate */
         CustomerUpdate: {
-            /** Contact Channel Id */
-            contact_channel_id?: string | null;
             /** Display Name */
             display_name?: string | null;
-            /** Email */
-            email?: string | null;
-            /** Is Active */
-            is_active?: boolean | null;
             /** Phone */
             phone?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Contact Channel Id */
+            contact_channel_id?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
         };
         /** DepartmentCreate */
         DepartmentCreate: {
             /** Code */
             code: string;
-            /** Description */
-            description?: string | null;
             /** Name */
             name: string;
+            /** Description */
+            description?: string | null;
             /** Parent Id */
             parent_id?: string | null;
         };
         /** DepartmentRead */
         DepartmentRead: {
-            /** Code */
-            code: string;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Description */
-            description: string | null;
             /**
              * Id
              * Format: uuid
              */
             id: string;
-            /** Is Active */
-            is_active: boolean;
+            /** Code */
+            code: string;
             /** Name */
             name: string;
+            /** Description */
+            description: string | null;
             /** Parent Id */
             parent_id: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
             /**
              * Updated At
              * Format: date-time
@@ -2121,14 +2559,14 @@ export interface components {
         };
         /** DepartmentUpdate */
         DepartmentUpdate: {
-            /** Description */
-            description?: string | null;
-            /** Is Active */
-            is_active?: boolean | null;
             /** Name */
             name?: string | null;
+            /** Description */
+            description?: string | null;
             /** Parent Id */
             parent_id?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
         };
         /** DetailError */
         DetailError: {
@@ -2137,41 +2575,49 @@ export interface components {
         };
         /** DraftUpdate */
         DraftUpdate: {
-            /** Amount */
-            amount?: number | string | null;
             /** Description */
             description?: string | null;
-            /** Lines */
-            lines?: components["schemas"]["LineWrite"][] | null;
             /** Reference */
             reference?: string | null;
+            /** Amount */
+            amount?: number | string | null;
+            /** Lines */
+            lines?: components["schemas"]["LineWrite"][] | null;
         };
         /** EntryCreate */
         EntryCreate: {
-            /** Notes */
-            notes?: string | null;
-            /** Performed At */
-            performed_at?: string | null;
             /**
              * Task Id
              * Format: uuid
              */
             task_id: string;
+            /** Performed At */
+            performed_at?: string | null;
+            /** Notes */
+            notes?: string | null;
         };
         /** EntryRead */
         EntryRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
             /**
              * Equipment Id
              * Format: uuid
              */
             equipment_id: string;
             /**
-             * Id
+             * Task Id
              * Format: uuid
              */
-            id: string;
-            /** Notes */
-            notes: string | null;
+            task_id: string;
+            /**
+             * Recorded By Id
+             * Format: uuid
+             */
+            recorded_by_id: string;
             /**
              * Performed At
              * Format: date-time
@@ -2182,52 +2628,44 @@ export interface components {
              * Format: date-time
              */
             recorded_at: string;
-            /**
-             * Recorded By Id
-             * Format: uuid
-             */
-            recorded_by_id: string;
-            /**
-             * Task Id
-             * Format: uuid
-             */
-            task_id: string;
+            /** Notes */
+            notes: string | null;
         };
         /** EquipmentCreate */
         EquipmentCreate: {
             /** Code */
             code: string;
+            /** Name */
+            name: string;
             /**
              * Equipment Type Id
              * Format: uuid
              */
             equipment_type_id: string;
-            /** Name */
-            name: string;
         };
         /** EquipmentRead */
         EquipmentRead: {
-            /** Code */
-            code: string;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Equipment Type Id
-             * Format: uuid
-             */
-            equipment_type_id: string;
             /**
              * Id
              * Format: uuid
              */
             id: string;
-            /** Is Active */
-            is_active: boolean;
+            /** Code */
+            code: string;
             /** Name */
             name: string;
+            /**
+             * Equipment Type Id
+             * Format: uuid
+             */
+            equipment_type_id: string;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
             /**
              * Updated At
              * Format: date-time
@@ -2236,10 +2674,10 @@ export interface components {
         };
         /** EquipmentUpdate */
         EquipmentUpdate: {
-            /** Is Active */
-            is_active?: boolean | null;
             /** Name */
             name?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -2249,48 +2687,48 @@ export interface components {
         /** InquiryCreate */
         InquiryCreate: {
             /**
-             * Category Id
-             * Format: uuid
-             */
-            category_id: string;
-            /**
              * Customer Id
              * Format: uuid
              */
             customer_id: string;
-            /** Details */
-            details?: string | null;
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
             /** Summary */
             summary: string;
+            /** Details */
+            details?: string | null;
         };
         /** InquiryRead */
         InquiryRead: {
-            /**
-             * Category Id
-             * Format: uuid
-             */
-            category_id: string;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Customer Id
-             * Format: uuid
-             */
-            customer_id: string;
-            /** Details */
-            details: string | null;
             /**
              * Id
              * Format: uuid
              */
             id: string;
-            /** Is Archived */
-            is_archived: boolean;
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
             /** Summary */
             summary: string;
+            /** Details */
+            details: string | null;
+            /** Is Archived */
+            is_archived: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
             /**
              * Updated At
              * Format: date-time
@@ -2299,73 +2737,90 @@ export interface components {
         };
         /** InquiryUpdate */
         InquiryUpdate: {
+            /** Summary */
+            summary?: string | null;
             /** Details */
             details?: string | null;
             /** Is Archived */
             is_archived?: boolean | null;
-            /** Summary */
-            summary?: string | null;
         };
         /** InvoiceCreate */
         InvoiceCreate: {
             currency: components["schemas"]["Currency"];
-            /**
-             * Customer Id
-             * Format: uuid
-             */
-            customer_id: string;
             /** Description */
             description: string;
+            /** Reference */
+            reference?: string | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             kind: "invoice";
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
             /** Lines */
             lines: components["schemas"]["LineWrite"][];
-            /** Reference */
-            reference?: string | null;
+        };
+        /** LayoutBlock */
+        LayoutBlock: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "heading" | "text" | "custom_field" | "divider" | "customer" | "lines" | "totals";
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+            /**
+             * Text
+             * @default
+             */
+            text: string;
         };
         /** LineWrite */
         LineWrite: {
-            /** Amount */
-            amount: number | string;
             /** Description */
             description: string;
+            /** Amount */
+            amount: number | string;
         };
         /** LoginRequest */
         LoginRequest: {
-            /** Password */
-            password: string;
             /** Username */
             username: string;
+            /** Password */
+            password: string;
         };
         /** LoginResponse */
         LoginResponse: {
             /** Access Token */
             access_token: string;
             /**
-             * Expires At
-             * Format: date-time
-             */
-            expires_at: string;
-            /**
              * Token Type
              * @default bearer
              */
             token_type: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
             user: components["schemas"]["MeRead"];
         };
         /** MaintenanceTaskCreate */
         MaintenanceTaskCreate: {
             /** Code */
             code: string;
-            /**
-             * Equipment Type Id
-             * Format: uuid
-             * @description Existing equipment type. It must match the parent's type and is immutable.
-             */
-            equipment_type_id: string;
             /** Name */
             name: string;
             /**
@@ -2383,28 +2838,22 @@ export interface components {
              * @default 0
              */
             sort_order: number;
-        };
-        /** MaintenanceTaskRead */
-        MaintenanceTaskRead: {
-            /** Code */
-            code: string;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
             /**
              * Equipment Type Id
              * Format: uuid
+             * @description Existing equipment type. It must match the parent's type and is immutable.
              */
             equipment_type_id: string;
+        };
+        /** MaintenanceTaskRead */
+        MaintenanceTaskRead: {
             /**
              * Id
              * Format: uuid
              */
             id: string;
-            /** Is Active */
-            is_active: boolean;
+            /** Code */
+            code: string;
             /** Name */
             name: string;
             /** Name Fa */
@@ -2413,75 +2862,83 @@ export interface components {
             parent_id: string | null;
             /** Sort Order */
             sort_order: number;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-        };
-        /** MeRead */
-        MeRead: {
+            /** Is Active */
+            is_active: boolean;
             /**
              * Created At
              * Format: date-time
              */
             created_at: string;
-            /** Department Id */
-            department_id: string | null;
-            /** Email */
-            email: string | null;
-            /** Full Name */
-            full_name: string;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Is Active */
-            is_active: boolean;
-            /** Is Superuser */
-            is_superuser: boolean;
-            /** Job Title */
-            job_title: string | null;
-            /** Last Login At */
-            last_login_at: string | null;
-            /** Locked Until */
-            locked_until: string | null;
-            /** Must Change Password */
-            must_change_password: boolean;
-            /** Permissions */
-            permissions: string[];
-            /** Phone */
-            phone: string | null;
-            /** Roles */
-            roles: components["schemas"]["RoleSummary"][];
             /**
              * Updated At
              * Format: date-time
              */
             updated_at: string;
+            /**
+             * Equipment Type Id
+             * Format: uuid
+             */
+            equipment_type_id: string;
+        };
+        /** MeRead */
+        MeRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
             /** Username */
             username: string;
+            /** Email */
+            email: string | null;
+            /** Full Name */
+            full_name: string;
+            /** Job Title */
+            job_title: string | null;
+            /** Phone */
+            phone: string | null;
+            /** Department Id */
+            department_id: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /** Is Superuser */
+            is_superuser: boolean;
+            /** Must Change Password */
+            must_change_password: boolean;
+            /** Locked Until */
+            locked_until: string | null;
+            /** Last Login At */
+            last_login_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Roles */
+            roles: components["schemas"]["RoleSummary"][];
+            /** Permissions */
+            permissions: string[];
         };
         /** MovementCreate */
         MovementCreate: {
-            /** Delta */
-            delta: number | string;
-            /** Reason */
-            reason: string;
             /**
              * Request Id
              * Format: uuid
              * @description Replay key scoped to the stock item.
              */
             request_id: string;
+            /** Delta */
+            delta: number | string;
+            /** Reason */
+            reason: string;
         };
         /** MovementRead */
         MovementRead: {
-            /** Balance After */
-            balance_after: string;
-            /** Delta */
-            delta: string;
             /**
              * Id
              * Format: uuid
@@ -2492,23 +2949,27 @@ export interface components {
              * Format: uuid
              */
             item_id: string;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /** Delta */
+            delta: string;
+            /** Balance After */
+            balance_after: string;
             /** Reason */
             reason: string;
-            /**
-             * Recorded At
-             * Format: date-time
-             */
-            recorded_at: string;
             /**
              * Recorded By Id
              * Format: uuid
              */
             recorded_by_id: string;
             /**
-             * Request Id
-             * Format: uuid
+             * Recorded At
+             * Format: date-time
              */
-            request_id: string;
+            recorded_at: string;
         };
         /** OrderCreate */
         OrderCreate: {
@@ -2520,11 +2981,6 @@ export interface components {
         /** OrderRead */
         OrderRead: {
             /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
              * Id
              * Format: uuid
              */
@@ -2534,11 +2990,16 @@ export interface components {
              * Format: uuid
              */
             request_id: string;
-            status: components["schemas"]["PurchaseStatus"];
             /** Supplier Name */
             supplier_name: string;
             /** Supplier Reference */
             supplier_reference: string | null;
+            status: components["schemas"]["PurchaseStatus"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
             /**
              * Updated At
              * Format: date-time
@@ -2557,6 +3018,11 @@ export interface components {
              */
             items: components["schemas"]["AuditEventRead"][];
             /**
+             * Total
+             * @description Number of rows matching the filters before pagination.
+             */
+            total: number;
+            /**
              * Limit
              * @description Requested maximum page size, including the default.
              */
@@ -2566,11 +3032,6 @@ export interface components {
              * @description Requested number of matching rows to skip.
              */
             offset: number;
-            /**
-             * Total
-             * @description Number of rows matching the filters before pagination.
-             */
-            total: number;
         };
         /** Page[ClaimRead] */
         Page_ClaimRead_: {
@@ -2580,6 +3041,11 @@ export interface components {
              */
             items: components["schemas"]["ClaimRead"][];
             /**
+             * Total
+             * @description Number of rows matching the filters before pagination.
+             */
+            total: number;
+            /**
              * Limit
              * @description Requested maximum page size, including the default.
              */
@@ -2589,11 +3055,6 @@ export interface components {
              * @description Requested number of matching rows to skip.
              */
             offset: number;
-            /**
-             * Total
-             * @description Number of rows matching the filters before pagination.
-             */
-            total: number;
         };
         /** Page[CoverageRead] */
         Page_CoverageRead_: {
@@ -2603,6 +3064,11 @@ export interface components {
              */
             items: components["schemas"]["CoverageRead"][];
             /**
+             * Total
+             * @description Number of rows matching the filters before pagination.
+             */
+            total: number;
+            /**
              * Limit
              * @description Requested maximum page size, including the default.
              */
@@ -2612,11 +3078,6 @@ export interface components {
              * @description Requested number of matching rows to skip.
              */
             offset: number;
-            /**
-             * Total
-             * @description Number of rows matching the filters before pagination.
-             */
-            total: number;
         };
         /** Page[CustomerRead] */
         Page_CustomerRead_: {
@@ -2626,6 +3087,11 @@ export interface components {
              */
             items: components["schemas"]["CustomerRead"][];
             /**
+             * Total
+             * @description Number of rows matching the filters before pagination.
+             */
+            total: number;
+            /**
              * Limit
              * @description Requested maximum page size, including the default.
              */
@@ -2635,11 +3101,6 @@ export interface components {
              * @description Requested number of matching rows to skip.
              */
             offset: number;
-            /**
-             * Total
-             * @description Number of rows matching the filters before pagination.
-             */
-            total: number;
         };
         /** Page[EntryRead] */
         Page_EntryRead_: {
@@ -2649,6 +3110,11 @@ export interface components {
              */
             items: components["schemas"]["EntryRead"][];
             /**
+             * Total
+             * @description Number of rows matching the filters before pagination.
+             */
+            total: number;
+            /**
              * Limit
              * @description Requested maximum page size, including the default.
              */
@@ -2658,11 +3124,6 @@ export interface components {
              * @description Requested number of matching rows to skip.
              */
             offset: number;
-            /**
-             * Total
-             * @description Number of rows matching the filters before pagination.
-             */
-            total: number;
         };
         /** Page[EquipmentRead] */
         Page_EquipmentRead_: {
@@ -2672,6 +3133,11 @@ export interface components {
              */
             items: components["schemas"]["EquipmentRead"][];
             /**
+             * Total
+             * @description Number of rows matching the filters before pagination.
+             */
+            total: number;
+            /**
              * Limit
              * @description Requested maximum page size, including the default.
              */
@@ -2681,11 +3147,6 @@ export interface components {
              * @description Requested number of matching rows to skip.
              */
             offset: number;
-            /**
-             * Total
-             * @description Number of rows matching the filters before pagination.
-             */
-            total: number;
         };
         /** Page[InquiryRead] */
         Page_InquiryRead_: {
@@ -2695,6 +3156,11 @@ export interface components {
              */
             items: components["schemas"]["InquiryRead"][];
             /**
+             * Total
+             * @description Number of rows matching the filters before pagination.
+             */
+            total: number;
+            /**
              * Limit
              * @description Requested maximum page size, including the default.
              */
@@ -2704,11 +3170,6 @@ export interface components {
              * @description Requested number of matching rows to skip.
              */
             offset: number;
-            /**
-             * Total
-             * @description Number of rows matching the filters before pagination.
-             */
-            total: number;
         };
         /** Page[MovementRead] */
         Page_MovementRead_: {
@@ -2718,6 +3179,11 @@ export interface components {
              */
             items: components["schemas"]["MovementRead"][];
             /**
+             * Total
+             * @description Number of rows matching the filters before pagination.
+             */
+            total: number;
+            /**
              * Limit
              * @description Requested maximum page size, including the default.
              */
@@ -2727,11 +3193,6 @@ export interface components {
              * @description Requested number of matching rows to skip.
              */
             offset: number;
-            /**
-             * Total
-             * @description Number of rows matching the filters before pagination.
-             */
-            total: number;
         };
         /** Page[OrderRead] */
         Page_OrderRead_: {
@@ -2741,6 +3202,11 @@ export interface components {
              */
             items: components["schemas"]["OrderRead"][];
             /**
+             * Total
+             * @description Number of rows matching the filters before pagination.
+             */
+            total: number;
+            /**
              * Limit
              * @description Requested maximum page size, including the default.
              */
@@ -2750,11 +3216,6 @@ export interface components {
              * @description Requested number of matching rows to skip.
              */
             offset: number;
-            /**
-             * Total
-             * @description Number of rows matching the filters before pagination.
-             */
-            total: number;
         };
         /** Page[PaymentRead] */
         Page_PaymentRead_: {
@@ -2764,6 +3225,11 @@ export interface components {
              */
             items: components["schemas"]["PaymentRead"][];
             /**
+             * Total
+             * @description Number of rows matching the filters before pagination.
+             */
+            total: number;
+            /**
              * Limit
              * @description Requested maximum page size, including the default.
              */
@@ -2773,11 +3239,6 @@ export interface components {
              * @description Requested number of matching rows to skip.
              */
             offset: number;
-            /**
-             * Total
-             * @description Number of rows matching the filters before pagination.
-             */
-            total: number;
         };
         /** Page[ProductionRead] */
         Page_ProductionRead_: {
@@ -2787,6 +3248,11 @@ export interface components {
              */
             items: components["schemas"]["ProductionRead"][];
             /**
+             * Total
+             * @description Number of rows matching the filters before pagination.
+             */
+            total: number;
+            /**
              * Limit
              * @description Requested maximum page size, including the default.
              */
@@ -2796,11 +3262,29 @@ export interface components {
              * @description Requested number of matching rows to skip.
              */
             offset: number;
+        };
+        /** Page[ProductionStageRead] */
+        Page_ProductionStageRead_: {
+            /**
+             * Items
+             * @description Items on this page. May be empty.
+             */
+            items: components["schemas"]["ProductionStageRead"][];
             /**
              * Total
              * @description Number of rows matching the filters before pagination.
              */
             total: number;
+            /**
+             * Limit
+             * @description Requested maximum page size, including the default.
+             */
+            limit: number;
+            /**
+             * Offset
+             * @description Requested number of matching rows to skip.
+             */
+            offset: number;
         };
         /** Page[RecordSummary] */
         Page_RecordSummary_: {
@@ -2810,6 +3294,11 @@ export interface components {
              */
             items: components["schemas"]["RecordSummary"][];
             /**
+             * Total
+             * @description Number of rows matching the filters before pagination.
+             */
+            total: number;
+            /**
              * Limit
              * @description Requested maximum page size, including the default.
              */
@@ -2819,11 +3308,6 @@ export interface components {
              * @description Requested number of matching rows to skip.
              */
             offset: number;
-            /**
-             * Total
-             * @description Number of rows matching the filters before pagination.
-             */
-            total: number;
         };
         /** Page[RepairRead] */
         Page_RepairRead_: {
@@ -2833,6 +3317,11 @@ export interface components {
              */
             items: components["schemas"]["RepairRead"][];
             /**
+             * Total
+             * @description Number of rows matching the filters before pagination.
+             */
+            total: number;
+            /**
              * Limit
              * @description Requested maximum page size, including the default.
              */
@@ -2842,11 +3331,6 @@ export interface components {
              * @description Requested number of matching rows to skip.
              */
             offset: number;
-            /**
-             * Total
-             * @description Number of rows matching the filters before pagination.
-             */
-            total: number;
         };
         /** Page[RepairStageRead] */
         Page_RepairStageRead_: {
@@ -2856,6 +3340,11 @@ export interface components {
              */
             items: components["schemas"]["RepairStageRead"][];
             /**
+             * Total
+             * @description Number of rows matching the filters before pagination.
+             */
+            total: number;
+            /**
              * Limit
              * @description Requested maximum page size, including the default.
              */
@@ -2865,11 +3354,6 @@ export interface components {
              * @description Requested number of matching rows to skip.
              */
             offset: number;
-            /**
-             * Total
-             * @description Number of rows matching the filters before pagination.
-             */
-            total: number;
         };
         /** Page[RequestRead] */
         Page_RequestRead_: {
@@ -2879,6 +3363,11 @@ export interface components {
              */
             items: components["schemas"]["RequestRead"][];
             /**
+             * Total
+             * @description Number of rows matching the filters before pagination.
+             */
+            total: number;
+            /**
              * Limit
              * @description Requested maximum page size, including the default.
              */
@@ -2888,11 +3377,6 @@ export interface components {
              * @description Requested number of matching rows to skip.
              */
             offset: number;
-            /**
-             * Total
-             * @description Number of rows matching the filters before pagination.
-             */
-            total: number;
         };
         /** Page[SaleRead] */
         Page_SaleRead_: {
@@ -2902,6 +3386,11 @@ export interface components {
              */
             items: components["schemas"]["SaleRead"][];
             /**
+             * Total
+             * @description Number of rows matching the filters before pagination.
+             */
+            total: number;
+            /**
              * Limit
              * @description Requested maximum page size, including the default.
              */
@@ -2911,11 +3400,6 @@ export interface components {
              * @description Requested number of matching rows to skip.
              */
             offset: number;
-            /**
-             * Total
-             * @description Number of rows matching the filters before pagination.
-             */
-            total: number;
         };
         /** Page[ScheduleRead] */
         Page_ScheduleRead_: {
@@ -2925,6 +3409,11 @@ export interface components {
              */
             items: components["schemas"]["ScheduleRead"][];
             /**
+             * Total
+             * @description Number of rows matching the filters before pagination.
+             */
+            total: number;
+            /**
              * Limit
              * @description Requested maximum page size, including the default.
              */
@@ -2934,11 +3423,6 @@ export interface components {
              * @description Requested number of matching rows to skip.
              */
             offset: number;
-            /**
-             * Total
-             * @description Number of rows matching the filters before pagination.
-             */
-            total: number;
         };
         /** Page[StockItemRead] */
         Page_StockItemRead_: {
@@ -2948,6 +3432,11 @@ export interface components {
              */
             items: components["schemas"]["StockItemRead"][];
             /**
+             * Total
+             * @description Number of rows matching the filters before pagination.
+             */
+            total: number;
+            /**
              * Limit
              * @description Requested maximum page size, including the default.
              */
@@ -2957,11 +3446,29 @@ export interface components {
              * @description Requested number of matching rows to skip.
              */
             offset: number;
+        };
+        /** Page[TaskRead] */
+        Page_TaskRead_: {
+            /**
+             * Items
+             * @description Items on this page. May be empty.
+             */
+            items: components["schemas"]["TaskRead"][];
             /**
              * Total
              * @description Number of rows matching the filters before pagination.
              */
             total: number;
+            /**
+             * Limit
+             * @description Requested maximum page size, including the default.
+             */
+            limit: number;
+            /**
+             * Offset
+             * @description Requested number of matching rows to skip.
+             */
+            offset: number;
         };
         /** Page[UserRead] */
         Page_UserRead_: {
@@ -2971,6 +3478,11 @@ export interface components {
              */
             items: components["schemas"]["UserRead"][];
             /**
+             * Total
+             * @description Number of rows matching the filters before pagination.
+             */
+            total: number;
+            /**
              * Limit
              * @description Requested maximum page size, including the default.
              */
@@ -2980,56 +3492,60 @@ export interface components {
              * @description Requested number of matching rows to skip.
              */
             offset: number;
-            /**
-             * Total
-             * @description Number of rows matching the filters before pagination.
-             */
-            total: number;
         };
         /** PasswordReset */
         PasswordReset: {
+            /** New Password */
+            new_password: string;
             /**
              * Must Change Password
              * @default true
              */
             must_change_password: boolean;
-            /** New Password */
-            new_password: string;
         };
         /** PaymentCreate */
         PaymentCreate: {
-            /** Amount */
-            amount: number | string;
-            currency: components["schemas"]["Currency"];
-            /** Effective At */
-            effective_at?: string | null;
-            /** Reference */
-            reference?: string | null;
             /**
              * Request Id
              * Format: uuid
              * @description Client-generated ID for retrying the same operation.
              */
             request_id: string;
+            /** Amount */
+            amount: number | string;
+            currency: components["schemas"]["Currency"];
+            /** Reference */
+            reference?: string | null;
+            /** Effective At */
+            effective_at?: string | null;
         };
         /** PaymentRead */
         PaymentRead: {
-            /** Amount */
-            amount: string;
-            /** Effective At */
-            effective_at: string | null;
             /**
              * Id
              * Format: uuid
              */
             id: string;
-            /** Reason */
-            reason: string | null;
             /**
              * Record Id
              * Format: uuid
              */
             record_id: string;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /** Amount */
+            amount: string;
+            /** Reverses Id */
+            reverses_id: string | null;
+            /** Reason */
+            reason: string | null;
+            /** Reference */
+            reference: string | null;
+            /** Effective At */
+            effective_at: string | null;
             /**
              * Recorded At
              * Format: date-time
@@ -3040,26 +3556,17 @@ export interface components {
              * Format: uuid
              */
             recorded_by_id: string;
-            /** Reference */
-            reference: string | null;
-            /**
-             * Request Id
-             * Format: uuid
-             */
-            request_id: string;
-            /** Reverses Id */
-            reverses_id: string | null;
         };
         /** PaymentReverse */
         PaymentReverse: {
-            /** Reason */
-            reason: string;
             /**
              * Request Id
              * Format: uuid
              * @description Client-generated ID for retrying the same operation.
              */
             request_id: string;
+            /** Reason */
+            reason: string;
         };
         /** PermissionRead */
         PermissionRead: {
@@ -3067,11 +3574,50 @@ export interface components {
             code: string;
             /** Description */
             description: string;
+            /** Title Fa */
+            title_fa: string;
+            /** Description Fa */
+            description_fa: string;
+            /** Module */
+            module: string;
+            /** Module Title Fa */
+            module_title_fa: string;
+        };
+        /** PresentationRead */
+        PresentationRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Record Id
+             * Format: uuid
+             */
+            record_id: string;
+            /** Revision */
+            revision: number;
+            /** Template Version Id */
+            template_version_id: string | null;
+            /** Layout */
+            layout: components["schemas"]["LayoutBlock"][];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** PresentationSave */
+        PresentationSave: {
+            /** Expected Revision */
+            expected_revision: number;
+            /** Template Version Id */
+            template_version_id?: string | null;
+            /** Layout */
+            layout: components["schemas"]["LayoutBlock"][];
         };
         /** ProductionCreate */
         ProductionCreate: {
-            /** Notes */
-            notes?: string | null;
             /**
              * Product Id
              * Format: uuid
@@ -3079,36 +3625,62 @@ export interface components {
             product_id: string;
             /** Quantity */
             quantity: number;
+            /** Notes */
+            notes?: string | null;
         };
         /** ProductionRead */
         ProductionRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Quantity */
+            quantity: number;
             /** Completed Quantity */
             completed_quantity: number;
+            status: components["schemas"]["ProductionStatus"];
+            /** Notes */
+            notes: string | null;
             /**
              * Created At
              * Format: date-time
              */
             created_at: string;
             /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Notes */
-            notes: string | null;
-            /**
-             * Product Id
-             * Format: uuid
-             */
-            product_id: string;
-            /** Quantity */
-            quantity: number;
-            status: components["schemas"]["ProductionStatus"];
-            /**
              * Updated At
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** ProductionStageRead */
+        ProductionStageRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Actor Id
+             * Format: uuid
+             */
+            actor_id: string;
+            /** Previous Status */
+            previous_status: string | null;
+            /** Status */
+            status: string;
+            /** Completed Quantity */
+            completed_quantity: number;
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
         };
         /**
          * ProductionStatus
@@ -3129,9 +3701,9 @@ export interface components {
         };
         /** ProgressUpdate */
         ProgressUpdate: {
+            status: components["schemas"]["ProductionStatus"];
             /** Completed Quantity */
             completed_quantity: number;
-            status: components["schemas"]["ProductionStatus"];
         };
         /**
          * PurchaseStatus
@@ -3145,44 +3717,44 @@ export interface components {
         RecordKind: "invoice" | "expense" | "income";
         /** RecordRead */
         RecordRead: {
-            /** Amount */
-            amount: string;
-            /** Balance */
-            balance: string;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Created By Id
-             * Format: uuid
-             */
-            created_by_id: string;
-            /** Currency */
-            currency: string;
-            /** Customer Id */
-            customer_id: string | null;
-            /** Description */
-            description: string;
             /**
              * Id
              * Format: uuid
              */
             id: string;
             kind: components["schemas"]["RecordKind"];
-            /** Lines */
-            lines: components["schemas"]["app__modules__finance__schemas__LineRead"][];
-            /** Paid Amount */
-            paid_amount: string;
+            status: components["schemas"]["RecordStatus"];
+            /** Customer Id */
+            customer_id: string | null;
+            /** Currency */
+            currency: string;
+            /** Description */
+            description: string;
             /** Reference */
             reference: string | null;
-            status: components["schemas"]["RecordStatus"];
+            /** Amount */
+            amount: string;
+            /** Paid Amount */
+            paid_amount: string;
+            /** Balance */
+            balance: string;
+            /**
+             * Created By Id
+             * Format: uuid
+             */
+            created_by_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
             /**
              * Updated At
              * Format: date-time
              */
             updated_at: string;
+            /** Lines */
+            lines: components["schemas"]["app__modules__finance__schemas__LineRead"][];
         };
         /**
          * RecordStatus
@@ -3191,37 +3763,37 @@ export interface components {
         RecordStatus: "draft" | "open" | "void";
         /** RecordSummary */
         RecordSummary: {
-            /** Amount */
-            amount: string;
-            /** Balance */
-            balance: string;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Created By Id
-             * Format: uuid
-             */
-            created_by_id: string;
-            /** Currency */
-            currency: string;
-            /** Customer Id */
-            customer_id: string | null;
-            /** Description */
-            description: string;
             /**
              * Id
              * Format: uuid
              */
             id: string;
             kind: components["schemas"]["RecordKind"];
-            /** Paid Amount */
-            paid_amount: string;
+            status: components["schemas"]["RecordStatus"];
+            /** Customer Id */
+            customer_id: string | null;
+            /** Currency */
+            currency: string;
+            /** Description */
+            description: string;
             /** Reference */
             reference: string | null;
-            status: components["schemas"]["RecordStatus"];
+            /** Amount */
+            amount: string;
+            /** Paid Amount */
+            paid_amount: string;
+            /** Balance */
+            balance: string;
+            /**
+             * Created By Id
+             * Format: uuid
+             */
+            created_by_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
             /**
              * Updated At
              * Format: date-time
@@ -3252,20 +3824,13 @@ export interface components {
         };
         /** ReferenceRead */
         ReferenceRead: {
-            /** Code */
-            code: string;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
             /**
              * Id
              * Format: uuid
              */
             id: string;
-            /** Is Active */
-            is_active: boolean;
+            /** Code */
+            code: string;
             /** Name */
             name: string;
             /** Name Fa */
@@ -3274,6 +3839,13 @@ export interface components {
             parent_id: string | null;
             /** Sort Order */
             sort_order: number;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
             /**
              * Updated At
              * Format: date-time
@@ -3285,8 +3857,6 @@ export interface components {
          * @description Update supplied fields. Use null to clear the Persian label or parent.
          */
         ReferenceUpdate: {
-            /** Is Active */
-            is_active?: boolean | null;
             /** Name */
             name?: string | null;
             /** Name Fa */
@@ -3295,6 +3865,8 @@ export interface components {
             parent_id?: string | null;
             /** Sort Order */
             sort_order?: number | null;
+            /** Is Active */
+            is_active?: boolean | null;
         };
         /** RepairCreate */
         RepairCreate: {
@@ -3303,13 +3875,13 @@ export interface components {
              * Format: uuid
              */
             customer_id: string;
-            /** Item Description */
-            item_description: string;
             /**
              * Item Type Id
              * Format: uuid
              */
             item_type_id: string;
+            /** Item Description */
+            item_description: string;
             /** Reported Issue */
             reported_issue: string;
             /** Service Ids */
@@ -3318,32 +3890,32 @@ export interface components {
         /** RepairRead */
         RepairRead: {
             /**
-             * Created At
-             * Format: date-time
+             * Id
+             * Format: uuid
              */
-            created_at: string;
+            id: string;
             /**
              * Customer Id
              * Format: uuid
              */
             customer_id: string;
             /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Item Description */
-            item_description: string;
-            /**
              * Item Type Id
              * Format: uuid
              */
             item_type_id: string;
+            /** Item Description */
+            item_description: string;
             /** Reported Issue */
             reported_issue: string;
             /** Service Ids */
             service_ids: string[];
             status: components["schemas"]["RepairStatus"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
             /**
              * Updated At
              * Format: date-time
@@ -3357,25 +3929,13 @@ export interface components {
         };
         /** RepairServiceRead */
         RepairServiceRead: {
-            /** Code */
-            code: string;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
             /**
              * Id
              * Format: uuid
              */
             id: string;
-            /** Is Active */
-            is_active: boolean;
-            /**
-             * Item Type Ids
-             * @description Repair item types the service applies to.
-             */
-            item_type_ids: string[];
+            /** Code */
+            code: string;
             /** Name */
             name: string;
             /** Name Fa */
@@ -3384,38 +3944,50 @@ export interface components {
             parent_id: string | null;
             /** Sort Order */
             sort_order: number;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
             /**
              * Updated At
              * Format: date-time
              */
             updated_at: string;
+            /**
+             * Item Type Ids
+             * @description Repair item types the service applies to.
+             */
+            item_type_ids: string[];
         };
         /** RepairStageRead */
         RepairStageRead: {
-            /**
-             * Actor Id
-             * Format: uuid
-             */
-            actor_id: string;
             /**
              * Id
              * Format: uuid
              */
             id: string;
-            /** Note */
-            note: string | null;
             /**
              * Order Id
              * Format: uuid
              */
             order_id: string;
+            /**
+             * Actor Id
+             * Format: uuid
+             */
+            actor_id: string;
             previous_status: components["schemas"]["RepairStatus"] | null;
+            status: components["schemas"]["RepairStatus"];
+            /** Note */
+            note: string | null;
             /**
              * Recorded At
              * Format: date-time
              */
             recorded_at: string;
-            status: components["schemas"]["RepairStatus"];
         };
         /**
          * RepairStatus
@@ -3439,36 +4011,36 @@ export interface components {
         };
         /** RequestCreate */
         RequestCreate: {
-            /** Lines */
-            lines: components["schemas"]["app__modules__purchasing__schemas__LineCreate"][];
             /** Notes */
             notes?: string | null;
+            /** Lines */
+            lines: components["schemas"]["app__modules__purchasing__schemas__LineCreate"][];
         };
         /** RequestRead */
         RequestRead: {
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
             /**
              * Id
              * Format: uuid
              */
             id: string;
-            /** Is Cancelled */
-            is_cancelled: boolean;
-            /** Lines */
-            lines: components["schemas"]["app__modules__purchasing__schemas__LineRead"][];
-            /** Notes */
-            notes: string | null;
-            /** Order Id */
-            order_id: string | null;
             /**
              * Requested By Id
              * Format: uuid
              */
             requested_by_id: string;
+            /** Notes */
+            notes: string | null;
+            /** Is Cancelled */
+            is_cancelled: boolean;
+            /** Order Id */
+            order_id: string | null;
+            /** Lines */
+            lines: components["schemas"]["app__modules__purchasing__schemas__LineRead"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
             /**
              * Updated At
              * Format: date-time
@@ -3479,10 +4051,10 @@ export interface components {
         RoleCreate: {
             /** Code */
             code: string;
-            /** Description */
-            description?: string | null;
             /** Name */
             name: string;
+            /** Description */
+            description?: string | null;
             /**
              * Permissions
              * @default []
@@ -3491,24 +4063,24 @@ export interface components {
         };
         /** RoleRead */
         RoleRead: {
-            /** Code */
-            code: string;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Description */
-            description: string | null;
             /**
              * Id
              * Format: uuid
              */
             id: string;
+            /** Code */
+            code: string;
             /** Name */
             name: string;
+            /** Description */
+            description: string | null;
             /** Permissions */
             permissions: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
             /**
              * Updated At
              * Format: date-time
@@ -3517,13 +4089,13 @@ export interface components {
         };
         /** RoleSummary */
         RoleSummary: {
-            /** Code */
-            code: string;
             /**
              * Id
              * Format: uuid
              */
             id: string;
+            /** Code */
+            code: string;
             /** Name */
             name: string;
         };
@@ -3532,10 +4104,10 @@ export interface components {
          * @description Update supplied fields. Null clears the description. Name and permissions require values.
          */
         RoleUpdate: {
-            /** Description */
-            description?: string | null;
             /** Name */
             name?: string | null;
+            /** Description */
+            description?: string | null;
             /** Permissions */
             permissions?: string[] | null;
         };
@@ -3546,33 +4118,33 @@ export interface components {
              * Format: uuid
              */
             customer_id: string;
-            /** Lines */
-            lines: components["schemas"]["app__modules__sales__schemas__LineCreate"][];
             /** Notes */
             notes?: string | null;
+            /** Lines */
+            lines: components["schemas"]["app__modules__sales__schemas__LineCreate"][];
         };
         /** SaleRead */
         SaleRead: {
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Customer Id
-             * Format: uuid
-             */
-            customer_id: string;
             /**
              * Id
              * Format: uuid
              */
             id: string;
-            /** Lines */
-            lines: components["schemas"]["app__modules__sales__schemas__LineRead"][];
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
             /** Notes */
             notes: string | null;
             status: components["schemas"]["SaleStatus"];
+            /** Lines */
+            lines: components["schemas"]["app__modules__sales__schemas__LineRead"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
             /**
              * Updated At
              * Format: date-time
@@ -3590,6 +4162,11 @@ export interface components {
         };
         /** ScheduleCreate */
         ScheduleCreate: {
+            /**
+             * Task Id
+             * Format: uuid
+             */
+            task_id: string;
             /** Interval Days */
             interval_days: number;
             /**
@@ -3597,45 +4174,40 @@ export interface components {
              * Format: date-time
              */
             next_due_at: string;
-            /**
-             * Task Id
-             * Format: uuid
-             */
-            task_id: string;
         };
         /** ScheduleRead */
         ScheduleRead: {
             /**
-             * Created At
-             * Format: date-time
+             * Id
+             * Format: uuid
              */
-            created_at: string;
+            id: string;
             /**
              * Equipment Id
              * Format: uuid
              */
             equipment_id: string;
             /**
-             * Id
+             * Task Id
              * Format: uuid
              */
-            id: string;
+            task_id: string;
             /** Interval Days */
             interval_days: number;
-            /** Is Active */
-            is_active: boolean;
-            /** Last Performed At */
-            last_performed_at: string | null;
             /**
              * Next Due At
              * Format: date-time
              */
             next_due_at: string;
+            /** Last Performed At */
+            last_performed_at: string | null;
+            /** Is Active */
+            is_active: boolean;
             /**
-             * Task Id
-             * Format: uuid
+             * Created At
+             * Format: date-time
              */
-            task_id: string;
+            created_at: string;
             /**
              * Updated At
              * Format: date-time
@@ -3646,10 +4218,22 @@ export interface components {
         ScheduleUpdate: {
             /** Interval Days */
             interval_days?: number | null;
-            /** Is Active */
-            is_active?: boolean | null;
             /** Next Due At */
             next_due_at?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
+        };
+        /** StaffRead */
+        StaffRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Full Name */
+            full_name: string;
+            /** Is Active */
+            is_active: boolean;
         };
         /** StatusUpdate */
         StatusUpdate: {
@@ -3664,15 +4248,28 @@ export interface components {
          * @description Select exactly one catalog reference and a fixed stockkeeping unit.
          */
         StockItemCreate: {
-            /** Product Id */
-            product_id?: string | null;
             /** Supply Id */
             supply_id?: string | null;
+            /** Product Id */
+            product_id?: string | null;
             /** Unit */
             unit: string;
         };
         /** StockItemRead */
         StockItemRead: {
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Supply Id */
+            supply_id: string | null;
+            /** Product Id */
+            product_id: string | null;
+            /** Unit */
+            unit: string;
             /** Balance */
             balance: string;
             /**
@@ -3681,28 +4278,20 @@ export interface components {
              */
             created_at: string;
             /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Product Id */
-            product_id: string | null;
-            /** Supply Id */
-            supply_id: string | null;
-            /** Unit */
-            unit: string;
-            /**
              * Updated At
              * Format: date-time
              */
             updated_at: string;
         };
+        /** StockItemState */
+        StockItemState: {
+            /** Is Active */
+            is_active: boolean;
+        };
         /** SupplyCreate */
         SupplyCreate: {
             /** Code */
             code: string;
-            /** Equipment Type Id */
-            equipment_type_id?: string | null;
             /** Name */
             name: string;
             /**
@@ -3720,25 +4309,18 @@ export interface components {
              * @default 0
              */
             sort_order: number;
+            /** Equipment Type Id */
+            equipment_type_id?: string | null;
         };
         /** SupplyRead */
         SupplyRead: {
-            /** Code */
-            code: string;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Equipment Type Id */
-            equipment_type_id: string | null;
             /**
              * Id
              * Format: uuid
              */
             id: string;
-            /** Is Active */
-            is_active: boolean;
+            /** Code */
+            code: string;
             /** Name */
             name: string;
             /** Name Fa */
@@ -3747,21 +4329,23 @@ export interface components {
             parent_id: string | null;
             /** Sort Order */
             sort_order: number;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
             /**
              * Updated At
              * Format: date-time
              */
             updated_at: string;
+            /** Equipment Type Id */
+            equipment_type_id: string | null;
         };
         /** SupplyUpdate */
         SupplyUpdate: {
-            /**
-             * Equipment Type Id
-             * @description Link an existing equipment type, or use null to clear the link.
-             */
-            equipment_type_id?: string | null;
-            /** Is Active */
-            is_active?: boolean | null;
             /** Name */
             name?: string | null;
             /** Name Fa */
@@ -3770,6 +4354,127 @@ export interface components {
             parent_id?: string | null;
             /** Sort Order */
             sort_order?: number | null;
+            /** Is Active */
+            is_active?: boolean | null;
+            /**
+             * Equipment Type Id
+             * @description Link an existing equipment type, or use null to clear the link.
+             */
+            equipment_type_id?: string | null;
+        };
+        /** TaskCreate */
+        TaskCreate: {
+            /** Title */
+            title: string;
+            /** Description */
+            description?: string | null;
+            /**
+             * Priority
+             * @default normal
+             * @enum {string}
+             */
+            priority: "low" | "normal" | "high" | "urgent";
+            /** Deadline */
+            deadline?: string | null;
+            /** Assignee Ids */
+            assignee_ids?: string[];
+            /** Linked Module */
+            linked_module?: ("repairs" | "production" | "customers" | "sales" | "finance") | null;
+            /** Linked Record Id */
+            linked_record_id?: string | null;
+        };
+        /** TaskNoteCreate */
+        TaskNoteCreate: {
+            /** Note */
+            note: string;
+        };
+        /** TaskNoteRead */
+        TaskNoteRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Actor Id
+             * Format: uuid
+             */
+            actor_id: string;
+            /** Note */
+            note: string;
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+        };
+        /** TaskRead */
+        TaskRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string | null;
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "low" | "normal" | "high" | "urgent";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "in_progress" | "completed" | "cancelled";
+            /** Deadline */
+            deadline: string | null;
+            /** Assignee Ids */
+            assignee_ids: string[];
+            /** Linked Module */
+            linked_module: string | null;
+            /** Linked Record Id */
+            linked_record_id: string | null;
+            /**
+             * Created By Id
+             * Format: uuid
+             */
+            created_by_id: string;
+            /** Is Archived */
+            is_archived: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** TaskUpdate */
+        TaskUpdate: {
+            /** Title */
+            title?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Priority */
+            priority?: ("low" | "normal" | "high" | "urgent") | null;
+            /** Deadline */
+            deadline?: string | null;
+            /** Status */
+            status?: ("pending" | "in_progress" | "completed" | "cancelled") | null;
+            /** Assignee Ids */
+            assignee_ids?: string[] | null;
+            /** Linked Module */
+            linked_module?: ("repairs" | "production" | "customers" | "sales" | "finance") | null;
+            /** Linked Record Id */
+            linked_record_id?: string | null;
+            /** Is Archived */
+            is_archived?: boolean | null;
         };
         /** TeamCreate */
         TeamCreate: {
@@ -3778,13 +4483,18 @@ export interface components {
              * Format: uuid
              */
             department_id: string;
-            /** Description */
-            description?: string | null;
             /** Name */
             name: string;
+            /** Description */
+            description?: string | null;
         };
         /** TeamMemberRead */
         TeamMemberRead: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
             /** Is Lead */
             is_lead: boolean;
             /**
@@ -3792,11 +4502,6 @@ export interface components {
              * Format: date-time
              */
             joined_at: string;
-            /**
-             * User Id
-             * Format: uuid
-             */
-            user_id: string;
         };
         /** TeamMemberSet */
         TeamMemberSet: {
@@ -3809,44 +4514,86 @@ export interface components {
         /** TeamRead */
         TeamRead: {
             /**
-             * Created At
-             * Format: date-time
+             * Id
+             * Format: uuid
              */
-            created_at: string;
+            id: string;
             /**
              * Department Id
              * Format: uuid
              */
             department_id: string;
-            /** Description */
-            description: string | null;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Is Active */
-            is_active: boolean;
-            /** Members */
-            members: components["schemas"]["TeamMemberRead"][];
             /** Name */
             name: string;
+            /** Description */
+            description: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
             /**
              * Updated At
              * Format: date-time
              */
             updated_at: string;
+            /** Members */
+            members: components["schemas"]["TeamMemberRead"][];
         };
         /** TeamUpdate */
         TeamUpdate: {
             /** Department Id */
             department_id?: string | null;
+            /** Name */
+            name?: string | null;
             /** Description */
             description?: string | null;
             /** Is Active */
             is_active?: boolean | null;
+        };
+        /** TemplateCreate */
+        TemplateCreate: {
             /** Name */
-            name?: string | null;
+            name: string;
+            /** Layout */
+            layout: components["schemas"]["LayoutBlock"][];
+        };
+        /** TemplateRead */
+        TemplateRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Version */
+            version: number;
+            /**
+             * Version Id
+             * Format: uuid
+             */
+            version_id: string;
+            /** Layout */
+            layout: components["schemas"]["LayoutBlock"][];
+            /** Is Archived */
+            is_archived: boolean;
+        };
+        /** TemplateUpdate */
+        TemplateUpdate: {
+            /** Expected Version */
+            expected_version: number;
+            /** Name */
+            name: string;
+            /** Layout */
+            layout: components["schemas"]["LayoutBlock"][];
+            /**
+             * Is Archived
+             * @default false
+             */
+            is_archived: boolean;
         };
         /** UnprocessableError */
         UnprocessableError: {
@@ -3855,77 +4602,77 @@ export interface components {
         };
         /** UserCreate */
         UserCreate: {
-            /** Department Id */
-            department_id?: string | null;
+            /** Username */
+            username: string;
             /** Email */
             email?: string | null;
             /** Full Name */
             full_name: string;
+            /** Job Title */
+            job_title?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Department Id */
+            department_id?: string | null;
+            /** Password */
+            password: string;
             /**
              * Is Superuser
              * @default false
              */
             is_superuser: boolean;
-            /** Job Title */
-            job_title?: string | null;
             /**
              * Must Change Password
              * @default true
              */
             must_change_password: boolean;
-            /** Password */
-            password: string;
-            /** Phone */
-            phone?: string | null;
             /**
              * Role Ids
              * @default []
              */
             role_ids: string[];
-            /** Username */
-            username: string;
         };
         /** UserRead */
         UserRead: {
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Department Id */
-            department_id: string | null;
-            /** Email */
-            email: string | null;
-            /** Full Name */
-            full_name: string;
             /**
              * Id
              * Format: uuid
              */
             id: string;
+            /** Username */
+            username: string;
+            /** Email */
+            email: string | null;
+            /** Full Name */
+            full_name: string;
+            /** Job Title */
+            job_title: string | null;
+            /** Phone */
+            phone: string | null;
+            /** Department Id */
+            department_id: string | null;
             /** Is Active */
             is_active: boolean;
             /** Is Superuser */
             is_superuser: boolean;
-            /** Job Title */
-            job_title: string | null;
-            /** Last Login At */
-            last_login_at: string | null;
-            /** Locked Until */
-            locked_until: string | null;
             /** Must Change Password */
             must_change_password: boolean;
-            /** Phone */
-            phone: string | null;
-            /** Roles */
-            roles: components["schemas"]["RoleSummary"][];
+            /** Locked Until */
+            locked_until: string | null;
+            /** Last Login At */
+            last_login_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
             /**
              * Updated At
              * Format: date-time
              */
             updated_at: string;
-            /** Username */
-            username: string;
+            /** Roles */
+            roles: components["schemas"]["RoleSummary"][];
         };
         /** UserRolesUpdate */
         UserRolesUpdate: {
@@ -3937,61 +4684,124 @@ export interface components {
          * @description Update supplied fields. Null clears email, job title, phone, or department.
          */
         UserUpdate: {
-            /** Department Id */
-            department_id?: string | null;
             /** Email */
             email?: string | null;
             /** Full Name */
             full_name?: string | null;
-            /** Is Active */
-            is_active?: boolean | null;
-            /** Is Superuser */
-            is_superuser?: boolean | null;
             /** Job Title */
             job_title?: string | null;
             /** Phone */
             phone?: string | null;
+            /** Department Id */
+            department_id?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
+            /** Is Superuser */
+            is_superuser?: boolean | null;
         };
         /** ValidationError */
         ValidationError: {
-            /** Context */
-            ctx?: Record<string, never>;
-            /** Input */
-            input?: unknown;
             /** Location */
             loc: (string | number)[];
             /** Message */
             msg: string;
             /** Error Type */
             type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
         };
         /** ValidationIssue */
         ValidationIssue: {
-            /** Ctx */
-            ctx?: {
-                [key: string]: unknown;
-            } | null;
-            /** Input */
-            input?: unknown;
             /** Loc */
             loc: (string | number)[];
             /** Msg */
             msg: string;
             /** Type */
             type: string;
+            /** Input */
+            input?: unknown;
+            /** Ctx */
+            ctx?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** WorkEntryCreate */
+        WorkEntryCreate: {
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "note" | "material" | "labor";
+            /** Note */
+            note: string;
+            /** Quantity */
+            quantity?: number | string | null;
+            /** Unit */
+            unit?: string | null;
+            /** Stock Item Id */
+            stock_item_id?: string | null;
+            /** Staff Id */
+            staff_id?: string | null;
+            /**
+             * Performed At
+             * Format: date-time
+             */
+            performed_at: string;
+        };
+        /** WorkEntryRead */
+        WorkEntryRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Note */
+            note: string;
+            /** Quantity */
+            quantity: string | null;
+            /** Unit */
+            unit: string | null;
+            /** Stock Item Id */
+            stock_item_id: string | null;
+            /** Staff Id */
+            staff_id: string | null;
+            /**
+             * Actor Id
+             * Format: uuid
+             */
+            actor_id: string;
+            /**
+             * Performed At
+             * Format: date-time
+             */
+            performed_at: string;
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
         };
         /** WorkloadRead */
         WorkloadRead: {
-            /** Production */
-            production: {
+            /** Repairs */
+            repairs: {
                 [key: string]: number;
             };
             /** Purchasing */
             purchasing: {
                 [key: string]: number;
             };
-            /** Repairs */
-            repairs: {
+            /** Production */
+            production: {
                 [key: string]: number;
             };
             /** Sales */
@@ -4001,32 +4811,32 @@ export interface components {
         };
         /** LineRead */
         app__modules__finance__schemas__LineRead: {
-            /** Amount */
-            amount: string;
-            /** Description */
-            description: string;
             /** Position */
             position: number;
+            /** Description */
+            description: string;
+            /** Amount */
+            amount: string;
         };
         /** LineCreate */
         app__modules__purchasing__schemas__LineCreate: {
+            /** Supply Id */
+            supply_id?: string | null;
             /** Product Id */
             product_id?: string | null;
             /** Quantity */
             quantity: number | string;
-            /** Supply Id */
-            supply_id?: string | null;
             /** Unit */
             unit: string;
         };
         /** LineRead */
         app__modules__purchasing__schemas__LineRead: {
+            /** Supply Id */
+            supply_id: string | null;
             /** Product Id */
             product_id: string | null;
             /** Quantity */
             quantity: string;
-            /** Supply Id */
-            supply_id: string | null;
             /** Unit */
             unit: string;
         };
@@ -4059,20 +4869,9 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    list_audit_events_api_v1_audit_events_get: {
+    health_health_get: {
         parameters: {
-            query?: {
-                actor_id?: string | null;
-                action?: string | null;
-                entity_type?: string | null;
-                entity_id?: string | null;
-                since?: string | null;
-                until?: string | null;
-                /** @description Maximum items to return. */
-                limit?: number;
-                /** @description Number of matching items to skip. */
-                offset?: number;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -4085,87 +4884,51 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Page_AuditEventRead_"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `audit.read` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    /**
+                     * @example {
+                     *       "status": "ok"
+                     *     }
+                     */
+                    "application/json": {
+                        [key: string]: string;
+                    };
                 };
             };
         };
     };
-    change_password_api_v1_auth_change_password_post: {
+    health_db_health_db_get: {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ChangePasswordRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
-            204: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    /**
+                     * @example {
+                     *       "status": "ok",
+                     *       "database": "ok"
+                     *     }
+                     */
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
             };
-            /** @description The current password is incorrect, the new password is unchanged, or the new password matches the username. */
-            400: {
+            /** @description The database readiness query failed. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -4329,25 +5092,33 @@ export interface operations {
             };
         };
     };
-    list_rows_api_v1_catalog_contact_channels_get: {
+    change_password_api_v1_auth_change_password_post: {
         parameters: {
-            query?: {
-                /** @description Include inactive rows in the result. */
-                include_inactive?: boolean;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The current password is incorrect, the new password is unchanged, or the new password matches the username. */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ReferenceRead"][];
+                    "application/json": components["schemas"]["DetailError"];
                 };
             };
             /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
@@ -4361,7 +5132,97 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description Requires `catalog.read` and no pending password change. */
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    staff_directory_api_v1_users_directory_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRead"][];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `authenticated staff` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+        };
+    };
+    list_users_api_v1_users_get: {
+        parameters: {
+            query?: {
+                /** @description Case-insensitive name, username or email. */
+                q?: string | null;
+                is_active?: boolean | null;
+                department_id?: string | null;
+                role_id?: string | null;
+                /** @description Maximum items to return. */
+                limit?: number;
+                /** @description Number of matching items to skip. */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_UserRead_"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `users.read` and no pending password change. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4381,7 +5242,7 @@ export interface operations {
             };
         };
     };
-    create_row_api_v1_catalog_contact_channels_post: {
+    create_user_api_v1_users_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -4390,7 +5251,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReferenceCreate"];
+                "application/json": components["schemas"]["UserCreate"];
             };
         };
         responses: {
@@ -4400,7 +5261,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ReferenceRead"];
+                    "application/json": components["schemas"]["UserRead"];
                 };
             };
             /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
@@ -4414,7 +5275,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description Requires `catalog.manage` and no pending password change. */
+            /** @description Requires `users.manage` and no pending password change. Assigning roles also requires `users.assign_roles`. Non-superusers must hold the permissions being granted. Creating a superuser requires superuser status. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4423,7 +5284,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description The contact channel code is already in use. */
+            /** @description Username or email is already in use. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4432,7 +5293,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description Request validation failed or a parent or related reference is invalid. */
+            /** @description Request validation failed or a department or role ID is unknown. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -4443,12 +5304,12 @@ export interface operations {
             };
         };
     };
-    get_row_api_v1_catalog_contact_channels__row_id__get: {
+    get_user_api_v1_users__user_id__get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                row_id: string;
+                user_id: string;
             };
             cookie?: never;
         };
@@ -4460,7 +5321,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ReferenceRead"];
+                    "application/json": components["schemas"]["UserRead"];
                 };
             };
             /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
@@ -4474,7 +5335,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description Requires `catalog.read` and no pending password change. */
+            /** @description Requires `users.read` and no pending password change. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4483,7 +5344,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description The contact channel was not found. */
+            /** @description User not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -4503,12 +5364,482 @@ export interface operations {
             };
         };
     };
-    delete_row_api_v1_catalog_contact_channels__row_id__delete: {
+    update_user_api_v1_users__user_id__patch: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                row_id: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `users.manage` and no pending password change. Managing a superuser requires superuser status. Other targets must hold a subset of your permissions. Changing superuser status requires superuser status. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description User not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Email is already in use, the change would remove the last active superuser, or the caller is deactivating their own account. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or the department ID is unknown or full_name, is_active or is_superuser is null. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
+    reset_password_api_v1_users__user_id__reset_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordReset"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The new password matches the username. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `users.manage` and no pending password change. Managing a superuser requires superuser status. Other targets must hold a subset of your permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description User not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unlock_user_api_v1_users__user_id__unlock_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `users.manage` and no pending password change. Managing a superuser requires superuser status. Other targets must hold a subset of your permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description User not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_user_roles_api_v1_users__user_id__roles_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserRolesUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `users.assign_roles` and no pending password change. Managing a superuser requires superuser status. Other targets must hold a subset of your permissions. Non-superusers must hold all permissions on roles added or removed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description User not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or a role ID is unknown. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
+    list_permissions_api_v1_permissions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionRead"][];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `roles.read` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+        };
+    };
+    list_roles_api_v1_roles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleRead"][];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `roles.read` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+        };
+    };
+    create_role_api_v1_roles_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `roles.manage` and no pending password change. Non-superusers must hold all permissions being granted or removed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Role code is already in use. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_role_api_v1_roles__role_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                role_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `roles.read` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Role not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_role_api_v1_roles__role_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                role_id: string;
             };
             cookie?: never;
         };
@@ -4532,7 +5863,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description Requires `catalog.manage` and no pending password change. */
+            /** @description Requires `roles.manage` and no pending password change. Non-superusers must hold all permissions being granted or removed. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4541,17 +5872,8 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description The contact channel was not found. */
+            /** @description Role not found. */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description The contact channel still has child rows or is in use. */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4570,18 +5892,18 @@ export interface operations {
             };
         };
     };
-    update_row_api_v1_catalog_contact_channels__row_id__patch: {
+    update_role_api_v1_roles__role_id__patch: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                row_id: string;
+                role_id: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReferenceUpdate"];
+                "application/json": components["schemas"]["RoleUpdate"];
             };
         };
         responses: {
@@ -4591,7 +5913,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ReferenceRead"];
+                    "application/json": components["schemas"]["RoleRead"];
                 };
             };
             /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
@@ -4605,7 +5927,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description Requires `catalog.manage` and no pending password change. */
+            /** @description Requires `roles.manage` and no pending password change. Non-superusers must hold all permissions being granted or removed. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4614,7 +5936,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description The contact channel was not found. */
+            /** @description Role not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -4623,7 +5945,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description The contact channel changed concurrently. Retry the request. */
+            /** @description Role update conflicts with existing data. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4632,7 +5954,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description Request validation failed or a parent or related reference is invalid, the move creates a cycle, or name, sort_order or is_active is null. */
+            /** @description Request validation failed or the role name or permissions is explicitly null. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -4643,10 +5965,9 @@ export interface operations {
             };
         };
     };
-    list_rows_api_v1_catalog_equipment_types_get: {
+    list_departments_api_v1_departments_get: {
         parameters: {
             query?: {
-                /** @description Include inactive rows in the result. */
                 include_inactive?: boolean;
             };
             header?: never;
@@ -4661,7 +5982,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ReferenceRead"][];
+                    "application/json": components["schemas"]["DepartmentRead"][];
                 };
             };
             /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
@@ -4675,7 +5996,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description Requires `catalog.read` and no pending password change. */
+            /** @description Requires `org.read` and no pending password change. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4695,7 +6016,7 @@ export interface operations {
             };
         };
     };
-    create_row_api_v1_catalog_equipment_types_post: {
+    create_department_api_v1_departments_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -4704,7 +6025,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReferenceCreate"];
+                "application/json": components["schemas"]["DepartmentCreate"];
             };
         };
         responses: {
@@ -4714,7 +6035,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ReferenceRead"];
+                    "application/json": components["schemas"]["DepartmentRead"];
                 };
             };
             /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
@@ -4728,7 +6049,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description Requires `catalog.manage` and no pending password change. */
+            /** @description Requires `org.manage` and no pending password change. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4737,7 +6058,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description The equipment type code is already in use. */
+            /** @description Department code is already in use. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4746,7 +6067,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description Request validation failed or a parent or related reference is invalid. */
+            /** @description Request validation failed or the parent department ID is unknown. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -4757,12 +6078,12 @@ export interface operations {
             };
         };
     };
-    get_row_api_v1_catalog_equipment_types__row_id__get: {
+    get_department_api_v1_departments__department_id__get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                row_id: string;
+                department_id: string;
             };
             cookie?: never;
         };
@@ -4774,7 +6095,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ReferenceRead"];
+                    "application/json": components["schemas"]["DepartmentRead"];
                 };
             };
             /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
@@ -4788,7 +6109,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description Requires `catalog.read` and no pending password change. */
+            /** @description Requires `org.read` and no pending password change. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4797,7 +6118,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description The equipment type was not found. */
+            /** @description Department not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -4817,12 +6138,12 @@ export interface operations {
             };
         };
     };
-    delete_row_api_v1_catalog_equipment_types__row_id__delete: {
+    delete_department_api_v1_departments__department_id__delete: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                row_id: string;
+                department_id: string;
             };
             cookie?: never;
         };
@@ -4846,7 +6167,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description Requires `catalog.manage` and no pending password change. */
+            /** @description Requires `org.manage` and no pending password change. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4855,7 +6176,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description The equipment type was not found. */
+            /** @description Department not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -4864,7 +6185,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description The equipment type still has child rows or is in use. */
+            /** @description The department still has sub-departments, users, or teams. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4884,18 +6205,18 @@ export interface operations {
             };
         };
     };
-    update_row_api_v1_catalog_equipment_types__row_id__patch: {
+    update_department_api_v1_departments__department_id__patch: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                row_id: string;
+                department_id: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReferenceUpdate"];
+                "application/json": components["schemas"]["DepartmentUpdate"];
             };
         };
         responses: {
@@ -4905,7 +6226,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ReferenceRead"];
+                    "application/json": components["schemas"]["DepartmentRead"];
                 };
             };
             /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
@@ -4919,7 +6240,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description Requires `catalog.manage` and no pending password change. */
+            /** @description Requires `org.manage` and no pending password change. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4928,7 +6249,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description The equipment type was not found. */
+            /** @description Department not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -4937,16 +6258,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description The equipment type changed concurrently. Retry the request. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Request validation failed or a parent or related reference is invalid, the move creates a cycle, or name, sort_order or is_active is null. */
+            /** @description Request validation failed or the parent is unknown, the move creates a cycle, or name or is_active is null. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -4957,10 +6269,11 @@ export interface operations {
             };
         };
     };
-    list_rows_api_v1_catalog_maintenance_tasks_get: {
+    list_teams_api_v1_teams_get: {
         parameters: {
             query?: {
-                /** @description Include inactive rows in the result. */
+                department_id?: string | null;
+                user_id?: string | null;
                 include_inactive?: boolean;
             };
             header?: never;
@@ -4975,7 +6288,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MaintenanceTaskRead"][];
+                    "application/json": components["schemas"]["TeamRead"][];
                 };
             };
             /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
@@ -4989,7 +6302,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description Requires `catalog.read` and no pending password change. */
+            /** @description Requires `org.read` and no pending password change. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5009,7 +6322,7 @@ export interface operations {
             };
         };
     };
-    create_row_api_v1_catalog_maintenance_tasks_post: {
+    create_team_api_v1_teams_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -5018,7 +6331,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["MaintenanceTaskCreate"];
+                "application/json": components["schemas"]["TeamCreate"];
             };
         };
         responses: {
@@ -5028,7 +6341,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MaintenanceTaskRead"];
+                    "application/json": components["schemas"]["TeamRead"];
                 };
             };
             /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
@@ -5042,7 +6355,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description Requires `catalog.manage` and no pending password change. */
+            /** @description Requires `org.manage` and no pending password change. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5051,7 +6364,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description The maintenance task code is already in use. */
+            /** @description A team with this name already exists in the department. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5060,7 +6373,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description Request validation failed or a parent or related reference is invalid. */
+            /** @description Request validation failed or the department ID is unknown. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -5071,12 +6384,12 @@ export interface operations {
             };
         };
     };
-    get_row_api_v1_catalog_maintenance_tasks__row_id__get: {
+    get_team_api_v1_teams__team_id__get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                row_id: string;
+                team_id: string;
             };
             cookie?: never;
         };
@@ -5088,7 +6401,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MaintenanceTaskRead"];
+                    "application/json": components["schemas"]["TeamRead"];
                 };
             };
             /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
@@ -5102,7 +6415,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description Requires `catalog.read` and no pending password change. */
+            /** @description Requires `org.read` and no pending password change. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5111,7 +6424,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description The maintenance task was not found. */
+            /** @description Team not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -5131,12 +6444,12 @@ export interface operations {
             };
         };
     };
-    delete_row_api_v1_catalog_maintenance_tasks__row_id__delete: {
+    delete_team_api_v1_teams__team_id__delete: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                row_id: string;
+                team_id: string;
             };
             cookie?: never;
         };
@@ -5160,7 +6473,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description Requires `catalog.manage` and no pending password change. */
+            /** @description Requires `org.manage` and no pending password change. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5169,17 +6482,8 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description The maintenance task was not found. */
+            /** @description Team not found. */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description The maintenance task still has child rows or is in use. */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5198,18 +6502,18 @@ export interface operations {
             };
         };
     };
-    update_row_api_v1_catalog_maintenance_tasks__row_id__patch: {
+    update_team_api_v1_teams__team_id__patch: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                row_id: string;
+                team_id: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReferenceUpdate"];
+                "application/json": components["schemas"]["TeamUpdate"];
             };
         };
         responses: {
@@ -5219,7 +6523,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MaintenanceTaskRead"];
+                    "application/json": components["schemas"]["TeamRead"];
                 };
             };
             /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
@@ -5233,7 +6537,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description Requires `catalog.manage` and no pending password change. */
+            /** @description Requires `org.manage` and no pending password change. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5242,7 +6546,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description The maintenance task was not found. */
+            /** @description Team not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -5251,7 +6555,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description The maintenance task changed concurrently. Retry the request. */
+            /** @description A team with this name already exists in the department. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5260,13 +6564,208 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description Request validation failed or a parent or related reference is invalid, the move creates a cycle, or name, sort_order or is_active is null. */
+            /** @description Request validation failed or the department ID is unknown or department_id, name or is_active is null. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
+    set_team_member_api_v1_teams__team_id__members__user_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamMemberSet"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `org.manage` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Team not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Team membership changed concurrently. Retry the request. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or the user ID is unknown. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
+    remove_team_member_api_v1_teams__team_id__members__user_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `org.manage` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Team or membership not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_audit_events_api_v1_audit_events_get: {
+        parameters: {
+            query?: {
+                actor_id?: string | null;
+                action?: string | null;
+                entity_type?: string | null;
+                entity_id?: string | null;
+                since?: string | null;
+                until?: string | null;
+                /** @description Maximum items to return. */
+                limit?: number;
+                /** @description Number of matching items to skip. */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_AuditEventRead_"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `audit.read` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -6213,20 +7712,17 @@ export interface operations {
             };
         };
     };
-    set_repair_service_item_types_api_v1_catalog_repair_services__service_id__item_types_put: {
+    list_rows_api_v1_catalog_equipment_types_get: {
         parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                service_id: string;
+            query?: {
+                /** @description Include inactive rows in the result. */
+                include_inactive?: boolean;
             };
+            header?: never;
+            path?: never;
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RepairServiceItemTypesSet"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -6234,7 +7730,60 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RepairServiceRead"];
+                    "application/json": components["schemas"]["ReferenceRead"][];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `catalog.read` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_row_api_v1_catalog_equipment_types_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferenceCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceRead"];
                 };
             };
             /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
@@ -6257,7 +7806,67 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description Repair service not found. */
+            /** @description The equipment type code is already in use. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or a parent or related reference is invalid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
+    get_row_api_v1_catalog_equipment_types__row_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                row_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `catalog.read` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description The equipment type was not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -6266,7 +7875,461 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description Request validation failed or an item type ID is unknown. */
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_row_api_v1_catalog_equipment_types__row_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                row_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `catalog.manage` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description The equipment type was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description The equipment type still has child rows or is in use. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_row_api_v1_catalog_equipment_types__row_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                row_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferenceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `catalog.manage` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description The equipment type was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description The equipment type changed concurrently. Retry the request. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or a parent or related reference is invalid, the move creates a cycle, or name, sort_order or is_active is null. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
+    list_rows_api_v1_catalog_maintenance_tasks_get: {
+        parameters: {
+            query?: {
+                /** @description Include inactive rows in the result. */
+                include_inactive?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceTaskRead"][];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `catalog.read` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_row_api_v1_catalog_maintenance_tasks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaintenanceTaskCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceTaskRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `catalog.manage` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description The maintenance task code is already in use. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or a parent or related reference is invalid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
+    get_row_api_v1_catalog_maintenance_tasks__row_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                row_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceTaskRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `catalog.read` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description The maintenance task was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_row_api_v1_catalog_maintenance_tasks__row_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                row_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `catalog.manage` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description The maintenance task was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description The maintenance task still has child rows or is in use. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_row_api_v1_catalog_maintenance_tasks__row_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                row_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferenceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceTaskRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `catalog.manage` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description The maintenance task was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description The maintenance task changed concurrently. Retry the request. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or a parent or related reference is invalid, the move creates a cycle, or name, sort_order or is_active is null. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -6572,6 +8635,320 @@ export interface operations {
                 };
             };
             /** @description The supply changed concurrently. Retry the request. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or a parent or related reference is invalid, the move creates a cycle, or name, sort_order or is_active is null. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
+    list_rows_api_v1_catalog_contact_channels_get: {
+        parameters: {
+            query?: {
+                /** @description Include inactive rows in the result. */
+                include_inactive?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceRead"][];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `catalog.read` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_row_api_v1_catalog_contact_channels_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferenceCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `catalog.manage` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description The contact channel code is already in use. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or a parent or related reference is invalid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
+    get_row_api_v1_catalog_contact_channels__row_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                row_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `catalog.read` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description The contact channel was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_row_api_v1_catalog_contact_channels__row_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                row_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `catalog.manage` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description The contact channel was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description The contact channel still has child rows or is in use. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_row_api_v1_catalog_contact_channels__row_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                row_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferenceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `catalog.manage` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description The contact channel was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description The contact channel changed concurrently. Retry the request. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6905,6 +9282,70 @@ export interface operations {
             };
         };
     };
+    set_repair_service_item_types_api_v1_catalog_repair_services__service_id__item_types_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RepairServiceItemTypesSet"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepairServiceRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `catalog.manage` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Repair service not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or an item type ID is unknown. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
     list_customers_api_v1_customers_get: {
         parameters: {
             query?: {
@@ -7156,10 +9597,12 @@ export interface operations {
             };
         };
     };
-    list_departments_api_v1_departments_get: {
+    conversion_api_v1_finance_records_conversion_get: {
         parameters: {
-            query?: {
-                include_inactive?: boolean;
+            query: {
+                amount: number | string;
+                source_currency: components["schemas"]["Currency"];
+                target_currency: components["schemas"]["Currency"];
             };
             header?: never;
             path?: never;
@@ -7173,7 +9616,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DepartmentRead"][];
+                    "application/json": components["schemas"]["ConversionRead"];
                 };
             };
             /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
@@ -7187,7 +9630,64 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description Requires `org.read` and no pending password change. */
+            /** @description Requires `finance.read` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or USD cannot be exchanged for another currency. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
+    list_records_api_v1_finance_records_get: {
+        parameters: {
+            query?: {
+                kind?: components["schemas"]["RecordKind"] | null;
+                status?: components["schemas"]["RecordStatus"] | null;
+                customer_id?: string | null;
+                /** @description Maximum items to return. */
+                limit?: number;
+                /** @description Number of matching items to skip. */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_RecordSummary_"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `finance.read` and no pending password change. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7207,7 +9707,7 @@ export interface operations {
             };
         };
     };
-    create_department_api_v1_departments_post: {
+    create_record_api_v1_finance_records_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -7216,7 +9716,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DepartmentCreate"];
+                "application/json": components["schemas"]["InvoiceCreate"] | components["schemas"]["CashRecordCreate"];
             };
         };
         responses: {
@@ -7226,7 +9726,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DepartmentRead"];
+                    "application/json": components["schemas"]["RecordRead"];
                 };
             };
             /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
@@ -7240,7 +9740,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description Requires `org.manage` and no pending password change. */
+            /** @description Requires `finance.manage` and no pending password change. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7249,16 +9749,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description Department code is already in use. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Request validation failed or the parent department ID is unknown. */
+            /** @description Request validation failed or an invoice customer is unavailable or its total is too large. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -7269,12 +9760,12 @@ export interface operations {
             };
         };
     };
-    get_department_api_v1_departments__department_id__get: {
+    get_record_api_v1_finance_records__record_id__get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                department_id: string;
+                record_id: string;
             };
             cookie?: never;
         };
@@ -7286,7 +9777,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DepartmentRead"];
+                    "application/json": components["schemas"]["RecordRead"];
                 };
             };
             /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
@@ -7300,7 +9791,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description Requires `org.read` and no pending password change. */
+            /** @description Requires `finance.read` and no pending password change. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7309,7 +9800,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description Department not found. */
+            /** @description Financial record not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -7329,85 +9820,18 @@ export interface operations {
             };
         };
     };
-    delete_department_api_v1_departments__department_id__delete: {
+    update_draft_api_v1_finance_records__record_id__patch: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                department_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `org.manage` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Department not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description The department still has sub-departments, users, or teams. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_department_api_v1_departments__department_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                department_id: string;
+                record_id: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DepartmentUpdate"];
+                "application/json": components["schemas"]["DraftUpdate"];
             };
         };
         responses: {
@@ -7417,7 +9841,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DepartmentRead"];
+                    "application/json": components["schemas"]["RecordRead"];
                 };
             };
             /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
@@ -7431,7 +9855,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description Requires `org.manage` and no pending password change. */
+            /** @description Requires `finance.manage` and no pending password change. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7440,7 +9864,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description Department not found. */
+            /** @description Financial record not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -7449,13 +9873,678 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description Request validation failed or the parent is unknown, the move creates a cycle, or name or is_active is null. */
+            /** @description Only draft financial records can be edited. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or a field is invalid for this record kind or total is too large. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
+    update_status_api_v1_finance_records__record_id__status_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `finance.manage` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Financial record not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Invalid status change or the record still has net payments. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_payments_api_v1_finance_records__record_id__payments_get: {
+        parameters: {
+            query?: {
+                /** @description Maximum items to return. */
+                limit?: number;
+                /** @description Number of matching items to skip. */
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_PaymentRead_"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `finance.read` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Financial record not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_payment_api_v1_finance_records__record_id__payments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `finance.manage` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Financial record not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description The record is closed, payment exceeds its balance, or the ID is reused. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or currency differs from the record or effective_at is in the future. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
+    reverse_payment_api_v1_finance_records__record_id__payments__payment_id__reversals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentReverse"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `finance.manage` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Financial record or payment not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description The payment cannot be reversed or the request ID is reused. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_orders_api_v1_repair_orders_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["RepairStatus"] | null;
+                customer_id?: string | null;
+                /** @description Maximum items to return. */
+                limit?: number;
+                /** @description Number of matching items to skip. */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_RepairRead_"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `repairs.read` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_order_api_v1_repair_orders_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RepairCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepairRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `repairs.manage` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description A referenced record changed concurrently. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or a customer, item type, or selected service is unavailable or a service does not apply to the item type. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
+    get_order_api_v1_repair_orders__order_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepairRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `repairs.read` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Repair order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_order_api_v1_repair_orders__order_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RepairUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepairRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `repairs.manage` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Repair order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description The order is closed, the transition is invalid, or a reference changed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or a required field is null, a stage note is missing or misplaced, or a new selection has an unavailable item type or service. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
+    list_history_api_v1_repair_orders__order_id__history_get: {
+        parameters: {
+            query?: {
+                /** @description Maximum items to return. */
+                limit?: number;
+                /** @description Number of matching items to skip. */
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_RepairStageRead_"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `repairs.read` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Repair order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_due_api_v1_equipment_maintenance_due_get: {
+        parameters: {
+            query?: {
+                due_by?: string | null;
+                /** @description Maximum items to return. */
+                limit?: number;
+                /** @description Number of matching items to skip. */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ScheduleRead_"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `maintenance.read` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -7574,61 +10663,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UnprocessableError"];
-                };
-            };
-        };
-    };
-    list_due_api_v1_equipment_maintenance_due_get: {
-        parameters: {
-            query?: {
-                due_by?: string | null;
-                /** @description Maximum items to return. */
-                limit?: number;
-                /** @description Number of matching items to skip. */
-                offset?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Page_ScheduleRead_"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `maintenance.read` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -8107,590 +11141,10 @@ export interface operations {
             };
         };
     };
-    list_records_api_v1_finance_records_get: {
-        parameters: {
-            query?: {
-                kind?: components["schemas"]["RecordKind"] | null;
-                status?: components["schemas"]["RecordStatus"] | null;
-                customer_id?: string | null;
-                /** @description Maximum items to return. */
-                limit?: number;
-                /** @description Number of matching items to skip. */
-                offset?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Page_RecordSummary_"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `finance.read` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_record_api_v1_finance_records_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["InvoiceCreate"] | components["schemas"]["CashRecordCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RecordRead"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `finance.manage` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Request validation failed or an invoice customer is unavailable or its total is too large. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UnprocessableError"];
-                };
-            };
-        };
-    };
-    conversion_api_v1_finance_records_conversion_get: {
-        parameters: {
-            query: {
-                amount: number | string;
-                source_currency: components["schemas"]["Currency"];
-                target_currency: components["schemas"]["Currency"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConversionRead"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `finance.read` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Request validation failed or USD cannot be exchanged for another currency. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UnprocessableError"];
-                };
-            };
-        };
-    };
-    get_record_api_v1_finance_records__record_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                record_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RecordRead"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `finance.read` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Financial record not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_draft_api_v1_finance_records__record_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                record_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DraftUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RecordRead"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `finance.manage` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Financial record not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Only draft financial records can be edited. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Request validation failed or a field is invalid for this record kind or total is too large. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UnprocessableError"];
-                };
-            };
-        };
-    };
-    list_payments_api_v1_finance_records__record_id__payments_get: {
-        parameters: {
-            query?: {
-                /** @description Maximum items to return. */
-                limit?: number;
-                /** @description Number of matching items to skip. */
-                offset?: number;
-            };
-            header?: never;
-            path: {
-                record_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Page_PaymentRead_"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `finance.read` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Financial record not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    record_payment_api_v1_finance_records__record_id__payments_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                record_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PaymentCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaymentRead"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `finance.manage` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Financial record not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description The record is closed, payment exceeds its balance, or the ID is reused. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Request validation failed or currency differs from the record or effective_at is in the future. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UnprocessableError"];
-                };
-            };
-        };
-    };
-    reverse_payment_api_v1_finance_records__record_id__payments__payment_id__reversals_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                record_id: string;
-                payment_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PaymentReverse"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaymentRead"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `finance.manage` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Financial record or payment not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description The payment cannot be reversed or the request ID is reused. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_status_api_v1_finance_records__record_id__status_patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                record_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StatusUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RecordRead"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `finance.manage` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Financial record not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Invalid status change or the record still has net payments. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     list_items_api_v1_inventory_items_get: {
         parameters: {
             query?: {
+                include_inactive?: boolean;
                 /** @description Maximum items to return. */
                 limit?: number;
                 /** @description Number of matching items to skip. */
@@ -8864,6 +11318,79 @@ export interface operations {
             };
         };
     };
+    set_item_state_api_v1_inventory_items__item_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockItemState"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockItemRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `inventory.manage` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Stock item not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Only zero-balance items can be deactivated. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_movements_api_v1_inventory_items__item_id__movements_get: {
         parameters: {
             query?: {
@@ -8983,476 +11510,6 @@ export interface operations {
                 };
             };
             /** @description The resulting balance is out of range or the replay key was reused. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_permissions_api_v1_permissions_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PermissionRead"][];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `roles.read` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-        };
-    };
-    list_orders_api_v1_production_orders_get: {
-        parameters: {
-            query?: {
-                status?: components["schemas"]["ProductionStatus"] | null;
-                product_id?: string | null;
-                /** @description Maximum items to return. */
-                limit?: number;
-                /** @description Number of matching items to skip. */
-                offset?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Page_ProductionRead_"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `production.read` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_order_api_v1_production_orders_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ProductionCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProductionRead"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `production.manage` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Request validation failed or the product is unavailable or outside manufacturing scope. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UnprocessableError"];
-                };
-            };
-        };
-    };
-    get_order_api_v1_production_orders__order_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                order_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProductionRead"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `production.read` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Production order not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_order_api_v1_production_orders__order_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                order_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ProgressUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProductionRead"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `production.manage` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Production order not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description The progress would regress, exceed the plan, or violate the lifecycle. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_orders_api_v1_purchase_orders_get: {
-        parameters: {
-            query?: {
-                status?: components["schemas"]["PurchaseStatus"] | null;
-                /** @description Maximum items to return. */
-                limit?: number;
-                /** @description Number of matching items to skip. */
-                offset?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Page_OrderRead_"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `purchasing.read` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_order_api_v1_purchase_orders__order_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                order_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OrderRead"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `purchasing.read` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Purchase order not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_order_api_v1_purchase_orders__order_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                order_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OrderUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OrderRead"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `purchasing.manage` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Purchase order not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description The order is already closed in a different status. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9790,11 +11847,10 @@ export interface operations {
             };
         };
     };
-    list_orders_api_v1_repair_orders_get: {
+    list_orders_api_v1_purchase_orders_get: {
         parameters: {
             query?: {
-                status?: components["schemas"]["RepairStatus"] | null;
-                customer_id?: string | null;
+                status?: components["schemas"]["PurchaseStatus"] | null;
                 /** @description Maximum items to return. */
                 limit?: number;
                 /** @description Number of matching items to skip. */
@@ -9812,7 +11868,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Page_RepairRead_"];
+                    "application/json": components["schemas"]["Page_OrderRead_"];
                 };
             };
             /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
@@ -9826,7 +11882,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description Requires `repairs.read` and no pending password change. */
+            /** @description Requires `purchasing.read` and no pending password change. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9846,69 +11902,7 @@ export interface operations {
             };
         };
     };
-    create_order_api_v1_repair_orders_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RepairCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RepairRead"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `repairs.manage` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description A referenced record changed concurrently. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Request validation failed or a customer, item type, or selected service is unavailable or a service does not apply to the item type. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UnprocessableError"];
-                };
-            };
-        };
-    };
-    get_order_api_v1_repair_orders__order_id__get: {
+    get_order_api_v1_purchase_orders__order_id__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -9925,7 +11919,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RepairRead"];
+                    "application/json": components["schemas"]["OrderRead"];
                 };
             };
             /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
@@ -9939,7 +11933,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description Requires `repairs.read` and no pending password change. */
+            /** @description Requires `purchasing.read` and no pending password change. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9948,7 +11942,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description Repair order not found. */
+            /** @description Purchase order not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -9968,7 +11962,7 @@ export interface operations {
             };
         };
     };
-    update_order_api_v1_repair_orders__order_id__patch: {
+    update_order_api_v1_purchase_orders__order_id__patch: {
         parameters: {
             query?: never;
             header?: never;
@@ -9979,7 +11973,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RepairUpdate"];
+                "application/json": components["schemas"]["OrderUpdate"];
             };
         };
         responses: {
@@ -9989,7 +11983,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RepairRead"];
+                    "application/json": components["schemas"]["OrderRead"];
                 };
             };
             /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
@@ -10003,7 +11997,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description Requires `repairs.manage` and no pending password change. */
+            /** @description Requires `purchasing.manage` and no pending password change. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10012,7 +12006,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description Repair order not found. */
+            /** @description Purchase order not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -10021,7 +12015,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description The order is closed, the transition is invalid, or a reference changed. */
+            /** @description The order is already closed in a different status. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -10030,7 +12024,116 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description Request validation failed or a required field is null, a stage note is missing or misplaced, or a new selection has an unavailable item type or service. */
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_orders_api_v1_production_orders_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["ProductionStatus"] | null;
+                product_id?: string | null;
+                /** @description Maximum items to return. */
+                limit?: number;
+                /** @description Number of matching items to skip. */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ProductionRead_"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `production.read` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_order_api_v1_production_orders_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductionRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `production.manage` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or the product is unavailable or outside manufacturing scope. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -10041,7 +12144,140 @@ export interface operations {
             };
         };
     };
-    list_history_api_v1_repair_orders__order_id__history_get: {
+    get_order_api_v1_production_orders__order_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductionRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `production.read` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Production order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_order_api_v1_production_orders__order_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgressUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductionRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `production.manage` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Production order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description The progress would regress, exceed the plan, or violate the lifecycle. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_history_api_v1_production_orders__order_id__history_get: {
         parameters: {
             query?: {
                 /** @description Maximum items to return. */
@@ -10063,7 +12299,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Page_RepairStageRead_"];
+                    "application/json": components["schemas"]["Page_ProductionStageRead_"];
                 };
             };
             /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
@@ -10077,7 +12313,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description Requires `repairs.read` and no pending password change. */
+            /** @description Requires `production.read` and no pending password change. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10086,7 +12322,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailError"];
                 };
             };
-            /** @description Repair order not found. */
+            /** @description Production order not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -10102,339 +12338,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    workload_api_v1_reports_workload_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WorkloadRead"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `reports.read` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-        };
-    };
-    list_roles_api_v1_roles_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RoleRead"][];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `roles.read` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-        };
-    };
-    create_role_api_v1_roles_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RoleCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RoleRead"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `roles.manage` and no pending password change. Non-superusers must hold all permissions being granted or removed. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Role code is already in use. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_role_api_v1_roles__role_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                role_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RoleRead"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `roles.read` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Role not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_role_api_v1_roles__role_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                role_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `roles.manage` and no pending password change. Non-superusers must hold all permissions being granted or removed. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Role not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_role_api_v1_roles__role_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                role_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RoleUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RoleRead"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `roles.manage` and no pending password change. Non-superusers must hold all permissions being granted or removed. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Role not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Role update conflicts with existing data. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Request validation failed or the role name or permissions is explicitly null. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UnprocessableError"];
                 };
             };
         };
@@ -10663,1371 +12566,6 @@ export interface operations {
             };
             /** @description The order is already closed in a different status. */
             409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_teams_api_v1_teams_get: {
-        parameters: {
-            query?: {
-                department_id?: string | null;
-                user_id?: string | null;
-                include_inactive?: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TeamRead"][];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `org.read` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_team_api_v1_teams_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TeamCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TeamRead"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `org.manage` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description A team with this name already exists in the department. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Request validation failed or the department ID is unknown. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UnprocessableError"];
-                };
-            };
-        };
-    };
-    get_team_api_v1_teams__team_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                team_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TeamRead"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `org.read` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Team not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_team_api_v1_teams__team_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                team_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `org.manage` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Team not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_team_api_v1_teams__team_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                team_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TeamUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TeamRead"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `org.manage` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Team not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description A team with this name already exists in the department. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Request validation failed or the department ID is unknown or department_id, name or is_active is null. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UnprocessableError"];
-                };
-            };
-        };
-    };
-    set_team_member_api_v1_teams__team_id__members__user_id__put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                team_id: string;
-                user_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TeamMemberSet"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TeamRead"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `org.manage` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Team not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Team membership changed concurrently. Retry the request. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Request validation failed or the user ID is unknown. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UnprocessableError"];
-                };
-            };
-        };
-    };
-    remove_team_member_api_v1_teams__team_id__members__user_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                team_id: string;
-                user_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TeamRead"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `org.manage` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Team or membership not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_users_api_v1_users_get: {
-        parameters: {
-            query?: {
-                /** @description Case-insensitive name, username or email. */
-                q?: string | null;
-                is_active?: boolean | null;
-                department_id?: string | null;
-                role_id?: string | null;
-                /** @description Maximum items to return. */
-                limit?: number;
-                /** @description Number of matching items to skip. */
-                offset?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Page_UserRead_"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `users.read` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_user_api_v1_users_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UserCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UserRead"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `users.manage` and no pending password change. Assigning roles also requires `users.assign_roles`. Non-superusers must hold the permissions being granted. Creating a superuser requires superuser status. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Username or email is already in use. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Request validation failed or a department or role ID is unknown. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UnprocessableError"];
-                };
-            };
-        };
-    };
-    get_user_api_v1_users__user_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                user_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UserRead"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `users.read` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description User not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_user_api_v1_users__user_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                user_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UserUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UserRead"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `users.manage` and no pending password change. Managing a superuser requires superuser status. Other targets must hold a subset of your permissions. Changing superuser status requires superuser status. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description User not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Email is already in use, the change would remove the last active superuser, or the caller is deactivating their own account. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Request validation failed or the department ID is unknown or full_name, is_active or is_superuser is null. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UnprocessableError"];
-                };
-            };
-        };
-    };
-    reset_password_api_v1_users__user_id__reset_password_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                user_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PasswordReset"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description The new password matches the username. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `users.manage` and no pending password change. Managing a superuser requires superuser status. Other targets must hold a subset of your permissions. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description User not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    set_user_roles_api_v1_users__user_id__roles_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                user_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UserRolesUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UserRead"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `users.assign_roles` and no pending password change. Managing a superuser requires superuser status. Other targets must hold a subset of your permissions. Non-superusers must hold all permissions on roles added or removed. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description User not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Request validation failed or a role ID is unknown. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UnprocessableError"];
-                };
-            };
-        };
-    };
-    unlock_user_api_v1_users__user_id__unlock_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                user_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UserRead"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `users.manage` and no pending password change. Managing a superuser requires superuser status. Other targets must hold a subset of your permissions. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description User not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_claims_api_v1_warranty_claims_get: {
-        parameters: {
-            query?: {
-                status?: components["schemas"]["ClaimStatus"] | null;
-                customer_id?: string | null;
-                /** @description Maximum items to return. */
-                limit?: number;
-                /** @description Number of matching items to skip. */
-                offset?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Page_ClaimRead_"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `warranty.read` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    submit_claim_api_v1_warranty_claims_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ClaimCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ClaimRead"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `warranty.manage` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Request validation failed or a customer, category, linked inquiry or coverage is unavailable or mismatched. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UnprocessableError"];
-                };
-            };
-        };
-    };
-    get_claim_api_v1_warranty_claims__claim_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                claim_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ClaimRead"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `warranty.read` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Warranty claim not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    advance_claim_api_v1_warranty_claims__claim_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                claim_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ClaimAdvance"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ClaimRead"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `warranty.review` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Warranty claim not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description The claim status change is invalid or the decision is final. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Request validation failed or a decision reason is missing or supplied during review. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UnprocessableError"];
-                };
-            };
-        };
-    };
-    list_coverages_api_v1_warranty_coverages_get: {
-        parameters: {
-            query?: {
-                customer_id?: string | null;
-                include_archived?: boolean;
-                /** @description Maximum items to return. */
-                limit?: number;
-                /** @description Number of matching items to skip. */
-                offset?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Page_CoverageRead_"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `warranty.read` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    configure_coverage_api_v1_warranty_coverages_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CoverageCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CoverageRead"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `warranty.configure` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Request validation failed or customer or category is unavailable or dates are invalid. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UnprocessableError"];
-                };
-            };
-        };
-    };
-    get_coverage_api_v1_warranty_coverages__coverage_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                coverage_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CoverageRead"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `warranty.read` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Warranty coverage not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    archive_coverage_api_v1_warranty_coverages__coverage_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                coverage_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CoverageArchive"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CoverageRead"];
-                };
-            };
-            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
-            401: {
-                headers: {
-                    /** @description Bearer authentication challenge. */
-                    "WWW-Authenticate"?: "Bearer";
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Requires `warranty.configure` and no pending password change. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailError"];
-                };
-            };
-            /** @description Warranty coverage not found. */
-            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12279,9 +12817,17 @@ export interface operations {
             };
         };
     };
-    health_health_get: {
+    list_claims_api_v1_warranty_claims_get: {
         parameters: {
-            query?: never;
+            query?: {
+                include_archived?: boolean;
+                status?: components["schemas"]["ClaimStatus"] | null;
+                customer_id?: string | null;
+                /** @description Maximum items to return. */
+                limit?: number;
+                /** @description Number of matching items to skip. */
+                offset?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -12294,19 +12840,2260 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    /**
-                     * @example {
-                     *       "status": "ok"
-                     *     }
-                     */
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": components["schemas"]["Page_ClaimRead_"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `warranty.read` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
     };
-    health_db_health_db_get: {
+    submit_claim_api_v1_warranty_claims_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClaimCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaimRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `warranty.manage` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or a customer, category, linked inquiry or coverage is unavailable or mismatched. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
+    get_claim_api_v1_warranty_claims__claim_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                claim_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaimRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `warranty.read` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Warranty claim not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    advance_claim_api_v1_warranty_claims__claim_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                claim_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClaimAdvance"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaimRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `warranty.review` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Warranty claim not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description The claim status change is invalid or the decision is final. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or a decision reason is missing or supplied during review. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
+    archive_claim_api_v1_warranty_claims__claim_id__archive_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                claim_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoverageArchive"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaimRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `warranty.review` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Warranty claim not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Only decided claims can be archived. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_coverages_api_v1_warranty_coverages_get: {
+        parameters: {
+            query?: {
+                customer_id?: string | null;
+                include_archived?: boolean;
+                /** @description Maximum items to return. */
+                limit?: number;
+                /** @description Number of matching items to skip. */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_CoverageRead_"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `warranty.read` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    configure_coverage_api_v1_warranty_coverages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoverageCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoverageRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `warranty.configure` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or customer or category is unavailable or dates are invalid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
+    get_coverage_api_v1_warranty_coverages__coverage_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                coverage_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoverageRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `warranty.read` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Warranty coverage not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_coverage_api_v1_warranty_coverages__coverage_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                coverage_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoverageArchive"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoverageRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `warranty.configure` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Warranty coverage not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_templates_api_v1_invoice_templates_get: {
+        parameters: {
+            query?: {
+                include_archived?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateRead"][];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `documents.read` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_template_api_v1_invoice_templates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `documents.manage` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Template or invoice not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Revision conflict or record is not an invoice. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or the layout or template version is invalid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
+    get_template_api_v1_invoice_templates__template_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `documents.read` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Template or invoice not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Revision conflict or record is not an invoice. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or the layout or template version is invalid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
+    update_template_api_v1_invoice_templates__template_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `documents.manage` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Template or invoice not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Revision conflict or record is not an invoice. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or the layout or template version is invalid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
+    get_presentation_api_v1_finance_records__record_id__presentation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PresentationRead"] | null;
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `finance.read` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Template or invoice not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Revision conflict or record is not an invoice. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or the layout or template version is invalid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
+    save_presentation_api_v1_finance_records__record_id__presentation_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PresentationSave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PresentationRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `finance.manage` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Template or invoice not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Revision conflict or record is not an invoice. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or the layout or template version is invalid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
+    assignees_api_v1_repair_orders__order_id__assignees_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `repairs.read` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Order is closed or replay differs. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or an entry or staff reference is invalid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
+    assign_api_v1_repair_orders__order_id__assignees_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignStaff"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `repairs.manage` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Order is closed or replay differs. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or an entry or staff reference is invalid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
+    entries_api_v1_repair_orders__order_id__worklog_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkEntryRead"][];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `repairs.read` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Order is closed or replay differs. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or an entry or staff reference is invalid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
+    append_api_v1_repair_orders__order_id__worklog_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkEntryCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkEntryRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `repairs.manage` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Order is closed or replay differs. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or an entry or staff reference is invalid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
+    costs_api_v1_repair_orders__order_id__costs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostRead"][];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `workshop.costs_read` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Order is closed or replay differs. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or an entry or staff reference is invalid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
+    cost_api_v1_repair_orders__order_id__costs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CostCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `workshop.costs_manage` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Order is closed or replay differs. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or an entry or staff reference is invalid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
+    assignees_api_v1_production_orders__order_id__assignees_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `production.read` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Order is closed or replay differs. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or an entry or staff reference is invalid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
+    assign_api_v1_production_orders__order_id__assignees_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignStaff"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `production.manage` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Order is closed or replay differs. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or an entry or staff reference is invalid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
+    entries_api_v1_production_orders__order_id__worklog_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkEntryRead"][];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `production.read` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Order is closed or replay differs. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or an entry or staff reference is invalid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
+    append_api_v1_production_orders__order_id__worklog_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkEntryCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkEntryRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `production.manage` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Order is closed or replay differs. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or an entry or staff reference is invalid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
+    costs_api_v1_production_orders__order_id__costs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostRead"][];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `workshop.costs_read` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Order is closed or replay differs. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or an entry or staff reference is invalid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
+    cost_api_v1_production_orders__order_id__costs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CostCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `workshop.costs_manage` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Order is closed or replay differs. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or an entry or staff reference is invalid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
+    list_tasks_api_v1_tasks_get: {
+        parameters: {
+            query?: {
+                include_archived?: boolean;
+                status?: ("pending" | "in_progress" | "completed" | "cancelled") | null;
+                priority?: ("low" | "normal" | "high" | "urgent") | null;
+                /** @description Maximum items to return. */
+                limit?: number;
+                /** @description Number of matching items to skip. */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_TaskRead_"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `tasks.read` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_task_api_v1_tasks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `tasks.manage` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Task not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Task is closed or archived. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or an assignee or record link is invalid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
+    oversight_api_v1_tasks_oversight_get: {
+        parameters: {
+            query?: {
+                assignee_id?: string | null;
+                status?: ("pending" | "in_progress" | "completed" | "cancelled") | null;
+                include_archived?: boolean;
+                /** @description Maximum items to return. */
+                limit?: number;
+                /** @description Number of matching items to skip. */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_TaskRead_"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `tasks.oversee` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_task_api_v1_tasks__task_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `tasks.read` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Task not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Task is closed or archived. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or an assignee or record link is invalid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
+    update_task_api_v1_tasks__task_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `tasks.manage` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Task not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Task is closed or archived. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or an assignee or record link is invalid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
+    list_notes_api_v1_tasks__task_id__notes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskNoteRead"][];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `tasks.read` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Task not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Task is closed or archived. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or an assignee or record link is invalid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
+    add_note_api_v1_tasks__task_id__notes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskNoteCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskNoteRead"];
+                };
+            };
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `tasks.manage` and no pending password change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Task not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Task is closed or archived. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Request validation failed or an assignee or record link is invalid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnprocessableError"];
+                };
+            };
+        };
+    };
+    workload_api_v1_reports_workload_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -12321,19 +15108,22 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    /**
-                     * @example {
-                     *       "database": "ok",
-                     *       "status": "ok"
-                     *     }
-                     */
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": components["schemas"]["WorkloadRead"];
                 };
             };
-            /** @description The database readiness query failed. */
-            503: {
+            /** @description Missing or invalid bearer credentials, expired or revoked session, or inactive account. */
+            401: {
+                headers: {
+                    /** @description Bearer authentication challenge. */
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailError"];
+                };
+            };
+            /** @description Requires `reports.read` and no pending password change. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

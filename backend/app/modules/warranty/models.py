@@ -33,6 +33,7 @@ class ClaimStatus(StrEnum):
 
 
 class WarrantyClaim(TimestampMixin, Base):
+    is_archived: Mapped[bool] = mapped_column(default=False)
     __tablename__ = "warranty_claims"
     __table_args__ = (
         CheckConstraint(

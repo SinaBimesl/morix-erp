@@ -10,6 +10,31 @@ export type Module = {
 };
 export const modules: Module[] = [
   {
+    key: 'invoice-templates',
+    title: 'قالب‌های فاکتور',
+    singular: 'قالب فاکتور',
+    path: '/invoice-templates',
+    group: 'ضمانت و مالی',
+    columns: ['name', 'version', 'is_archived'],
+  },
+  {
+    key: 'tasks',
+    title: 'وظایف من',
+    singular: 'وظیفه',
+    path: '/tasks',
+    group: 'عملیات کارگاه',
+    columns: ['title', 'assignee_ids', 'priority', 'deadline', 'status'],
+    hint: 'وظایف ایجاد شده یا واگذار شده به شما. واگذاری به همکاران به مجوز نظارت نیاز دارد.',
+  },
+  {
+    key: 'task-oversight',
+    title: 'نظارت بر وظایف',
+    singular: 'وظیفه',
+    path: '/tasks/oversight',
+    group: 'مدیریت',
+    columns: ['title', 'assignee_ids', 'priority', 'deadline', 'status'],
+  },
+  {
     key: 'repairs',
     title: 'تعمیرات',
     singular: 'پذیرش تعمیر',
@@ -49,7 +74,7 @@ export const modules: Module[] = [
     path: '/inventory/items',
     group: 'تأمین و تولید',
     columns: ['supply_id', 'product_id', 'unit', 'balance'],
-    hint: 'همهٔ کالاها در انبار مرکزی هستند. رسید خرید و تکمیل تولید به صورت خودکار موجودی را تغییر نمی‌دهند.',
+    hint: 'همه کالاها در انبار مرکزی هستند. رسید خرید و تکمیل تولید به صورت خودکار موجودی را تغییر نمی‌دهند.',
   },
   {
     key: 'purchase-requests',
@@ -175,7 +200,7 @@ export const modules: Module[] = [
     singular: 'مجوز',
     path: '/permissions',
     group: 'مدیریت',
-    columns: ['code', 'description'],
+    columns: ['module_title_fa', 'title_fa', 'description_fa', 'code'],
   },
   {
     key: 'audit',
@@ -190,6 +215,7 @@ export const moduleByKey = (key: string) => modules.find((m) => m.key === key);
 export const apiPath = (m: Module) => '/api/v1' + m.path;
 export const listOperation = (m: Module) => operation('get', apiPath(m));
 export function detailPath(m: Module) {
+  if (m.key === 'task-oversight') return '/api/v1/tasks/{task_id}';
   return Object.keys(importedOperations)
     .find(
       (key) =>
@@ -213,10 +239,15 @@ export const actionLabels: Record<string, string> = {
   delete: 'حذف',
   post: 'ثبت',
   put: 'ثبت',
+  notes: 'یادداشت‌ها',
+  assignees: 'مسئولان کار',
+  worklog: 'یادداشت، مصرف مواد و نیروی کار',
+  costs: 'هزینه‌های داخلی',
   cancel: 'لغو درخواست',
+  archive: 'بایگانی یا بازگرداندن',
   order: 'صدور سفارش خرید',
-  history: 'تاریخچهٔ مراحل',
-  maintenance: 'سابقهٔ سرویس',
+  history: 'تاریخچه مراحل',
+  maintenance: 'سابقه سرویس',
   'maintenance-schedules': 'برنامه‌های نگهداری',
   movements: 'گردش موجودی',
   payments: 'پرداخت‌ها',
@@ -232,7 +263,7 @@ export function actionTitle(op: Operation) {
   if (op.path.includes('/members/'))
     return op.method === 'delete' ? 'حذف عضو تیم' : 'افزودن یا ویرایش عضو تیم';
   if (op.method === 'patch' && op.path.includes('/maintenance-schedules/'))
-    return 'ویرایش برنامهٔ نگهداری';
+    return 'ویرایش برنامه نگهداری';
   return (
     actionLabels[
       op.path
@@ -267,6 +298,11 @@ export const referenceModules: Record<string, string> = {
   role_ids: 'roles',
   role_id: 'roles',
   user_id: 'users',
+  staff_id: 'users',
+  stock_item_id: 'inventory',
+  assignee_ids: 'users',
+  assignee_id: 'users',
+  created_by_id: 'users',
   actor_id: 'users',
   requested_by_id: 'users',
   recorded_by_id: 'users',

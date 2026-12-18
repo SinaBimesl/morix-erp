@@ -7,6 +7,7 @@ import { execute, operation, rows } from '@/api/runtime';
 import { Button } from '@/components/ui/button';
 import { Failure, Loading } from '@/components/feedback';
 import { persianDigits, valueLabel, displayDate } from '@/lib/i18n';
+import { MyTasks } from './my-tasks';
 import { Value } from './value';
 export function Dashboard() {
   const { user, can } = useSession();
@@ -72,6 +73,7 @@ export function Dashboard() {
           }).format(new Date())}
         </span>
       </header>
+      <MyTasks />
       <section className="quick-actions" aria-label="دسترسی سریع">
         {[
           { grant: 'repairs.read', key: 'repairs', title: 'پذیرش و پیگیری تعمیر', icon: Wrench },
@@ -146,7 +148,7 @@ export function Dashboard() {
               <h2>آخرین پذیرش‌ها</h2>
               <Button asChild variant="ghost">
                 <Link to="/modules/$module" params={{ module: 'repairs' }}>
-                  همهٔ تعمیرات <ArrowUpLeft size={16} />
+                  همه تعمیرات <ArrowUpLeft size={16} />
                 </Link>
               </Button>
             </div>
@@ -183,7 +185,7 @@ export function Dashboard() {
               <h2>موعدهای نگهداری</h2>
               <Button asChild variant="ghost">
                 <Link to="/modules/$module" params={{ module: 'maintenance-due' }}>
-                  مشاهدهٔ همه
+                  مشاهده همه
                 </Link>
               </Button>
             </div>

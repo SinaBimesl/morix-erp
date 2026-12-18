@@ -101,8 +101,12 @@ def run(command, *, env=None, cwd=ROOT, **kwargs):
 
 def available(port):
     with socket.socket() as sock:
+        # Match the servers: a recently closed connection in TIME_WAIT is not
+        # a live conflicting service. listen() still rejects a live listener.
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             sock.bind(("127.0.0.1", port))
+            sock.listen(1)
         except OSError as exc:
             raise RuntimeError(
                 f"Loopback port {port} is occupied; no existing service was changed."

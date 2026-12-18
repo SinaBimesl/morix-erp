@@ -2,21 +2,40 @@ from fastapi import FastAPI
 from starlette.types import ASGIApp
 
 from app.api import health
+from app.core.record_links import READERS
 from app.core.request_log import RequestLogMiddleware, configure_logging
 from app.modules.catalog.api import router as catalog_router
 from app.modules.customers.api import router as customers_router
+from app.modules.customers.links import require_record as customer_link
+from app.modules.documents.api import router as documents_router
 from app.modules.finance.api import router as finance_router
+from app.modules.finance.links import require_record as finance_link
 from app.modules.inventory.api import router as inventory_router
 from app.modules.maintenance.api import router as maintenance_router
 from app.modules.production.api import router as production_router
+from app.modules.production.links import require_record as production_link
 from app.modules.purchasing.api import router as purchasing_router
 from app.modules.repairs.api import router as repairs_router
+from app.modules.repairs.links import require_record as repair_link
 from app.modules.reporting.api import router as reporting_router
 from app.modules.sales.api import router as sales_router
+from app.modules.sales.links import require_record as sales_link
+from app.modules.tasks.api import router as tasks_router
 from app.modules.users.api import router as users_router
 from app.modules.warranty.api import router as warranty_router
 from app.modules.warranty.claims_api import router as warranty_claims_router
 from app.modules.warranty.coverage_api import router as warranty_coverage_router
+from app.modules.workshop.api import router as workshop_router
+
+READERS.update(
+    {
+        "repairs": ("repairs.read", repair_link),
+        "production": ("production.read", production_link),
+        "customers": ("customers.read", customer_link),
+        "sales": ("sales.read", sales_link),
+        "finance": ("finance.read", finance_link),
+    }
+)
 
 
 class _RequestLoggedFastAPI(FastAPI):
@@ -58,6 +77,9 @@ def create_app() -> FastAPI:
     app.include_router(warranty_router, prefix="/api/v1")
     app.include_router(warranty_claims_router, prefix="/api/v1")
     app.include_router(warranty_coverage_router, prefix="/api/v1")
+    app.include_router(documents_router, prefix="/api/v1")
+    app.include_router(workshop_router, prefix="/api/v1")
+    app.include_router(tasks_router, prefix="/api/v1")
     app.include_router(reporting_router, prefix="/api/v1")
     return app
 

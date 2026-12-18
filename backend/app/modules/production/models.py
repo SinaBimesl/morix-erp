@@ -1,10 +1,11 @@
 import uuid
+from datetime import datetime
 from enum import StrEnum
 
 from sqlalchemy import CheckConstraint, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.db import Base, TimestampMixin
+from app.core.db import Base, TimestampMixin, utcnow
 
 REPAIR_ONLY_GUITAR_CODES = {"classical-guitar", "acoustic-guitar"}
 
@@ -78,3 +79,16 @@ class ProductionOrder(TimestampMixin, Base):
         if status == ProductionStatus.COMPLETED:
             return completed_quantity == self.quantity
         return True
+
+
+class ProductionStageEvent(Base):
+    __tablename__ = "production_stage_events"
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    order_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("production_orders.id", ondelete="RESTRICT"), index=True
+    )
+    actor_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    previous_status: Mapped[str | None] = mapped_column(String(20))
+    status: Mapped[str] = mapped_column(String(20))
+    completed_quantity: Mapped[int]
+    recorded_at: Mapped[datetime] = mapped_column(default=utcnow)

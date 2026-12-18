@@ -134,3 +134,20 @@ PostgreSQL server was stopped after verification.
   assets, ignore rules and other data are preserved. No staging or commit.
   **Next:** owner/workshop usability acceptance with real staff assignments;
   production container/host and existing release gates remain open.
+
+## V1.1 owner feedback
+
+Execution and acceptance criteria for U01–U08 are tracked in
+[BACKEND_ROADMAP.md](BACKEND_ROADMAP.md#v11-workshop-usability-owner-request-2026-12-18).
+Use the existing Persian RTL design system and UI UX Pro Max accessibility
+guidance. Preserve form state during inline management and provide buttons for
+every drag action. Production release gates above remain open.
+
+V1.1 development verification passed 20 real-API browser workflows, 15 Vitest
+tests, TypeScript, ESLint, Prettier, asset preflight, build and generated/live
+contract parity. Includes keyboard and pointer invoice reordering, real A4 PDF
+with embedded Vazir fonts, 375px invoice accessibility, task delegation/notes,
+inline references, safe removal and attributed workshop history.
+Backend regression is 484 PostgreSQL 17.12 tests, zero skips; migrations are
+at 0023 without drift. Evidence and limits: docs/V1_1_WORKFLOWS.md.
+Next: owner usability/staff grants and existing production/browser/printer gates.

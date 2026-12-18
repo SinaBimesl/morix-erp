@@ -27,6 +27,7 @@ class StockItem(TimestampMixin, Base):
     product_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("product_categories.id", ondelete="RESTRICT"), unique=True
     )
+    is_active: Mapped[bool] = mapped_column(default=True)
     unit: Mapped[str] = mapped_column(String(32))
     balance: Mapped[Decimal] = mapped_column(Numeric(18, 3), default=Decimal("0.000"))
 
