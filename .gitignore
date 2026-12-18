@@ -26,3 +26,5 @@ htmlcov/
 
 #other
 *.pdf
+fonts/
+logo/
