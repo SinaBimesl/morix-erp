@@ -1265,34 +1265,16 @@
     "ast_hash": "038d0916c7a51f8a39c68a6798a9317a",
     "semantic_hash": ""
   },
-  "frontend/vite.config.ts": {
-    "mtime": 1797564022.218875,
-    "seen": 1797565495.3984919,
-    "ast_hash": "a43ff329a330cd2df3996dace3509b25",
-    "semantic_hash": ""
-  },
   "AGENTS.md": {
     "mtime": 1797570423.357249,
     "seen": 1797570541.4554462,
     "ast_hash": "b64fb1326c968efd8dcb796b8590490a",
     "semantic_hash": ""
   },
-  "BACKEND_ROADMAP.md": {
-    "mtime": 1797599428.8258672,
-    "seen": 1797599433.4292576,
-    "ast_hash": "8a202cefc2ec8a16ceb9849771cc9e6e",
-    "semantic_hash": ""
-  },
   "CLAUDE.md": {
     "mtime": 1797565312.207154,
     "seen": 1797565495.3986638,
     "ast_hash": "a4ed1f6b646de4c2e8595e86033aeb91",
-    "semantic_hash": ""
-  },
-  "FRONTEND_ROADMAP.md": {
-    "mtime": 1797565512.720137,
-    "seen": 1797570541.4554522,
-    "ast_hash": "a6a9296b559db87e38776d856edaef69",
     "semantic_hash": ""
   },
   "docs/BACKEND_DESIGN.md": {
@@ -1371,6 +1353,30 @@
     "mtime": 1797599472.7893145,
     "seen": 1797599475.6208508,
     "ast_hash": "b5be5564f6e846c5d18e2ae94d8c331f",
+    "semantic_hash": ""
+  },
+  "frontend/vite.config.ts": {
+    "mtime": 1797600149.2039924,
+    "seen": 1797600750.0486968,
+    "ast_hash": "3696bfdaad89775a94bf030aad99db29",
+    "semantic_hash": ""
+  },
+  "BACKEND_ROADMAP.md": {
+    "mtime": 1797600708.3157818,
+    "seen": 1797600750.0487018,
+    "ast_hash": "c44748f490790d4947285fcc2ce85d9f",
+    "semantic_hash": ""
+  },
+  "FRONTEND_ROADMAP.md": {
+    "mtime": 1797600708.314782,
+    "seen": 1797600750.0487056,
+    "ast_hash": "d12fe4720be25c3d0e6c224d234d6170",
+    "semantic_hash": ""
+  },
+  "docs/LOCAL_REVIEW.md": {
+    "mtime": 1797600708.3127818,
+    "seen": 1797600750.048717,
+    "ast_hash": "a83cb5a89aeb61c54e2aafef540f68fa",
     "semantic_hash": ""
   }
 }

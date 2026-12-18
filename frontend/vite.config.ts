@@ -8,6 +8,7 @@ import { ownerAssets } from './scripts/assets.mjs';
 export default defineConfig({
   plugins: [react(), tailwindcss(), ownerAssets()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+  cacheDir: process.env.MORIX_VITE_CACHE_DIR || 'node_modules/.vite',
   server: {
     port: 5173,
     proxy: {

@@ -118,3 +118,19 @@ The repository's newly added graph maintenance instructions were followed with
 `graphify update .` (AST-only). Generated graphify-out artifacts and concurrent
 owner .codex/frontend instruction files were preserved. The disposable
 PostgreSQL server was stopped after verification.
+
+## Persistent workshop review environment, 2026-12-18
+
+- [x] **F9 Local owner review environment.** Depends on F8. Acceptance: isolated
+  persistent PostgreSQL 17, real backend/API, Vite hot reload, Persian synthetic
+  records across V1, private staff accounts, safe start/stop/confirmed-reset,
+  browser permission/RTL checks and restart persistence. Evidence and exact
+  commands: [docs/LOCAL_REVIEW.md](docs/LOCAL_REVIEW.md).
+  Five role logins and 27 module lists passed in Chromium; a browser-created
+  customer and all 36 business-table contents survived stop/start. An actual
+  HMR update passed. Backend 465 tests / zero skips, frontend 12 tests, eight
+  launcher safety tests, lint/format/build and Alembic 0019/no drift passed.
+  Review data, secrets, logs and caches use the already ignored `.env.review/`;
+  assets, ignore rules and other data are preserved. No staging or commit.
+  **Next:** owner/workshop usability acceptance with real staff assignments;
+  production container/host and existing release gates remain open.

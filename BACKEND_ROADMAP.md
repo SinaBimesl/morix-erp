@@ -1078,3 +1078,20 @@ The built frontend passed local real-API Nginx TLS desktop/mobile smoke checks.
 The new frontend container export is blocked by the local rootless Docker version
 endpoint failure; this does not supersede earlier successful backend rehearsals.
 Actual-host deployment, backup activation and existing owner/CVE gates remain open.
+
+## Persistent local V1 owner review, 2026-12-18
+
+- [x] **Local workshop review setup** (development only; depends on the approved
+  V1 milestone and F8). Isolated PostgreSQL 17.12 cluster/database, restricted
+  API DB role, Vite and real API fixtures, private random staff passwords,
+  persistent start/stop and interactive confirmed reset are implemented.
+  Acceptance/evidence: [docs/LOCAL_REVIEW.md](docs/LOCAL_REVIEW.md), F9 in
+  FRONTEND_ROADMAP.md. Full regression on a separate disposable PostgreSQL 17
+  database: **465 passed, zero skips**, one existing warning, 184.06 seconds.
+  Alembic **0019 (head)** and no drift; Ruff passed, 149 files formatted.
+  Browser permission checks and unchanged content across all 36 business tables
+  after stop/start passed. No backend behavior, schema, production gate,
+  business policy, owner asset or ignore rule changed. Review services are left
+  running locally. No staging or commit. Next: owner usability/staff acceptance
+  and the existing actual-host/container/production release tasks; no local
+  review blocker remains.

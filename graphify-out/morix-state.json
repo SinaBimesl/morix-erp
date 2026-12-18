@@ -1,11 +1,11 @@
 {
   "version": "0.9.131",
-  "built_at": "2026-12-18T13:11:16.200977+00:00",
+  "built_at": "2026-12-18T13:32:30.558747+00:00",
   "files": {
     "AGENTS.md": "3d42e9a60c002d81918750413c513a3fbffd5dc57cecc90c3695cff3a67d3542",
-    "BACKEND_ROADMAP.md": "666d63a8be1d0630f03d1eedfcc9c6932599edd59ef79be1d37398b2a80407d4",
+    "BACKEND_ROADMAP.md": "83ba5764dd5831385b3ab920dcc1b282587ea595e42a08b5e3f72de3f0c1edc0",
     "CLAUDE.md": "e0305cad78f8a98af069907dd4a7216f85f310cbc0f7327544d0c5051050e172",
-    "FRONTEND_ROADMAP.md": "103763fc52c6e0061cd14c26a4e11b0221719ae9270aab1d66fb8928a002ee9f",
+    "FRONTEND_ROADMAP.md": "e63ddd75070fb29f1f9c02a544348e8b16d966b901468d68fc12f2f8e49072df",
     "backend/app/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "backend/app/api/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "backend/app/api/health.py": "baa46e81e9e6b8b270bfff61fad5bdbfaa6eca5e8ac419506e00dba1796bb89f",
@@ -184,6 +184,7 @@
     "docs/FRONTEND_VERIFICATION.md": "cf9426ddc031606165c5fbe2f3244ebb94e9219cab0240e70d844ac18fcc2fea",
     "docs/GRAPHIFY.md": "bb5d81c4f0a8e9ea389b0b569106610563c54173bbc14a7e6c6255de0d771472",
     "docs/INTEGRATION_TEST_MATRIX.md": "d34a9123aab7118ef175517986d50a99f96d4bb17fa2e8b81901e72c7a94e216",
+    "docs/LOCAL_REVIEW.md": "4faf24891933a5ffa66edb8b282ffc913ceae9859bc044f0c431ac9b7dcbb5af",
     "docs/OPERATIONS.md": "2b43d88236cce89a02d547127da3147044bc2745bd23675c11775de84c12ba20",
     "docs/OWNER_DECISIONS.md": "8c17406f27e9105d2d34c79dac5822d08ad0eba1c6816c4331fd933d2d4b1699",
     "docs/SECURITY_REVIEW.md": "8ef56fa9a872c86fb6a2acc5a251e44a2b029098ba43faf8e198b6939306dbe8",
@@ -230,7 +231,7 @@
     "frontend/tests/localization.test.ts": "057fc4cbafc847ad5e486c9a28649c6b8e31089fc0baf259999912762b6f038b",
     "frontend/tests/setup.ts": "91a3c8962a0edcb956206a501d943fe99e1c78c6d4d8b5c9a948a3362c75978c",
     "frontend/tsconfig.json": "7852d8e5dce7a00d6e3822de37908a9403df527191185bee5367f29a2b4b695a",
-    "frontend/vite.config.ts": "fbf99c6c76f590e356dc1f0461cd4c56abe5a21803c69f1cd97a10c9a38954a3"
+    "frontend/vite.config.ts": "d444c4dad23b5ad22870c52ea1089d95695e14606af07c9aef6c908e832e3082"
   },
   "inputs": {
     ".graphifyignore": "7d2e241eb2d2926adac4fb8cf1779beafed4fc674734209e98706eeadcd29cb5",
@@ -244,11 +245,11 @@
     "docs/openapi.v1.json": "57afe547383406039662d673e471367bf8bfcd89cc7bf2af188e570d486f32ce",
     "frontend/src/api/contract.json": "d6023549aabacb1bdfb774d34b137daa8726bb0605c65d2d8b3cb7ad68eeda8e"
   },
-  "graph_sha256": "a52cfe4d5d60c7ce1c6fdc40670d4380676705826a41ce0106a6bd1f2ffbd8b0",
-  "manifest_sha256": "fa4fabc4f4cb945a6a1d09789f2f371a517837ec3e84f8e61afa28b424fb1293",
+  "graph_sha256": "7b5e2d43308c133f74a9fbbdd37bdabe4966fc47a0fdf067d6bcf59369c9a4e8",
+  "manifest_sha256": "c90f46153cb8545e2e278795ca9012d715d5e401c5c115d37935e47eb456babf",
   "summary": {
-    "nodes": 2101,
-    "edges": 6363,
-    "represented_sources": 227
+    "nodes": 2111,
+    "edges": 6374,
+    "represented_sources": 228
   }
 }
