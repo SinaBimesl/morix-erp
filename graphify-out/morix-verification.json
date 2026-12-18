@@ -1,0 +1,89 @@
+{
+  "measured_at": "2026-12-18T13:11:25.313595+00:00",
+  "graph": {
+    "nodes": 2101,
+    "edges": 6363,
+    "represented_sources": 227
+  },
+  "estimator": "ceil(UTF-8 bytes / 4); not a model tokenizer or billing measurement",
+  "naive_baseline": {
+    "corpus_files": 229,
+    "corpus_bytes": 1562968,
+    "corpus_tokens_estimate": 390742,
+    "full_graph_tokens_estimate": 651959
+  },
+  "tasks": [
+    {
+      "task": "Locate request transaction boundary",
+      "command": [
+        "bash",
+        "tools/graphify/run",
+        "def",
+        "get_session"
+      ],
+      "verified_source": {
+        "file": "backend/app/core/db.py",
+        "start": 76,
+        "end": 92
+      },
+      "retrieval_bytes": 67,
+      "verification_source_bytes": 698,
+      "retrieval_plus_verification_tokens_estimate": 192,
+      "owning_file_tokens_estimate": 768,
+      "saving_vs_owning_file_percent": 75.08,
+      "saving_vs_naive_full_corpus_percent": 99.95
+    },
+    {
+      "task": "Locate frontend token setter",
+      "command": [
+        "bash",
+        "tools/graphify/run",
+        "def",
+        "setToken"
+      ],
+      "verified_source": {
+        "file": "frontend/src/api/client.ts",
+        "start": 1,
+        "end": 7
+      },
+      "retrieval_bytes": 82,
+      "verification_source_bytes": 246,
+      "retrieval_plus_verification_tokens_estimate": 82,
+      "owning_file_tokens_estimate": 593,
+      "saving_vs_owning_file_percent": 86.17,
+      "saving_vs_naive_full_corpus_percent": 99.98
+    },
+    {
+      "task": "Inspect full frontend HTTP client",
+      "command": [
+        "bash",
+        "tools/graphify/run",
+        "outline",
+        "frontend/src/api/client.ts"
+      ],
+      "verified_source": {
+        "file": "frontend/src/api/client.ts",
+        "start": 1,
+        "end": 64
+      },
+      "retrieval_bytes": 382,
+      "verification_source_bytes": 2372,
+      "retrieval_plus_verification_tokens_estimate": 689,
+      "owning_file_tokens_estimate": 593,
+      "saving_vs_owning_file_percent": -16.1,
+      "saving_vs_naive_full_corpus_percent": 99.82
+    }
+  ],
+  "extraction_llm_input_tokens": 0,
+  "extraction_llm_output_tokens": 0,
+  "extraction_api_calls": 0,
+  "limitations": [
+    "Retrieval sizes include the source ranges actually inspected for verification.",
+    "Whole-file inspection can cost more with graph output added.",
+    "This does not measure savings over an expert rg workflow or total session usage.",
+    "Five disposable integration tests cover exclusions, updates, deletion and stale state.",
+    "Twenty code files produce no symbols; .mako and .gitkeep are unsupported.",
+    "tests get_session returned no tests despite source-level coverage; missing edges are inconclusive.",
+    "Ambiguous section names may require the exact node ID even with path qualification."
+  ]
+}

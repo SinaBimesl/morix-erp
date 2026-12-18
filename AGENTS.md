@@ -75,14 +75,44 @@ Validate UX decisions against actual business requirements and backend capabilit
 
 ## graphify
 
-This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+Use the project-scoped `.codex/skills/graphify/SKILL.md` for `$graphify` or
+`/graphify` and codebase navigation. Setup and maintenance:
+[docs/GRAPHIFY.md](docs/GRAPHIFY.md). Run commands from the repository root.
 
-When the user types `/graphify`, use the installed graphify skill or instructions before doing anything else.
-
-Rules:
-- When graphify-out/graph.json exists, use the graph before your first grep, search or source-file read for a codebase question, and put this rule in every subagent prompt that explores code. For a precise structural lookup, run a terse `file:line` command — `graphify def NAME`, `graphify callers NAME` / `graphify callees NAME` (add `--depth 3` for callers of callers), `graphify chain FROM TO`, `graphify importers FILE`, `graphify tests NAME`, or `graphify outline FILE`; `callers` already cross-checks with rg, so do not grep again to confirm. Use `graphify query "<question>"` for a broad question about how a feature spans files. Read raw files only for the lines these commands point to. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. When the answer is under a Markdown heading, `graphify section "<heading>"` prints that section's text, so the .md need not be opened. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
-- Dirty graphify-out/ files are expected after hooks or incremental updates; dirty graph files are not a reason to skip graphify. Only skip graphify if the task is about stale or incorrect graph output, or the user explicitly says not to use it.
-- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
-- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
-- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
-- A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.
+- Before the first code search/read, run `bash tools/graphify/run status`.
+  Query the existing graph first when fresh. If stale, inspect the changed
+  paths and run `bash tools/graphify/run refresh`; use `rebuild` only for an
+  unknown/corrupt baseline, pin/schema/exclusion changes or failed reconciliation.
+- Retrieve only the current task's symbols, owning module, immediate callers,
+  interfaces and tests. Use `bash tools/graphify/run def NAME`, `outline FILE`,
+  `callers NAME`, `callees NAME`, `importers FILE`, `tests NAME` or `chain A B`.
+  For broader work use `query "focused question" --depth 1 --budget 1500`,
+  `path A B`, `explain NAME` or `section "path::heading"`. Narrow ambiguous
+  names by path. Expand a query only when its output justifies the extra scope.
+- Never load the whole graph, repository, report or all wiki articles as context.
+  A wiki index, if present and fresh, is only a navigation aid. A script may
+  load graph JSON locally for validation or a bounded fallback traversal;
+  print only matching nodes/edges and their source locations.
+- Verify graph findings against the current source ranges before edits or
+  factual claims. The graph is a derived index: source code, OpenAPI and
+  approved documentation remain authoritative. Missing edges do not prove
+  absence; TypeScript/dynamic calls, permissions and runtime behavior need
+  direct inspection and appropriate tests. An rg cross-check does not replace
+  reading the relevant source. Never infer business rules from graph edges.
+- Refresh after structural, import, route, model, migration, test or document
+  changes and at task completion. Updates derive affected files from the
+  manifest, including deletions and import partners; resolution changes may
+  legitimately require a wider upstream rebuild. Recheck status afterward.
+- Honor `.graphifyignore` on every scan/update. Keep secrets, live customer
+  data, backups, dependencies, caches, artifacts, fonts and logos excluded.
+  Customer domain source and synthetic tests are allowed. Review newly added
+  roots/data before expanding scope. Never enable cloud, LLM extraction,
+  live-database scanning, auto-install/upgrade or hooks for this integration.
+- If Graphify is missing, broken, stale or incomplete and cannot be refreshed,
+  report the reason and use task-scoped `rg` plus small source ranges. Do not
+  treat a failed or empty query as evidence that functionality does not exist.
+  Do not block unrelated work on graph tooling. If delegation is explicitly
+  authorized, include this policy in every code-exploration agent prompt.
+- Graph outputs may be dirty after refresh; do not skip freshness checks for
+  that reason. Graph JSON is rewritten whole. Keep generated caches local;
+  tracked historical cache files remain tracked until explicitly removed.

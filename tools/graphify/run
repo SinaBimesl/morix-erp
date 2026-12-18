@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+tool_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+project_root="$(cd -- "$tool_dir/../.." && pwd)"
+cd -- "$project_root"
+export UV_CACHE_DIR="${UV_CACHE_DIR:-/tmp/morix-graphify-uv-cache}"
+if [[ "${1:-}" == setup ]]; then
+  exec uv sync --project "$tool_dir" --locked
+fi
+if [[ ! -x "$tool_dir/.venv/bin/python" ]]; then
+  echo 'Run bash tools/graphify/run setup first.' >&2
+  exit 2
+fi
+# Retrieval and graph updates run offline, with a fixed project output directory.
+export GRAPHIFY_OUT="graphify-out"
+unset GRAPHIFY_FORCE GRAPHIFY_RCFILE
+exec "$tool_dir/.venv/bin/python" "$tool_dir/project.py" "$@"

@@ -24,6 +24,17 @@ htmlcov/
 .vscode/
 .DS_Store
 
+# Graphify regenerable caches and machine-specific state (graph remains shareable)
+graphify-out/cache/
+graphify-out/.graphify_python
+graphify-out/.graphify_build_state.json
+graphify-out/.graphify_partition_cache.json
+graphify-out/.graphify_labels.json.sig
+graphify-out/.graphify_labels.pending.json
+graphify-out/.pending*
+graphify-out/.needs_update
+graphify-out/.lock
+
 #other
 *.pdf
 fonts/

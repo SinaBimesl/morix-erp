@@ -6,6 +6,34 @@ audit of the code on 2026-11-27, reconciled with `AGENTS.md` and the
 implementation through 2026-12-18. `AGENTS.md` supersedes conflicting legacy
 instructions; historical verification below is labelled by date.
 
+## Developer tooling: project-scoped Graphify (2026-12-18)
+
+- [x] **T-GRAPH-1 Persistent, scoped codebase navigation.** Owner-requested
+  tooling task; independent of production release acceptance. Depends on
+  existing backend/frontend source and approved documentation.
+  - Acceptance: review/pin upstream before project installation, audit excluded
+    paths, index both implementations locally, use bounded graph-first queries
+    verified against source, exercise incremental updates/freshness/fallback,
+    and document reproducible setup and context-size evidence.
+  - Reviewed/pinned Graphify 0.9.131 with a separate hashed uv lock/environment.
+    Adapted the Codex skill and root/frontend agent policies. The local graph
+    indexes allowed source/configs, tests, migrations and Markdown structure;
+    excludes agent libraries, private data/assets and generated artifacts.
+  - Verified five disposable integration tests: scan/caller exclusions,
+    preserved-mtime changes, rename/delete pruning, contract/policy freshness,
+    graph/manifest tampering, symlinks and no-op refresh. Tooling Ruff lint/format,
+    shell syntax, locked dependency check and whitespace checks passed.
+  - Setup/maintenance and limitations: [GRAPHIFY.md](docs/GRAPHIFY.md).
+    Graph counts and measured retrieval plus source-verification sizes:
+    `graphify-out/morix-verification.json`. Extraction makes no LLM/API calls.
+    Missing edges and unsupported/dynamic syntax require targeted source reads.
+  - Application source, OpenAPI and owner assets were preserved. PostgreSQL/API
+    and migration tests were not rerun for this tooling-only task; existing
+    development and production gates below retain their original evidence.
+  - Next: use `bash tools/graphify/run status` and task-scoped retrieval for the
+    next authorized engineering task; frontend container/actual-host/staff
+    acceptance and backend production release gates remain open.
+
 **The owner approved the V1 backend development milestone and authorized
 frontend development on 2026-12-18.** Production deployment gates are tracked separately.
 
