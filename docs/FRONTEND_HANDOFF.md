@@ -1,6 +1,7 @@
 # V1 backend handoff
 
-The internal staff API is ready for frontend integration after owner approval.
+The owner approved the V1 backend milestone and frontend development on
+2026-12-18. The internal staff API is ready for frontend integration.
 Its base path is /api/v1. Live OpenAPI is available at /openapi.json and
 interactive documentation at /docs. The [OpenAPI snapshot](openapi.v1.json)
 records 136 verified operations, their request and response schemas,
@@ -8,7 +9,7 @@ permission descriptions, filters and errors.
 
 Use the same origin for the frontend and API. For local frontend development,
 proxy /api/v1 to http://127.0.0.1:8000. The backend has no CORS middleware.
-Frontend implementation requires owner approval. The product is Persian-first
+Frontend work follows [the frontend roadmap](../FRONTEND_ROADMAP.md). The product is Persian-first
 and RTL-first, with Vazir typography. Localize presentation while preserving
 API field names, enum values, UUIDs and currency identifiers in requests.
 

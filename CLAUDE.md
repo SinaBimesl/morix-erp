@@ -1,5 +1,10 @@
 # MorixERP
 
+The owner approved the V1 backend development milestone and frontend work on
+2026-12-18. Current frontend instructions are in AGENTS.md and FRONTEND_ROADMAP.md.
+Backend production release gates remain in force. Older frontend approval notes
+below describe the earlier backend-first phase.
+
 Backend-first workshop management system for a guitar business: manufacturing,
 sales, repairs, and related departments. The API title is "MorixERP"; the repo
 and README still say "MERP".

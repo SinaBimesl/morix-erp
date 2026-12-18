@@ -196,3 +196,12 @@ disposable database reported 0019 (head) with no drift. Ruff and the uv
 lockfile check passed. The original Btrfs-backed test attempt was discarded
 after filesystem errors. Development completion and actual-host production
 acceptance are separate roadmap gates.
+
+## Authorized frontend integration, 2026-12-18
+
+The owner approved the backend development milestone and frontend work.
+Use the [frontend build and deployment procedure](../frontend/README.md)
+and `deploy/ubuntu/nginx.frontend.conf` for the same-origin SPA. Original
+ignored font/logo assets must be provisioned before build and copied only
+into the static release artifact. The existing PostgreSQL, migration, TLS,
+network, backup, CVE and actual-host acceptance gates remain in force.

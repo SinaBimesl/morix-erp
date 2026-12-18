@@ -6,8 +6,8 @@ audit of the code on 2026-11-27, reconciled with `AGENTS.md` and the
 implementation through 2026-12-18. `AGENTS.md` supersedes conflicting legacy
 instructions; historical verification below is labelled by date.
 
-**Frontend implementation requires owner approval after the V1 development
-milestone review.** Production deployment gates are tracked separately.
+**The owner approved the V1 backend development milestone and authorized
+frontend development on 2026-12-18.** Production deployment gates are tracked separately.
 
 ## How to use this file
 
@@ -49,7 +49,9 @@ milestone review.** Production deployment gates are tracked separately.
   Ruff lint/format and the uv lockfile check passed.
 - The [frontend handoff](docs/FRONTEND_HANDOFF.md) and
   [OpenAPI contract](docs/openapi.v1.json) cover 136 operations, 129 protected
-  operations and 31 grants. Frontend implementation awaits owner approval.
+  operations and 31 grants. The owner approved the backend milestone and
+  authorized frontend development on 2026-12-18. Frontend execution follows
+  [FRONTEND_ROADMAP.md](FRONTEND_ROADMAP.md). Production gates remain open.
 - The isolated release rehearsal passed backup at 0012, SQL review, upgrade
   to 0019, restore, schema drift and restricted-runtime API access. Nginx
   passed syntax and certificate-validated HTTPS against the real API.
@@ -1037,3 +1039,14 @@ Added to [BUSINESS_REQUIREMENTS.md §6](docs/BUSINESS_REQUIREMENTS.md#6-open-que
   categories?
 - Q17: Which approved grants should each staff member receive?
 - Q18: How long must audit events be kept?
+
+## Authorized frontend integration evidence, 2026-12-18
+
+The V1 backend development milestone has owner approval. Frontend work follows
+FRONTEND_ROADMAP.md and docs/FRONTEND_VERIFICATION.md. No backend implementation
+or API contract changed. The full regression suite passed 465 tests on isolated
+PostgreSQL 17.12, zero skips; Alembic current/check remained 0019 with no drift.
+The built frontend passed local real-API Nginx TLS desktop/mobile smoke checks.
+The new frontend container export is blocked by the local rootless Docker version
+endpoint failure; this does not supersede earlier successful backend rehearsals.
+Actual-host deployment, backup activation and existing owner/CVE gates remain open.

@@ -1,0 +1,17 @@
+**
+!frontend/
+!frontend/**
+frontend/node_modules/
+frontend/dist/
+frontend/*.tsbuildinfo
+!fonts/
+!fonts/*.ttf
+!fonts/*.woff2
+!logo/
+!logo/png/
+!logo/png/*.png
+
+**/.env
+**/.env.*
+frontend/test-results/
+frontend/playwright-report/
